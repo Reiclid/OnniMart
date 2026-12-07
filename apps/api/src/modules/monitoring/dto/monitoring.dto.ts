@@ -175,7 +175,7 @@ export class ListingSummaryDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    enum: ['BARCODE', 'FUZZY', 'MANUAL', 'CREATED'],
+    enum: ['BARCODE', 'FUZZY', 'NEURAL', 'MANUAL', 'CREATED'],
   })
   matchMethod!: string | null;
   @ApiProperty({

@@ -326,7 +326,7 @@ export class MatchReportDto {
 }
 
 export class MatchMethodCountDto {
-  @ApiProperty({ enum: ['BARCODE', 'FUZZY', 'MANUAL', 'CREATED'] })
+  @ApiProperty({ enum: ['BARCODE', 'FUZZY', 'NEURAL', 'MANUAL', 'CREATED'] })
   method!: string;
   @ApiProperty() count!: number;
 }

@@ -38,6 +38,7 @@ export default async function MatchingPage(props: PageProps<'/admin/matching'>) 
     { label: 'Фасувань у 2+ мережах', value: formatNumber(status.multiChainVariants) },
     { label: 'За штрихкодом', value: formatNumber(methods.BARCODE ?? 0) },
     { label: 'За схожістю назви', value: formatNumber(methods.FUZZY ?? 0) },
+    { label: 'Нейромережею', value: formatNumber(methods.NEURAL ?? 0) },
     { label: 'Підтверджено модератором', value: formatNumber(methods.MANUAL ?? 0) },
     { label: 'На модерації', value: formatNumber(status.inReview) },
   ];
