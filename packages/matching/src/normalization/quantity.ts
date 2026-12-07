@@ -153,21 +153,27 @@ export function parseQuantity(name: string): ParsedQuantity | null {
 function singles(name: string) {
   return [...name.matchAll(SINGLE)].map((m) => {
     const unit = unitOf(m[2]);
-    return { value: amount(m[1], unit), unit };
+    return { value: amount(m[1], unit), unit, index: m.index };
   });
 }
+
+// Друге число діапазону: "300-600 г", "3–6 кг", "400/800г" — розмір риби, а не вага лотка
+const RANGE_BEFORE = /\d\s*[-–—/]\s*$/u;
 
 /**
  * Ваговий товар: ціна на сайті — за 1 кг. Вага в назві — номінальна вага лотка:
  * "Філе куряче ~600г" і "~1кг" — різні фасування, хоч обидва продаються за кг.
- * Без ваги в назві — 1 кг.
+ * Без ваги в назві або з діапазоном ("Сибас 300-600 г") — 1 кг.
  *
  *   "Сир Гауда ваговий"                → MASS 1000, isWeighted
  *   "Стегно куряче охолоджене ~600г"   → MASS 600, isWeighted
  */
 export function weighedQuantity(name: string): ParsedQuantity {
   const mass = singles(name).find(
-    (m) => m.unit.measure === 'MASS' && m.value > 0,
+    (m) =>
+      m.unit.measure === 'MASS' &&
+      m.value > 0 &&
+      !RANGE_BEFORE.test(name.slice(0, m.index)),
   );
   return {
     measure: 'MASS',

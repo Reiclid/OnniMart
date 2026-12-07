@@ -162,6 +162,16 @@ describe('parseQuantity', () => {
     });
   });
 
+  it('діапазон ваги — розмір риби, а не лоток: лишається 1 кг', () => {
+    for (const name of [
+      'Сибас (лаврак) 300-600 г патраний чищений охолоджений',
+      'Форель охолоджена вагою 3-6 кг вагова',
+      'Печінка фуа-гра качина Metro Chef заморожена 400/800г вагова',
+    ]) {
+      expect(weighedQuantity(name).netQuantity).toBe(1000);
+    }
+  });
+
   it('не плутає відсотки та літери з одиницями', () => {
     expect(parseQuantity('Чай Lipton 25 пак')).toBeNull();
     expect(parseQuantity('Гриби 4 гриби')).toBeNull();
