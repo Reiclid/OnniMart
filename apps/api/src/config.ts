@@ -59,6 +59,11 @@ export function checkEnv(
   if (process === 'api' && !env.ADMIN_TOKEN) {
     warnings.push('ADMIN_TOKEN не задано — зміни через API вимкнено');
   }
+  // Каталог моделі (model.onnx, tokenizer.json, lexicon.json, manifest.json); порожній — нейромережу вимкнено
+  const threads = env.MATCHING_MODEL_THREADS;
+  if (threads && !/^[1-9]\d*$/.test(threads)) {
+    errors.push(`MATCHING_MODEL_THREADS: додатне ціле, а не "${threads}"`);
+  }
   return { errors, warnings };
 }
 

@@ -12,6 +12,7 @@ export type MatchMethodCountDtoMethod = typeof MatchMethodCountDtoMethod[keyof t
 export const MatchMethodCountDtoMethod = {
   BARCODE: 'BARCODE',
   FUZZY: 'FUZZY',
+  NEURAL: 'NEURAL',
   MANUAL: 'MANUAL',
   CREATED: 'CREATED',
 } as const;

@@ -15,6 +15,7 @@ export type ListingSummaryDtoMatchMethod = typeof ListingSummaryDtoMatchMethod[k
 export const ListingSummaryDtoMatchMethod = {
   BARCODE: 'BARCODE',
   FUZZY: 'FUZZY',
+  NEURAL: 'NEURAL',
   MANUAL: 'MANUAL',
   CREATED: 'CREATED',
 } as const;
