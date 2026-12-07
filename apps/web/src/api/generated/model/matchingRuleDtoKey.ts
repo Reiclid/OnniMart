@@ -19,4 +19,5 @@ export const MatchingRuleDtoKey = {
   fullName: 'fullName',
   crossCountry: 'crossCountry',
   newVariant: 'newVariant',
+  neural: 'neural',
 } as const;
