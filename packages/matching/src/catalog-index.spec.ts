@@ -349,3 +349,46 @@ describe('matchKeys', () => {
     ]);
   });
 });
+
+describe('CatalogIndex.conflict', () => {
+  const zero = extractFeatures(
+    'Напій Coca-Cola Zero без цукру 1,5 л',
+    'Coca-Cola',
+  );
+  const cola = extractFeatures('Напій Coca-Cola 1,5 л', 'Coca-Cola');
+
+  it('різні ознаки — конфлікт; той самий товар — ні', () => {
+    const index = new CatalogIndex();
+    expect(index.conflict(zero, cola, 'UA')).toBe('sugar');
+    expect(
+      index.conflict(
+        extractFeatures(
+          'Вода мінеральна Моршинська негазована 1,5л',
+          'Моршинська',
+        ),
+        extractFeatures(
+          'Мінеральна вода «Моршинська» негазована',
+          'Моршинська',
+        ),
+        'UA',
+      ),
+    ).toBeNull();
+  });
+
+  it('враховує вивчені варіації й вимкнені правила каталогу', () => {
+    const index = new CatalogIndex();
+    const nuss = extractFeatures('Knoppers Riegel Nuss', 'Knoppers');
+    const kokos = extractFeatures('Knoppers Riegel Kokos', 'Knoppers');
+    expect(index.conflict(nuss, kokos, 'DE')).toBeNull();
+    index.setVariations(
+      new Map([
+        ['nuss', 1],
+        ['kokos', 1],
+      ]),
+    );
+    expect(index.conflict(nuss, kokos, 'DE')).toBe('variation');
+    index.setRules({ variations: false, attributes: false });
+    expect(index.conflict(nuss, kokos, 'DE')).toBeNull();
+    expect(index.conflict(zero, cola, 'UA')).toBeNull();
+  });
+});

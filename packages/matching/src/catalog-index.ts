@@ -230,6 +230,18 @@ export class CatalogIndex {
     return this.variants.get(variantId);
   }
 
+  /**
+   * Конфлікт правил між двома назвами (IDF країни, вивчені варіації й перемикачі цього
+   * каталогу): група ознак, "brand", "variation", "choice", "empty" або null.
+   * Вето для автоприйняття нейромережею (MATCH-03).
+   */
+  conflict(a: NameFeatures, b: NameFeatures, country: string): string | null {
+    return (
+      scorePair(a, b, this.idf(country), this.activeVariations, this.rules)
+        .conflict ?? null
+    );
+  }
+
   /** Оцінка схожості картки з кожним допустимим фасуванням того самого розміру */
   scoreCandidates(listing: ListingInput): CandidateScore[] {
     return this.score(listing).scored;
