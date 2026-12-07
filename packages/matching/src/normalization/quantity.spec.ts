@@ -3,6 +3,7 @@ import {
   formatQuantity,
   parseQuantity,
   stripQuantity,
+  weighedQuantity,
 } from './quantity';
 
 describe('parseQuantity', () => {
@@ -141,6 +142,36 @@ describe('parseQuantity', () => {
     });
   });
 
+  it('вагу в назві вагового товару бере як номінальну вагу лотка', () => {
+    // Різні лотки одного товару — різні фасування, хоч ціна в обох за кг
+    expect(
+      parseQuantity("М'ясо стегна куряче Супер Філео вагове ~600г"),
+    ).toEqual({
+      measure: 'MASS',
+      netQuantity: 600,
+      packCount: 1,
+      isWeighted: true,
+    });
+    expect(
+      parseQuantity("М'ясо стегна куряче Супер Філео вагове ~1кг"),
+    ).toEqual({
+      measure: 'MASS',
+      netQuantity: 1000,
+      packCount: 1,
+      isWeighted: true,
+    });
+  });
+
+  it('діапазон ваги — розмір риби, а не лоток: лишається 1 кг', () => {
+    for (const name of [
+      'Сибас (лаврак) 300-600 г патраний чищений охолоджений',
+      'Форель охолоджена вагою 3-6 кг вагова',
+      'Печінка фуа-гра качина Metro Chef заморожена 400/800г вагова',
+    ]) {
+      expect(weighedQuantity(name).netQuantity).toBe(1000);
+    }
+  });
+
   it('не плутає відсотки та літери з одиницями', () => {
     expect(parseQuantity('Чай Lipton 25 пак')).toBeNull();
     expect(parseQuantity('Гриби 4 гриби')).toBeNull();
@@ -158,6 +189,9 @@ describe('computeUnitPrice', () => {
 
   it('для вагового товару ціна вже за 1 кг', () => {
     expect(computeUnitPrice(389.9, parseQuantity('Сир ваговий'))).toBe(389.9);
+    expect(computeUnitPrice(315, weighedQuantity('Філе куряче ~600г'))).toBe(
+      315,
+    );
   });
 
   it('повертає null, якщо кількість невідома', () => {
@@ -172,6 +206,8 @@ describe('formatQuantity', () => {
     ['Кетчуп 250 г', '250 г'],
     ['Пельмені 1,5 кг', '1,5 кг'],
     ['Яйця 10 шт', '10 шт'],
+    ['Сир Гауда ваговий', 'на вагу, 1 кг'],
+    ['Сир Мукко Карпатська бринза 48,3% ваговий ~200г', 'на вагу, ~200 г'],
   ])('%s → %s', (name, label) => {
     expect(formatQuantity(parseQuantity(name)!)).toBe(label);
   });

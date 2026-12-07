@@ -7,6 +7,7 @@ import {
   normalizeBarcodes,
   ParsedQuantity,
   parseQuantity,
+  weighedQuantity,
 } from '@repo/matching';
 import { RunEventMessage, ScrapedProductMessage } from '@repo/contracts';
 import { withFields } from '../../../logger';
@@ -622,14 +623,8 @@ export function resolveQuantity(
   item: ScrapedProductMessage,
 ): ParsedQuantity | null {
   const unit = item.price_unit?.toLowerCase();
-  if (unit === 'кг' || unit === 'kg') {
-    return {
-      measure: 'MASS',
-      netQuantity: 1000,
-      packCount: 1,
-      isWeighted: true,
-    };
-  }
+  // Ціна за кг; вага в назві ("~600г") — номінальна вага лотка, окреме фасування
+  if (unit === 'кг' || unit === 'kg') return weighedQuantity(item.name);
   // Фасування з окремого поля сайту надійніше за розбір назви, але поле часто
   // описує одну пляшку з упаковки: "1,5л 6шт" у назві, volume = 1500 у даних
   const fromName = parseQuantity(item.name);

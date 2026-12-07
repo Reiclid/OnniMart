@@ -255,6 +255,24 @@ describe('IngestionService', () => {
     });
   });
 
+  it('для ціни за кг бере вагу лотка з назви', async () => {
+    await service.ingest(
+      product({
+        name: "М'ясо стегна куряче Супер Філео охолоджене ~600г",
+        price: 315,
+        price_unit: 'кг',
+      }),
+    );
+
+    const upsert = prisma.listing.upsert.mock.calls[0][0];
+    expect(upsert.create).toMatchObject({
+      measure: 'MASS',
+      netQuantity: 600,
+      isWeighted: true,
+      unitPrice: 315,
+    });
+  });
+
   it('прив’язує історію до запуску і рахує змінені товари', async () => {
     await service.ingest(product({ run_id: RUN_ID }));
     await service.ingest(product({ run_id: RUN_ID, external: '777' }));

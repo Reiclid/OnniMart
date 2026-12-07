@@ -134,18 +134,12 @@ export function parseQuantity(name: string): ParsedQuantity | null {
     }
   }
 
-  const matches = [...name.matchAll(SINGLE)].map((m) => {
-    const unit = unitOf(m[2]);
-    return { value: amount(m[1], unit), unit };
-  });
+  if (isWeighted) return weighedQuantity(name);
+
+  const matches = singles(name);
   // Вага/об'єм важливіші за штуки: "Сосиски 6 шт 300 г" → 300 г
   const best =
     matches.find((m) => m.unit.measure !== 'COUNT') ?? matches[0] ?? null;
-
-  if (isWeighted) {
-    // Для вагового товару ціна на сайті — за 1 кг, незалежно від цифр у назві
-    return { measure: 'MASS', netQuantity: 1000, packCount: 1, isWeighted };
-  }
   if (!best || best.value <= 0) return null;
 
   return {
@@ -153,6 +147,39 @@ export function parseQuantity(name: string): ParsedQuantity | null {
     netQuantity: round3(best.value * best.unit.factor),
     packCount: 1,
     isWeighted: false,
+  };
+}
+
+function singles(name: string) {
+  return [...name.matchAll(SINGLE)].map((m) => {
+    const unit = unitOf(m[2]);
+    return { value: amount(m[1], unit), unit, index: m.index };
+  });
+}
+
+// Друге число діапазону: "300-600 г", "3–6 кг", "400/800г" — розмір риби, а не вага лотка
+const RANGE_BEFORE = /\d\s*[-–—/]\s*$/u;
+
+/**
+ * Ваговий товар: ціна на сайті — за 1 кг. Вага в назві — номінальна вага лотка:
+ * "Філе куряче ~600г" і "~1кг" — різні фасування, хоч обидва продаються за кг.
+ * Без ваги в назві або з діапазоном ("Сибас 300-600 г") — 1 кг.
+ *
+ *   "Сир Гауда ваговий"                → MASS 1000, isWeighted
+ *   "Стегно куряче охолоджене ~600г"   → MASS 600, isWeighted
+ */
+export function weighedQuantity(name: string): ParsedQuantity {
+  const mass = singles(name).find(
+    (m) =>
+      m.unit.measure === 'MASS' &&
+      m.value > 0 &&
+      !RANGE_BEFORE.test(name.slice(0, m.index)),
+  );
+  return {
+    measure: 'MASS',
+    netQuantity: mass ? round3(mass.value * mass.unit.factor) : 1000,
+    packCount: 1,
+    isWeighted: true,
   };
 }
 
@@ -192,7 +219,11 @@ export function computeUnitPrice(
 
 /** Підпис для інтерфейсу: "0,5 л", "6 × 0,33 л", "400 г", "10 шт" */
 export function formatQuantity(quantity: ParsedQuantity): string {
-  if (quantity.isWeighted) return 'на вагу, 1 кг';
+  if (quantity.isWeighted) {
+    return quantity.netQuantity === 1000
+      ? 'на вагу, 1 кг'
+      : `на вагу, ~${formatSingle('MASS', quantity.netQuantity)}`;
+  }
   const single = quantity.netQuantity / quantity.packCount;
   const label = formatSingle(quantity.measure, single);
   return quantity.packCount > 1 ? `${quantity.packCount} × ${label}` : label;
