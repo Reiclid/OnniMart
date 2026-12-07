@@ -174,7 +174,7 @@ function OffersTable({ offers }: { offers: ListingSummaryDto[] }) {
               <td className="px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {offer.matchMethod && <StatusBadge status={offer.matchMethod} />}
-                  {offer.matchMethod === 'FUZZY' && (
+                  {(offer.matchMethod === 'FUZZY' || offer.matchMethod === 'NEURAL') && (
                     <span className="text-xs text-slate-500">{formatScore(offer.matchScore)}</span>
                   )}
                   {offers.length > 1 && (
