@@ -1,11 +1,16 @@
 /**
  * Чисті правила схеми конвеєра (/admin/pipeline): стан мережі, джерело даних і вигляд стадії.
  */
-import type { PipelineStage, StageState } from '@repo/contracts';
+import type {
+  PipelineStage,
+  ScraperProgress,
+  StageState,
+} from '@repo/contracts';
 import type {
   ChainSource,
   ChainState,
   PipelineStageDto,
+  ScraperProgressDto,
 } from './dto/pipeline.dto';
 
 /**
@@ -67,5 +72,18 @@ export function stageView(
     updatedAt: state?.updatedAt ?? null,
     summary: state?.summary ?? null,
     errors: state?.errors ?? [],
+  };
+}
+
+export function progressDto(p: ScraperProgress): ScraperProgressDto {
+  return {
+    pages: p.pages,
+    items: p.items,
+    category: p.category,
+    categoryIndex: p.category_index,
+    categories: p.categories,
+    page: p.page,
+    lastPage: p.last_page,
+    at: p.at,
   };
 }

@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import {
   MATCHING_REQUESTS_QUEUE,
+  parseScraperProgress,
   parseStageState,
   PIPELINE_STAGES,
   PIPELINE_STAGES_KEY,
@@ -11,6 +12,7 @@ import {
   SCRAPER_TASKS_PROCESSING,
   SCRAPER_TASKS_QUEUE,
   scraperRunHeartbeatKey,
+  scraperRunProgressKey,
   WORKER_HEARTBEAT_KEY,
 } from '@repo/contracts';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -18,8 +20,12 @@ import { createRedis } from '../../redis';
 import { runProgress } from './progress';
 import { ttlCached } from '../../common/ttl-cache';
 import { MonitoringService, toRunDto } from './monitoring.service';
-import { chainState, sourceOf, stageView } from './pipeline';
-import { PipelineChainDto, PipelineDto } from './dto/pipeline.dto';
+import { chainState, progressDto, sourceOf, stageView } from './pipeline';
+import {
+  PipelineChainDto,
+  PipelineDto,
+  ScraperProgressDto,
+} from './dto/pipeline.dto';
 
 /** Схему опитують кілька вкладок раз на 3 с — відповідь ділять */
 const SNAPSHOT_TTL_MS = 3000;
@@ -73,7 +79,10 @@ export class PipelineService implements OnModuleDestroy {
     ]);
     const runByChain = new Map(runs.map((run) => [run.chainId, run]));
     const running = runs.filter((run) => run.status === 'RUNNING');
-    const beats = await this.heartbeats(running.map((run) => run.id));
+    const [beats, progress] = await Promise.all([
+      this.heartbeats(running.map((run) => run.id)),
+      this.progress(running.map((run) => run.id)),
+    ]);
 
     const chainDtos = await Promise.all(
       chains.map(async (chain): Promise<PipelineChainDto> => {
@@ -98,6 +107,7 @@ export class PipelineService implements OnModuleDestroy {
                   : {}),
               }
             : null,
+          progress: run ? (progress.get(run.id) ?? null) : null,
         };
       }),
     );
@@ -158,6 +168,24 @@ export class PipelineService implements OnModuleDestroy {
       };
     } catch {
       return null;
+    }
+  }
+
+  /** Де зараз обходи, що тривають (парсер старішої версії прогресу не пише) */
+  private async progress(
+    runIds: string[],
+  ): Promise<Map<string, ScraperProgressDto>> {
+    if (runIds.length === 0) return new Map();
+    try {
+      const values = await this.redis.mget(runIds.map(scraperRunProgressKey));
+      const result = new Map<string, ScraperProgressDto>();
+      values.forEach((raw, i) => {
+        const parsed = parseScraperProgress(raw);
+        if (parsed) result.set(runIds[i], progressDto(parsed));
+      });
+      return result;
+    } catch {
+      return new Map();
     }
   }
 
