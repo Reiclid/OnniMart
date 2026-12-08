@@ -1,8 +1,8 @@
 'use client';
 
 import type { CSSProperties, ReactNode } from 'react';
-import { ProductImage } from '@/components/ProductImage';
 import { CARD_W, type LabProduct } from './card';
+import { PHOTO_MODES, PhotoDefs, Treated, type PhotoMode } from './photo';
 import { arrow, dimension, frame, Globe, Ink, rng, ruler, saw, textLines } from './sketch';
 
 /**
@@ -155,10 +155,10 @@ const money = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')
 const PLATE_H = 150;
 const n = (v: number) => v.toFixed(1);
 
-/** Справжнє фото на білій плашці; без фото — проста фігура */
-function Photo({ product, className }: { product: LabProduct; className: string }) {
-  if (!product.imageUrl && !product.images.length) return <NoPhoto id={product.id} className={className} />;
-  return <ProductImage src={product.imageUrl} fallbacks={product.images} className={`absolute! rounded-none! bg-surface! ${className}`} />;
+/** Фото в обраній обробці; без фото — проста фігура */
+function Photo({ product, p, mode, className }: { product: LabProduct; p: Palette; mode: PhotoMode; className: string }) {
+  if (!product.imageUrl && !product.images.length) return <NoPhoto id={product.id} className={`absolute ${className}`} />;
+  return <Treated product={product} p={p} mode={mode} className={className} />;
 }
 
 /** Без фото — проста суцільна фігура в контурі, як на ескізах: коло в квадраті, квадрат у колі */
@@ -179,7 +179,7 @@ function NoPhoto({ id, className }: { id: string; className: string }) {
   );
 }
 
-export function ConceptCard({ product, index }: { product: LabProduct; index: number }) {
+export function ConceptCard({ product, index, p, mode }: { product: LabProduct; index: number; p: Palette; mode: PhotoMode }) {
   const r = rng(product.id), W = CARD_W, H = PLATE_H;
   const sale = product.oldPrice !== null && product.oldPrice > product.price;
   const pct = sale ? Math.round((1 - product.price / product.oldPrice!) * 100) : null;
@@ -195,8 +195,8 @@ export function ConceptCard({ product, index }: { product: LabProduct; index: nu
       </div>
 
       <div className="relative" style={{ height: H }}>
-        <Photo product={product} className="inset-x-4 top-3 bottom-7" />
-        <Ink w={W} h={H} className="absolute inset-0 overflow-visible">
+        <Photo product={product} p={p} mode={mode} className="inset-x-4 top-3 bottom-7" />
+        <Ink w={W} h={H} className="pointer-events-none absolute inset-0 overflow-visible">
           <path d={frame(0.5, 0.5, W - 1, H - 1, 5)} />
           <path d={ruler(8, 12, H - 40, 4, true, 2.5)} strokeOpacity={0.6} />
           <path d={dimension(16, pct === null ? W - 16 : W - 56, H - 13, 3)} strokeOpacity={0.6} />
@@ -261,7 +261,7 @@ export function ConceptCard({ product, index }: { product: LabProduct; index: nu
 
 /* ——— Набори для фреймів ——— */
 
-function Sheet({ p, children, width, pad = 28, seed }: { p: Palette; children: ReactNode; width: number; pad?: number; seed?: number }) {
+export function Sheet({ p, children, width, pad = 28, seed }: { p: Palette; children: ReactNode; width: number; pad?: number; seed?: number }) {
   return (
     <div className="relative isolate overflow-hidden" style={{ ...vars(p), width, padding: pad }}>
       <Grain p={p} seed={seed} />
@@ -271,9 +271,10 @@ function Sheet({ p, children, width, pad = 28, seed }: { p: Palette; children: R
 }
 
 /** Картки в трьох палітрах */
-export function ConceptCards({ products }: { products: LabProduct[] }) {
+export function ConceptCards({ products, mode }: { products: LabProduct[]; mode: PhotoMode }) {
   return (
     <div className="flex">
+      <PhotoDefs palettes={PALETTES} />
       {PALETTES.map((p, pi) => (
         <Sheet key={p.id} p={p} width={CARD_W * 2 + 28 * 2 + 20} seed={pi + 1}>
           <div className="mb-4 flex items-baseline justify-between">
@@ -284,7 +285,7 @@ export function ConceptCards({ products }: { products: LabProduct[] }) {
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-6">
             {[0, 1, 2, 3].map((i) => (
-              <ConceptCard key={i} product={products[(i + pi) % products.length]} index={i} />
+              <ConceptCard key={i} product={products[(i + pi) % products.length]} index={i} p={p} mode={mode} />
             ))}
           </div>
         </Sheet>
@@ -397,7 +398,7 @@ function Annotations({ seed, w, h, p }: { seed: string; w: number; h: number; p:
 const PHONE_W = 390;
 
 /** Головна на телефоні */
-export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: Palette; seed: number }) {
+export function ConceptHome({ products, p, seed, mode }: { products: LabProduct[]; p: Palette; seed: number; mode: PhotoMode }) {
   const hero = products[0], r = rng(`home-${p.id}`), W = PHONE_W, inner = W - 32;
   return (
     <div className="relative isolate overflow-hidden" style={{ ...vars(p), width: W }}>
@@ -468,7 +469,7 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-6">
           {products.slice(1, 5).map((x, i) => (
-            <ConceptCard key={x.id} product={x} index={i} />
+            <ConceptCard key={x.id} product={x} index={i} p={p} mode={mode} />
           ))}
         </div>
 
@@ -486,11 +487,47 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
   );
 }
 
-export function ConceptHomes({ products }: { products: LabProduct[] }) {
+export function ConceptHomes({ products, mode }: { products: LabProduct[]; mode: PhotoMode }) {
   return (
     <div className="flex gap-10">
+      <PhotoDefs palettes={PALETTES} />
       {PALETTES.map((p, i) => (
-        <ConceptHome key={p.id} products={products} p={p} seed={i + 7} />
+        <ConceptHome key={p.id} products={products} p={p} seed={i + 7} mode={mode} />
+      ))}
+    </div>
+  );
+}
+
+/** Шість обробок фото × три палітри: два товари в кожній клітинці */
+export function PhotoVariants({ products }: { products: LabProduct[] }) {
+  const modes = Object.keys(PHOTO_MODES) as PhotoMode[], T = 150;
+  const pick = products.filter((x, i, all) => x.imageUrl && all.findIndex((y) => y.brand === x.brand) === i).slice(0, 2);
+  return (
+    <div className="flex flex-col">
+      <PhotoDefs palettes={PALETTES} />
+      {PALETTES.map((p, pi) => (
+        <Sheet key={p.id} p={p} width={modes.length * (T + 20) + 36} pad={18} seed={pi + 21}>
+          <Spaced size={12} className="mb-3 block">
+            {p.name}
+          </Spaced>
+          <div className="flex gap-5">
+            {modes.map((m) => (
+              <div key={m} className="flex flex-col gap-2" style={{ width: T }}>
+                <Spaced size={9} gap={0.25}>
+                  {PHOTO_MODES[m]}
+                </Spaced>
+                {pick.map((x) => (
+                  <div key={x.id} className="relative" style={{ height: T }}>
+                    <Photo product={x} p={p} mode={m} className="inset-2" />
+                    <Ink w={T} h={T} className="pointer-events-none absolute inset-0 overflow-visible">
+                      <path d={frame(0.5, 0.5, T - 1, T - 1, 4)} strokeOpacity={0.7} />
+                    </Ink>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Sheet>
       ))}
     </div>
   );
