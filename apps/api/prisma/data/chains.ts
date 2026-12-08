@@ -181,6 +181,37 @@ export const CHAINS: ChainSeed[] = [
     notes: 'Лише щотижневі акції',
     scrapeHourUtc: OFFERS_DAILY_UTC,
   },
+  {
+    // Без scrapeHourUtc: це не акції, а звичайні ціни з чеків (як lidl-de)
+    slug: 'kaufland-de-prices',
+    name: 'Kaufland (Open Prices)',
+    countryCode: 'DE',
+    website: 'https://prices.openfoodfacts.org',
+    status: 'ACTIVE',
+    onlinePrices: P,
+    notes:
+      'Звичайні ціни з чеків Open Prices (ODbL); акції — у мережі kaufland-de',
+  },
+  {
+    slug: 'penny-de-prices',
+    name: 'PENNY (Open Prices)',
+    countryCode: 'DE',
+    website: 'https://prices.openfoodfacts.org',
+    status: 'ACTIVE',
+    onlinePrices: P,
+    notes:
+      'Звичайні ціни з чеків Open Prices (ODbL); акції — у мережі penny-de',
+  },
+  {
+    slug: 'norma-de-prices',
+    name: 'NORMA (Open Prices)',
+    countryCode: 'DE',
+    website: 'https://prices.openfoodfacts.org',
+    status: 'ACTIVE',
+    onlinePrices: P,
+    notes:
+      'Звичайні ціни з чеків Open Prices (ODbL); акції — у мережі norma-de',
+  },
 
   // ============ Україна ============
   ...candidates('UA', [

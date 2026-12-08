@@ -68,6 +68,9 @@ pub const SUPPORTED: &[&str] = &[
     "kaufland-de",
     "penny-de",
     "norma-de",
+    "kaufland-de-prices",
+    "penny-de-prices",
+    "norma-de-prices",
     "atb",
 ];
 
@@ -89,6 +92,10 @@ impl Source {
             "kaufland-de" => Kind::Kaufland,
             "penny-de" => Kind::Penny,
             "norma-de" => Kind::Norma,
+            // Звичайні ціни мереж, що онлайн показують лише акції: окрема мережа, бо інші id карток
+            "kaufland-de-prices" => Kind::OpenPrices("Kaufland"),
+            "penny-de-prices" => Kind::OpenPrices("PENNY"),
+            "norma-de-prices" => Kind::OpenPrices("NORMA"),
             _ => return None,
         };
         Some(Self { store: store.to_string(), kind })
@@ -226,5 +233,18 @@ mod tests {
         let api = Category { url: "https://example.org/prices?size=100".into(), ..category };
         let lidl = Source::for_store("lidl-de").unwrap();
         assert_eq!(lidl.page_url(&api, 2), "https://example.org/prices?size=100&page=2");
+    }
+
+    #[test]
+    fn regular_prices_of_offer_chains_come_from_open_prices() {
+        for (store, brand) in [
+            ("kaufland-de-prices", "Kaufland"),
+            ("penny-de-prices", "PENNY"),
+            ("norma-de-prices", "NORMA"),
+        ] {
+            let source = Source::for_store(store).unwrap();
+            assert!(source.start_url().contains(&format!("osm_name__like={brand}&")), "{store}");
+            assert_eq!(source.site(), "openfoodfacts.org");
+        }
     }
 }
