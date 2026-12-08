@@ -56,7 +56,7 @@ const CREAM = [1, 0.97, 0.88] as const;
 
 // ---------- геометрія ----------
 type C = CanvasRenderingContext2D;
-function poly(c: C, cx: number, cy: number, n: number, ro: number, ri: number, rot = -Math.PI / 2) {
+export function poly(c: C, cx: number, cy: number, n: number, ro: number, ri: number, rot = -Math.PI / 2) {
   c.beginPath();
   for (let i = 0; i < n * 2; i++) {
     const a = rot + (i * Math.PI) / n, r = i % 2 ? ri : ro;
@@ -73,12 +73,12 @@ function rosette(c: C, cx: number, cy: number, n: number, r: number, bump: numbe
   }
   c.closePath();
 }
-function circle(c: C, cx: number, cy: number, r: number) {
+export function circle(c: C, cx: number, cy: number, r: number) {
   c.beginPath();
   c.arc(cx, cy, r, 0, Math.PI * 2);
 }
 /** Текст, що вміщується в ширину: зменшуємо шрифт, а не обрізаємо */
-function text(c: C, s: string, x: number, y: number, weight: number, px: number, maxW: number, font: (w: number, p: number) => string, spacing = 0) {
+export function text(c: C, s: string, x: number, y: number, weight: number, px: number, maxW: number, font: (w: number, p: number) => string, spacing = 0) {
   c.font = font(weight, px);
   c.letterSpacing = `${spacing}px`;
   const tw = c.measureText(s).width;

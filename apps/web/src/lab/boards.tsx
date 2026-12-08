@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ProductCard } from '@/components/ProductCard';
 import { LOCALES, type Locale } from '@/i18n';
 import { CARD_W, CardV2, CurrencyGlyph, Price, type LabProduct } from './card';
+import { DIRECTION_NAMES, DIRECTIONS, DirectionSticker, KINDS } from './directions';
 import { STICKER_NAMES, STICKERS, Sticker, type StickerType } from './stickers';
 
 export interface Board {
@@ -30,6 +31,32 @@ const at = (list: LabProduct[], i: number) => list[i % list.length];
 
 export function boards(products: LabProduct[], euro: LabProduct[]): Board[] {
   return [
+    {
+      id: 'directions',
+      title: 'Напрями наклейок — оберіть стиль (A, B, C чи D)',
+      x: 0,
+      y: -560,
+      note: 'Три прості стікери в чотирьох матеріалах. Ведіть мишею — світло рухається. Оберіть літеру, і за нею перемалюю весь набір.',
+      node: (
+        <Sheet>
+          <div className="grid items-center gap-x-8 gap-y-6" style={{ gridTemplateColumns: '260px repeat(3, 110px)' }}>
+            {DIRECTIONS.map((d) => (
+              <Fragment key={d}>
+                <div>
+                  <div className="text-title-sm font-semibold">{DIRECTION_NAMES[d][0]}</div>
+                  <div className="text-body-sm text-fg-muted">{DIRECTION_NAMES[d][1]}</div>
+                </div>
+                {KINDS.map((k, i) => (
+                  <span key={k} className="grid h-24 place-items-center bg-page">
+                    <DirectionSticker kind={k} dir={d} rotate={[-8, 6, -4][i]} />
+                  </span>
+                ))}
+              </Fragment>
+            ))}
+          </div>
+        </Sheet>
+      ),
+    },
     {
       id: 'stickers',
       title: 'Наклейки — набір (uk · en · de)',

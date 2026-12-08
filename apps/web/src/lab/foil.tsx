@@ -10,10 +10,14 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode,
  * (getBoundingClientRect), тож наклейка їде разом із полотном без відставання.
  */
 
-/** Основа: 0 папір, 1 емаль (глянець), 2 крафт (волокна), 3 малярна стрічка (креп, ледь прозора) */
-export type BaseKind = 0 | 1 | 2 | 3;
-/** Метал: 0 світле золото, 1 хром, 2 голограма, 3 темне золото на папері */
-export type MetalKind = 0 | 1 | 2 | 3;
+/**
+ * Основа: 0 папір, 1 емаль (глянець), 2 крафт (волокна), 3 малярна стрічка (креп, ледь прозора),
+ * 4 вініл (друк під лаком: широкий м'який відблиск і вузька смуга), 5 різографія (растр 45°, зерно,
+ * фарба зсунута — «не потрапила в приводку»)
+ */
+export type BaseKind = 0 | 1 | 2 | 3 | 4 | 5;
+/** Метал: 0 світле золото, 1 хром, 2 голограма, 3 темне золото на папері, 4 голо-блискітки (кожна лусочка — своя нормаль) */
+export type MetalKind = 0 | 1 | 2 | 3 | 4;
 type Rgb = readonly [number, number, number];
 
 export interface Draw {
@@ -87,6 +91,17 @@ void main(){
     float c = n2(vec2(lp.x * 1.4, lp.y * .12)) * .7 + n2(lp * 2.3) * .3;
     base = uBase * (.9 + .14 * c) + pow(max(dot(N, Hl), 0.), 20.) * .06;
     alpha = .9;
+  } else if (uBaseKind == 4.) {              // вініл під лаком
+    vec3 R = reflect(-V, N);
+    float fr = .03 + .35 * pow(1. - max(dot(N, V), 0.), 5.);
+    float soft = pow(max(dot(N, Hl), 0.), 10.) * .18, sharp = pow(max(dot(N, Hl), 0.), 260.) * 1.4;
+    base = mix(uBase, env(R), fr) + soft + sharp;
+  } else if (uBaseKind == 5.) {              // різографія: растрові точки, зерно, рвані краї
+    vec2 q = mat2(.7071, -.7071, .7071, .7071) * lp / 2.2;
+    float d = length(fract(q) - .5), grain = n2(lp * 3.1) * .5 + h12(floor(lp * 2.)) * .5;
+    float cover = smoothstep(.62, .5, d - (grain - .5) * .18);   // тон ≈ 85 %: точки майже злились
+    alpha = cover * smoothstep(.15, .45, m.r + (grain - .5) * .5);
+    base = uBase * (.92 + .1 * grain);
   } else {                                   // папір: майже пласкі, легка зернистість
     base = uBase * (.97 + .03 * n2(lp * 2.)) + pow(max(dot(N, Hl), 0.), 30.) * .05;
   }
@@ -99,11 +114,19 @@ void main(){
     if (uMetal == 2.) {
       Nm = normalize(N + vec3(n2(lp / 7.) - .5, n2(lp / 7. + 5.3) - .5, 0.) * .5);
       sparkle = step(.965, h12(floor(lp / 1.2)));
+    } else if (uMetal == 4.) {               // блискітки: лусочки 1,6 px, кожна дивиться у свій бік
+      vec2 c = floor(lp / 1.6);
+      Nm = normalize(N + vec3(h12(c) - .5, h12(c + 7.1) - .5, 0.) * 1.1);
     } else if (uMetal == 0.) Nm = normalize(N + vec3((n2(vec2(lp.x * .9, 3.)) - .5) * .06, 0., 0.));   // шліфування
     vec3 R = reflect(-V, Nm), e = env(R);
-    float sh = uMetal == 2. ? 70. : 60., spec = pow(max(dot(Nm, normalize(normalize(L - P) + V)), 0.), sh) * (sh + 8.) / 25.13;
+    float sh = uMetal == 2. ? 70. : uMetal == 4. ? 140. : 60., spec = pow(max(dot(Nm, normalize(normalize(L - P) + V)), 0.), sh) * (sh + 8.) / 25.13;
     float el = lum(e);
-    if (uMetal == 1.) metal = clamp(mix(vec3(.66, .70, .78), e, .4) + spec * .35, 0., 1.);
+    if (uMetal == 4.) {
+      float t = dot(Nm.xy, vec2(1.3, .7)) * 1.6 + dot(Hl.xy, vec2(1.5, 1.)) + dot(vUv, vec2(.4, .3));
+      vec3 rb = rainbow(t);
+      metal = mix(vec3(.80, .82, .86), rb, .35) * (.7 + .3 * el) + spec * .5 * mix(vec3(1.), rb, .6);
+      metal = max(metal, vec3(.58));
+    } else if (uMetal == 1.) metal = clamp(mix(vec3(.66, .70, .78), e, .4) + spec * .35, 0., 1.);
     else if (uMetal == 2.) {
       float t = dot(Nm.xy, vec2(.9, .5)) * 2.2 + dot(vUv, vec2(.8, .5)) + dot(Hl.xy, vec2(1.2, .8));
       vec3 rb = rainbow(t);
@@ -116,9 +139,18 @@ void main(){
       metal = goldRamp(k);
     }
   }
-  vec4 acc = vec4(base, 1.) * m.r * alpha;
+  float inkA = m.b;
+  if (uBaseKind == 5.) {                     // фарба різографа: зсув відносно основи й зерно на краях
+    inkA = texture(uTex, vUv + vec2(.9, -.6) * uTexel * uScale * 1.4).b;
+    inkA *= smoothstep(.2, .5, inkA + (n2(lp * 2.7) - .5) * .45);
+    if (max(m.r, max(m.g, inkA)) < .003) discard;
+  }
+  vec4 acc = vec4(base, 1.) * (uBaseKind == 5. ? alpha : m.r * alpha);
   vec4 me = vec4(metal, 1.) * m.g; acc = me + acc * (1. - me.a);
-  vec4 ink = vec4(uInk, 1.) * m.b * .96; acc = ink + acc * (1. - ink.a);
+  vec4 ink = vec4(uInk, 1.) * inkA * .96;
+  // фарба поверх фарби — множенням (як справжній різограф), на чистому папері — просто фарба
+  if (uBaseKind == 5.) acc = vec4(acc.rgb * mix(vec3(1.), uInk, inkA) + uInk * inkA * (1. - acc.a), acc.a + inkA * (1. - acc.a));
+  else acc = ink + acc * (1. - ink.a);
   o = acc;
 }`;
 
