@@ -1,0 +1,280 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { FoilLayer } from './foil';
+import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
+import type { LabProduct } from './card';
+
+interface View {
+  x: number;
+  y: number;
+  k: number;
+}
+const STORE = 'onnimart-lab-view';
+const MIN_K = 0.1, MAX_K = 8;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const INTERACTIVE = 'button, input, select, textarea, a, label, [data-no-pan]';
+
+/**
+ * Лабораторія дизайну: полотно як у Figma (пан, масштаб, фрейми), але фрейми — справжні
+ * компоненти вітрини, тож шейдери, шрифти й дані ті самі, що на сайті. Посилання на фрейм —
+ * `/lab#<id>`: так його зручно надіслати.
+ *
+ * Керування: тягнути — пан; колесо/тачпад — пан; Ctrl/⌘ + колесо чи щипок — масштаб;
+ * 1 — вмістити все, 2 — вибраний фрейм, клік по назві фрейму — вибрати.
+ */
+export function Lab({ products, euro, live }: { products: LabProduct[]; euro: LabProduct[]; live: boolean }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const zoomLabel = useRef<HTMLSpanElement>(null);
+  const view = useRef<View>({ x: 80, y: 80, k: 0.5 });
+  const scaleRef = useRef(0.5);
+  const lightRef = useRef<{ x: number; y: number; tilt: number } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [mouseLight, setMouseLight] = useState(true);
+  const mouseLightRef = useRef(true);
+  const [play, setPlay] = useState<PlaygroundState>({ product: 0, stickers: ['discount', 'cheapest'], locale: 'uk', discount: 25, currency: '' });
+  const list = boards(products, euro);
+  const all: Board[] = [...list, { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> }];
+
+  const apply = () => {
+    const v = view.current;
+    world.current!.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+    world.current!.style.setProperty('--k', String(v.k));
+    viewport.current!.style.backgroundSize = `${24 * v.k}px ${24 * v.k}px`;
+    viewport.current!.style.backgroundPosition = `${v.x}px ${v.y}px`;
+    scaleRef.current = v.k;
+    if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(v.k * 100)}%`;
+  };
+  const save = () => localStorage.setItem(STORE, JSON.stringify(view.current));
+
+  const zoomAt = (k: number, cx: number, cy: number) => {
+    const v = view.current, nk = clamp(k, MIN_K, MAX_K);
+    v.x = cx - ((cx - v.x) * nk) / v.k;
+    v.y = cy - ((cy - v.y) * nk) / v.k;
+    v.k = nk;
+    apply();
+  };
+
+  const fit = (ids?: string[]) => {
+    const el = viewport.current!, nodes = [...world.current!.querySelectorAll<HTMLElement>('[data-board]')].filter((n) => !ids || ids.includes(n.dataset.board!));
+    if (!nodes.length) return;
+    const x0 = Math.min(...nodes.map((n) => n.offsetLeft)), y0 = Math.min(...nodes.map((n) => n.offsetTop - 24));
+    const x1 = Math.max(...nodes.map((n) => n.offsetLeft + n.offsetWidth)), y1 = Math.max(...nodes.map((n) => n.offsetTop + n.offsetHeight));
+    const W = el.clientWidth - 520, H = el.clientHeight - 120; // місце під панелі
+    const k = clamp(Math.min(W / (x1 - x0), H / (y1 - y0)), MIN_K, 2);
+    view.current = { k, x: 260 + (W - (x1 - x0) * k) / 2 - x0 * k, y: 60 + (H - (y1 - y0) * k) / 2 - y0 * k };
+    apply();
+    save();
+  };
+  const fitRef = useRef(fit);
+  useEffect(() => {
+    fitRef.current = fit;
+  });
+
+  const pick = (id: string | null, zoom = false) => {
+    setSelected(id);
+    history.replaceState(null, '', id ? `#${id}` : location.pathname);
+    if (id && zoom) fit([id]);
+  };
+
+  // Старт: фрейм з адреси або збережений вигляд
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const saved = localStorage.getItem(STORE);
+    if (id) {
+      requestAnimationFrame(() => {
+        setSelected(id);
+        fitRef.current([id]);
+      });
+    } else if (saved) {
+      try {
+        view.current = { ...view.current, ...(JSON.parse(saved) as View) };
+      } catch {
+        // зіпсоване збереження — лишаємо типовий вигляд
+      }
+      apply();
+    } else requestAnimationFrame(() => fitRef.current());
+    apply();
+  }, []);
+
+  // Колесо: Ctrl/⌘ (і щипок тачпада) — масштаб, інакше пан
+  useEffect(() => {
+    const el = viewport.current!;
+    const onWheel = (e: WheelEvent) => {
+      if ((e.target as HTMLElement).closest('[data-panel]')) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) zoomAt(view.current.k * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+      else {
+        const v = view.current;
+        v.x -= e.shiftKey ? e.deltaY : e.deltaX;
+        v.y -= e.shiftKey ? 0 : e.deltaY;
+        apply();
+      }
+      save();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+      const r = el.getBoundingClientRect();
+      if (e.key === '1' && e.shiftKey) fitRef.current();
+      else if (e.key === '=' || e.key === '+') zoomAt(view.current.k * 1.25, r.width / 2, r.height / 2);
+      else if (e.key === '-') zoomAt(view.current.k / 1.25, r.width / 2, r.height / 2);
+      else if (e.key === '0' && e.shiftKey) zoomAt(1, r.width / 2, r.height / 2);
+      else return;
+      save();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      removeEventListener('keydown', onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Пан пальцем/мишею, щипок двома пальцями; клік без руху — вибір фрейму
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const drag = useRef<{ x: number; y: number; moved: boolean; pinch: number } | null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest(INTERACTIVE) && e.button !== 1) return;
+    if ((e.target as HTMLElement).closest('[data-panel]')) return;
+    viewport.current!.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, pinch: 0 };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const r = viewport.current!.getBoundingClientRect();
+    lightRef.current = mouseLightRef.current && e.pointerType === 'mouse' ? { x: e.clientX - r.left, y: e.clientY - r.top, tilt: 0 } : null;
+    const d = drag.current, prev = pointers.current.get(e.pointerId);
+    if (!d || !prev) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d.pinch) zoomAt((view.current.k * dist) / d.pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      d.pinch = dist;
+      d.moved = true;
+      return;
+    }
+    const v = view.current;
+    v.x += e.clientX - prev.x;
+    v.y += e.clientY - prev.y;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) d.moved = true;
+    apply();
+  };
+  const onUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    const d = drag.current;
+    if (pointers.current.size === 0) drag.current = null;
+    else if (d) d.pinch = 0;
+    if (!d) return;
+    if (!d.moved) {
+      const hit = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-board]');
+      pick(hit?.dataset.board ?? null);
+    }
+    save();
+  };
+
+  const board = all.find((b) => b.id === selected);
+
+  return (
+    <div
+      ref={viewport}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerLeave={() => (lightRef.current = null)}
+      className="fixed inset-0 touch-none overflow-hidden bg-[#eceff3] select-none"
+      style={{ backgroundImage: 'radial-gradient(#c7d0da 1px, transparent 1px)' }}
+    >
+      <FoilLayer scaleRef={scaleRef} lightRef={lightRef}>
+        <div ref={world} className="absolute top-0 left-0 origin-top-left" style={{ ['--k' as string]: 0.5 }}>
+          {all.map((b) => (
+            <Frame key={b.id} board={b} selected={b.id === selected} onPick={() => pick(b.id, true)}>
+              {b.node}
+            </Frame>
+          ))}
+        </div>
+      </FoilLayer>
+
+      {/* Ліва панель: фрейми */}
+      <aside data-panel className="absolute top-3 bottom-3 left-3 flex w-56 flex-col gap-0.5 overflow-auto border-[0.5px] border-line-strong bg-surface p-2 text-body-sm">
+        <div className="px-2 pt-1 pb-2">
+          <div className="font-bold">OnniMart · лабораторія</div>
+          <div className="text-caption text-fg-muted">{live ? 'дані з API' : 'API не відповідає — зразки'}</div>
+        </div>
+        {all.map((b) => (
+          <button key={b.id} type="button" onClick={() => pick(b.id, true)} className={`truncate px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'}`}>
+            {b.title}
+          </button>
+        ))}
+        <div className="mt-auto border-t-[0.5px] border-line px-2 pt-2 text-caption text-fg-muted">
+          Тягнути — пан · Ctrl + колесо — масштаб · Shift+1 — усе
+        </div>
+      </aside>
+
+      {/* Права панель: властивості вибраного */}
+      <aside data-panel className="absolute top-3 right-3 bottom-3 w-64 overflow-auto border-[0.5px] border-line-strong bg-surface p-3 text-body-sm">
+        {board ? (
+          <div className="space-y-3">
+            <div>
+              <div className="font-semibold">{board.title}</div>
+              <button type="button" className="font-mono text-caption text-fg-muted hover:text-brand" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/lab#${board.id}`)}>
+                /lab#{board.id} · копіювати
+              </button>
+            </div>
+            {board.note && <p className="text-fg-muted">{board.note}</p>}
+            {board.id === 'playground' && <PlaygroundControls products={[...products, ...euro]} state={play} onChange={setPlay} />}
+          </div>
+        ) : (
+          <p className="text-fg-muted">Клацніть фрейм, щоб побачити його властивості й посилання.</p>
+        )}
+      </aside>
+
+      {/* Нижня панель: масштаб і світло */}
+      <div data-panel className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 border-[0.5px] border-line-strong bg-surface px-2 py-1 text-body-sm">
+        <ToolButton onClick={() => zoomAt(view.current.k / 1.25, innerWidth / 2, innerHeight / 2)}>−</ToolButton>
+        <span ref={zoomLabel} className="w-12 text-center tabular-nums">50%</span>
+        <ToolButton onClick={() => zoomAt(view.current.k * 1.25, innerWidth / 2, innerHeight / 2)}>+</ToolButton>
+        <ToolButton onClick={() => fit()}>Усе</ToolButton>
+        <ToolButton
+          onClick={() => {
+            mouseLightRef.current = !mouseLight;
+            setMouseLight(!mouseLight);
+          }}
+        >
+          {mouseLight ? 'Світло: миша' : 'Світло: лампа'}
+        </ToolButton>
+      </div>
+    </div>
+  );
+}
+
+function ToolButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="min-w-7 px-2 py-1 hover:bg-page">
+      {children}
+    </button>
+  );
+}
+
+function Frame({ board, selected, onPick, children }: { board: Board; selected: boolean; onPick: () => void; children: ReactNode }) {
+  return (
+    <section data-board={board.id} className="absolute w-max" style={{ left: board.x, top: board.y }}>
+      {/* Назва фрейму — однакового розміру за будь-якого масштабу, як у Figma */}
+      <button
+        type="button"
+        onClick={onPick}
+        className={`absolute bottom-full left-0 mb-1 origin-bottom-left whitespace-nowrap ${selected ? 'text-brand' : 'text-fg-muted'}`}
+        style={{ fontSize: 12, transform: 'scale(calc(1 / var(--k)))' }}
+      >
+        {board.title}
+      </button>
+      <div className={selected ? 'outline-2 outline-accent' : ''} style={selected ? { outlineWidth: 'calc(1.5px / var(--k))' } : undefined}>
+        {children}
+      </div>
+    </section>
+  );
+}
