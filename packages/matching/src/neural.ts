@@ -155,11 +155,14 @@ export interface NeuralCandidate {
   veto: NeuralVeto[];
   /** В обох є GTIN і жоден не збігся — лишається модератору */
   barcodeMismatch?: boolean;
+  /** Фасування картки й кандидата різні (пропозиція застаріла, напр. після PR #10 про вагу лотка) */
+  quantityMismatch?: boolean;
 }
 
 export type NeuralReject =
   | 'empty'
   | 'barcodeMismatch'
+  | 'quantity'
   | 'low'
   | 'conflict'
   | 'country'
@@ -171,15 +174,17 @@ export const NEURAL_ACCEPT = 0.95;
 const rejectOf = (c: NeuralCandidate, accept: number): NeuralReject | null =>
   c.barcodeMismatch
     ? 'barcodeMismatch'
-    : c.p < accept
-      ? 'low'
-      : c.conflict
-        ? 'conflict'
-        : !c.sameCountry
-          ? 'country'
-          : c.veto.length
-            ? 'veto'
-            : null;
+    : c.quantityMismatch
+      ? 'quantity'
+      : c.p < accept
+        ? 'low'
+        : c.conflict
+          ? 'conflict'
+          : !c.sameCountry
+            ? 'country'
+            : c.veto.length
+              ? 'veto'
+              : null;
 
 /**
  * Автоприйняття: P ≥ accept, без конфлікту правил, та сама країна, без вето.
@@ -197,4 +202,27 @@ export function neuralAccept<T extends NeuralCandidate>(
   if (!candidates.length) return { candidate: null, reason: 'empty' };
   const best = candidates.reduce((a, b) => (b.p > a.p ? b : a));
   return { candidate: null, reason: rejectOf(best, accept)! };
+}
+
+/** Службові токени XLM-R: <s> = 0, </s> = 2 (заповнювач <pad> = 1 ставить скорер) */
+const BOS = 0;
+const EOS = 2;
+
+/**
+ * input_ids пари `<s> A </s></s> B </s>` з обрізанням longest_first, як у Python (tokenizers):
+ * коротша назва лишає ≤ ⌊(maxLen − 4) / 2⌋ токенів, довша — решту; обрізання справа.
+ * Вбудоване обрізання пари в transformers.js інше (MATCH-03 P0: ~11 % довгих пар).
+ */
+export function pairInputIds(
+  idsA: number[],
+  idsB: number[],
+  maxLen: number,
+): number[] {
+  const max = maxLen - 4;
+  let [na, nb] = [idsA.length, idsB.length];
+  if (na + nb > max) {
+    const short = Math.min(na, nb, Math.floor(max / 2));
+    [na, nb] = na > nb ? [max - short, short] : [short, max - short];
+  }
+  return [BOS, ...idsA.slice(0, na), EOS, EOS, ...idsB.slice(0, nb), EOS];
 }
