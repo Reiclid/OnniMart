@@ -589,9 +589,15 @@ describe('IngestionService', () => {
 
 describe('IngestionService.delistMissing', () => {
   const AT = new Date('2026-10-18T12:00:00Z');
+  const FULL = { onlinePrices: 'FULL' as const };
+  const PARTIAL = { onlinePrices: 'PARTIAL' as const };
 
   function setup(
-    run: { chainId: string; maxPages: number | null } | null,
+    run: {
+      chainId: string;
+      maxPages: number | null;
+      chain: { onlinePrices: 'FULL' | 'PARTIAL' };
+    } | null,
     active: number,
   ) {
     const prisma = {
@@ -612,7 +618,7 @@ describe('IngestionService.delistMissing', () => {
 
   it('повний обхід знімає картки, яких у ньому не було', async () => {
     const { service, prisma } = setup(
-      { chainId: 'chain-atb', maxPages: null },
+      { chainId: 'chain-atb', maxPages: null, chain: FULL },
       100,
     );
     await expect(service.delistMissing(RUN_ID, 90, AT)).resolves.toBe(7);
@@ -630,7 +636,7 @@ describe('IngestionService.delistMissing', () => {
 
   it('тестовий обхід (maxPages) нічого не знімає', async () => {
     const { service, prisma } = setup(
-      { chainId: 'chain-atb', maxPages: 1 },
+      { chainId: 'chain-atb', maxPages: 1, chain: FULL },
       100,
     );
     await expect(service.delistMissing(RUN_ID, 90, AT)).resolves.toBe(0);
@@ -639,7 +645,7 @@ describe('IngestionService.delistMissing', () => {
 
   it('обхід побачив мало (акційна мережа) — знімає лише давно не бачені', async () => {
     const { service, prisma } = setup(
-      { chainId: 'chain-atb', maxPages: null },
+      { chainId: 'chain-kaufland', maxPages: null, chain: PARTIAL },
       100,
     );
     await expect(service.delistMissing(RUN_ID, 10, AT)).resolves.toBe(7);
@@ -649,9 +655,19 @@ describe('IngestionService.delistMissing', () => {
     });
   });
 
+  it('мережа з повним каталогом: неповний обхід нічого не знімає (PIPE-16)', async () => {
+    // Сільпо 24.11: 20 272 з ~121 тис. після паузи 20 днів
+    const { service, prisma } = setup(
+      { chainId: 'chain-silpo', maxPages: null, chain: FULL },
+      100,
+    );
+    await expect(service.delistMissing(RUN_ID, 17, AT)).resolves.toBe(0);
+    expect(prisma.listing.updateMany).not.toHaveBeenCalled();
+  });
+
   it('обхід нічого не побачив — нічого не знімає', async () => {
     const { service, prisma } = setup(
-      { chainId: 'chain-atb', maxPages: null },
+      { chainId: 'chain-atb', maxPages: null, chain: FULL },
       100,
     );
     await expect(service.delistMissing(RUN_ID, 0, AT)).resolves.toBe(0);
