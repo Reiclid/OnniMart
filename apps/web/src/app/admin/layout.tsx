@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const NAV = [
   { href: "/admin", label: "Огляд" },
+  { href: "/admin/pipeline", label: "Конвеєр" },
   { href: "/admin/products", label: "Каталог" },
   { href: "/admin/listings", label: "Картки мереж" },
   { href: "/admin/matching", label: "Зіставлення" },

@@ -14,6 +14,7 @@ export function AutoRefresh({
   probe,
   intervalMs = 15000,
   settleMs = 35000,
+  label = 'Парсер працює — дані оновлюються автоматично',
 }: {
   active: boolean;
   signature: string;
@@ -22,6 +23,8 @@ export function AutoRefresh({
   intervalMs?: number;
   /** Скільки чекати після кінця запуску, щоб кеш API (30 с) оновився й сторінка показала підсумок */
   settleMs?: number;
+  /** Підпис біля індикатора */
+  label?: string;
 }) {
   const router = useRouter();
   const busy = useRef(false);
@@ -60,7 +63,7 @@ export function AutoRefresh({
   return (
     <span className="inline-flex items-center gap-2 text-sm text-blue-700">
       <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-      Парсер працює — дані оновлюються автоматично
+      {label}
     </span>
   );
 }
