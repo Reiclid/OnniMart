@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { HOVER_X, landing, REEL, reelRow, rubberBand, stepSpring, stretched, flickVelocity, wheelStep, type Spring } from './spring';
+import { flickVelocity, HOVER_X, magnetize, REEL, reelRow, rubberBand, stepDetent, stepSpring, stretched, wheelStep, type Spring } from './spring';
 
 function run(s: Spring, target: number, omega: number, zeta: number) {
   let peak = s.x;
@@ -34,11 +34,37 @@ describe('reel', () => {
     expect(stretched(11, 0, 9)).toBeLessThan(11);
   });
 
-  it('a flick lands on a whole entry inside the range', () => {
-    expect(landing(4.2, 0, 0, 9)).toBe(4);
-    expect(landing(4.2, 9, 0, 9)).toBe(7);
-    expect(landing(4.2, 90, 0, 9)).toBe(9);
-    expect(landing(4.2, -90, 0, 9)).toBe(0);
+  function release(x: number, v: number, max = 99) {
+    const s = { x, v };
+    let t = 0;
+    while (stepDetent(s, 1 / 60, 0, max) && t < 5) t += 1 / 60;
+    return { x: s.x, t };
+  }
+
+  it('magnets catch a released reel on the nearest entry', () => {
+    expect(release(3.4, 0).x).toBe(3);
+    expect(release(3.6, 0).x).toBe(4);
+    expect(release(3, 3).x).toBe(3);
+    expect(release(3.6, 0).t).toBeLessThan(1);
+  });
+
+  it('a faster spin passes more magnets and still lands on a whole entry', () => {
+    const slow = release(3, 6).x;
+    const mid = release(3, 10).x;
+    const fast = release(3, 20).x;
+    expect(slow).toBe(4);
+    expect(mid).toBeGreaterThan(slow);
+    expect(fast).toBeGreaterThan(mid);
+    expect(Number.isInteger(fast)).toBe(true);
+    expect(release(8, 30, 9).x).toBe(9);
+    expect(release(1, -30, 9).x).toBe(0);
+  });
+
+  it('under the finger the reel sticks to entries', () => {
+    expect(magnetize(3, 0, 9)).toBe(3);
+    expect(Math.abs(magnetize(3.1, 0, 9) - 3)).toBeLessThan(0.1);
+    expect(magnetize(3.5, 0, 9)).toBeCloseTo(3.5);
+    expect(magnetize(11, 0, 9)).toBe(stretched(11, 0, 9));
   });
 
   it('one mouse-wheel notch turns exactly one row', () => {
@@ -65,13 +91,13 @@ describe('reel', () => {
     ];
     expect(flickVelocity(pull, 60, 2)).toBe(10);
     // ледь зачепили — лише стає на місце
-    expect(flickVelocity(pull, 60, 0.5)).toBe(0);
+    expect(flickVelocity(pull, 60, 0.3)).toBe(0);
     // зупинились перед відпусканням
     expect(flickVelocity(pull, 200, 2)).toBe(0);
     // один ривок між двома близькими подіями — не кидок
     expect(flickVelocity([{ t: 0, raw: 0 }, { t: 10, raw: 1 }], 15, 1)).toBe(0);
     // сильний ривок обмежено
-    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 40, raw: 4 }], 45, 4)).toBe(20);
+    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 40, raw: 4 }], 45, 4)).toBe(30);
   });
 
   it('rows fade with the drum and vanish past 90°', () => {

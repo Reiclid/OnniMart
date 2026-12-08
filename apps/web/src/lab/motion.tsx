@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { frameLoop, HOVER_X, landing, PRESS, REEL, reducedMotion, reelRow, stepSpring, stretched, flickVelocity, wheelStep, type Spring, type WheelState } from './spring';
+import { flickVelocity, frameLoop, HOVER_X, magnetize, PRESS, REEL, reducedMotion, reelRow, stepDetent, stepSpring, wheelStep, type Spring, type WheelState } from './spring';
 
 /* ——— Вкладки з лінзою ——— */
 
@@ -161,7 +161,7 @@ export function ReelGroup({ reels, label, row = 32, rows = 7, suffix }: { reels:
   );
 }
 
-type Mode = 'idle' | 'drag' | 'glide' | 'spring';
+type Mode = 'idle' | 'drag' | 'free' | 'spring';
 
 function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSpec & { row: number; rows: number; index: number }) {
   const el = useRef<HTMLDivElement>(null);
@@ -180,7 +180,7 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
     val.current = value;
   });
 
-  const go = (target: number, mode: 'glide' | 'spring', cfg: { omega: number; zeta: number } = REEL.settle) => {
+  const go = (target: number, mode: 'free' | 'spring', cfg: { omega: number; zeta: number } = REEL.settle) => {
     m.current = { mode, target, cfg };
     if (reducedMotion()) {
       s.current = { x: target, v: 0 };
@@ -197,15 +197,10 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
       const sp = s.current;
       const mm = m.current;
       let moving = true;
-      if (mm.mode === 'glide') {
-        const before = sp.x;
-        sp.x = mm.target - (mm.target - sp.x) * Math.exp(-REEL.friction * dt);
-        sp.v = (sp.x - before) / dt;
-        if (Math.abs(mm.target - sp.x) < 0.002) {
-          sp.x = mm.target;
-          sp.v = 0;
-          moving = false;
-        }
+      if (mm.mode === 'free') {
+        // Вільне обертання з магнітними фіксаторами; де зупинився — те й значення
+        moving = stepDetent(sp, dt, 0, n - 1);
+        if (!moving) mm.target = sp.x;
       } else if (mm.mode === 'spring') moving = stepSpring(sp, mm.target, mm.cfg.omega, mm.cfg.zeta, dt);
       else moving = false;
       setPos(sp.x);
@@ -274,7 +269,7 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
     d.moved = Math.max(d.moved, Math.abs(e.clientY - d.y0));
     d.samples.push({ t: e.timeStamp, raw });
     while (d.samples.length > 2 && e.timeStamp - d.samples[1].t >= 30 && e.timeStamp - d.samples[0].t > 80) d.samples.shift();
-    s.current.x = stretched(raw, 0, n - 1);
+    s.current.x = magnetize(raw, 0, n - 1);
     setPos(s.current.x);
   };
   const up = (e: PointerEvent) => {
@@ -288,12 +283,8 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
       go(Math.min(n - 1, Math.max(0, val.current + off)), 'spring');
       return;
     }
-    const v = flickVelocity(d.samples, e.timeStamp, d.samples[d.samples.length - 1].raw - d.raw0);
-    const x = s.current.x;
-    if (x < 0 || x > n - 1 || !v) {
-      s.current.v = 0;
-      go(Math.min(n - 1, Math.max(0, Math.round(x))), 'spring');
-    } else go(landing(x, v, 0, n - 1), 'glide');
+    s.current.v = flickVelocity(d.samples, e.timeStamp, d.samples[d.samples.length - 1].raw - d.raw0);
+    go(Math.min(n - 1, Math.max(0, Math.round(s.current.x))), 'free');
   };
 
   const onKey = (e: KeyboardEvent) => {

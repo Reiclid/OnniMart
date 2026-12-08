@@ -53,16 +53,14 @@ export const HOVER_Y: SpringConfig = { omega: 12, zeta: 0.34 };
 
 /**
  * Барабан (у рядках). angle — на скільки градусів повертає барабан один рядок; radius — радіус у
- * рядках; depth — відстань ока в радіусах; fade — прозорість cos(кута)^fade; friction — кидок
- * гальмує як e^(−friction·t) і зупиняється рівно на значенні; settle — пружина, коли відпустили
- * без кидка; wheel — жорсткіша пружина для колеса; stretch — гумка за краями; stagger — с між барабанами на появі.
+ * рядках; depth — відстань ока в радіусах; fade — прозорість cos(кута)^fade; settle — пружина для дотику
+ * й появи; wheel — жорсткіша пружина для колеса; stretch — гумка за краями; stagger — с між барабанами на появі.
  */
 export const REEL = {
   angle: 20,
   radius: 3.36,
   depth: 4,
   fade: 1.5,
-  friction: 3,
   settle: { omega: 17.5, zeta: 1.04 },
   wheel: { omega: 26, zeta: 1 },
   stretch: { limit: 3, resistance: 0.5 },
@@ -83,9 +81,43 @@ export function stretched(pos: number, min: number, max: number) {
   return pos;
 }
 
-/** Де зупиниться кидок: швидкість v (рядків/с) гасне як e^(−friction·t) і проходить v/friction рядків */
-export function landing(pos: number, v: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, Math.round(pos + v / REEL.friction)));
+/**
+ * Магнітні фіксатори барабана: одна фізика на весь рух після відпускання. Кожне значення тягне до
+ * себе з силою pull·sin(2πx)/2π — на швидкості це лише смикає обертання, а коли барабан сповільнюється,
+ * найближчий магніт його ловить. Тертя (`friction`) гасить вільне обертання; `hold` — додаткове
+ * гасіння на малій швидкості, щоб упіймане значення стало з одним невеликим відскоком. За краями
+ * списку — жорстка стінка з критичним гасінням.
+ */
+export const DETENT = { pull: 196, friction: 2.4, hold: 20, holdSpeed: 1.5, wall: 500, stick: 0.55 };
+
+const TAU = Math.PI * 2;
+
+/** Крок фізики фіксаторів; повертає true, поки рухається. Зупиняється рівно на цілому значенні. */
+export function stepDetent(s: Spring, dt: number, min: number, max: number) {
+  const steps = 4;
+  const h = dt / steps;
+  const wallDamp = 2 * Math.sqrt(DETENT.wall);
+  for (let i = 0; i < steps; i++) {
+    let a: number;
+    if (s.x < min) a = -DETENT.wall * (s.x - min) - wallDamp * s.v;
+    else if (s.x > max) a = -DETENT.wall * (s.x - max) - wallDamp * s.v;
+    else a = (-DETENT.pull * Math.sin(TAU * s.x)) / TAU - (DETENT.friction + DETENT.hold * Math.exp(-Math.abs(s.v) / DETENT.holdSpeed)) * s.v;
+    s.v += a * h;
+    s.x += s.v * h;
+  }
+  const r = Math.min(max, Math.max(min, Math.round(s.x)));
+  if (Math.abs(s.x - r) < 0.002 && Math.abs(s.v) < 0.05) {
+    s.x = r;
+    s.v = 0;
+    return false;
+  }
+  return true;
+}
+
+/** Під пальцем барабан «липне» до значень: біля цілого рухається повільніше, між ними — швидше */
+export function magnetize(raw: number, min: number, max: number) {
+  if (raw < min || raw > max) return stretched(raw, min, max);
+  return raw - (DETENT.stick * Math.sin(TAU * raw)) / TAU;
 }
 
 /** Рядок барабана на відстані `offset` рядків від смуги вибору */
@@ -117,18 +149,17 @@ export function wheelStep(w: WheelState, deltaY: number, deltaMode: number, now:
 }
 
 /**
- * Швидкість кидка (рядків/с) при відпусканні, або 0 — тоді барабан просто стає на найближче
- * значення. Кидок лише якщо: барабан протягли хоча б на ¾ рядка (`travelled`), рух тривав до самого
- * відпускання (не пізніше 50 мс), швидкість виміряна за ≥ 30 мс (один ривок миші між двома подіями
- * не дає стрибка) і більша за 3 рядки/с. Не більше 20 рядків/с — це до ~7 рядків прокрутки.
+ * Швидкість барабана (рядків/с) у мить відпускання — з нею він іде у фізику фіксаторів. 0, якщо
+ * барабан ледь зачепили (< ½ рядка) або рука зупинилась перед відпусканням (> 50 мс). Швидкість
+ * міряється за ≥ 30 мс, щоб один ривок миші між двома подіями не дав стрибка; не більше 30 рядків/с.
  */
 export function flickVelocity(samples: { t: number; raw: number }[], upTime: number, travelled: number) {
-  if (samples.length < 2 || Math.abs(travelled) < 0.75) return 0;
+  if (samples.length < 2 || Math.abs(travelled) < 0.5) return 0;
   const a = samples[0];
   const b = samples[samples.length - 1];
   if (upTime - b.t > 50 || b.t - a.t < 30) return 0;
   const v = ((b.raw - a.raw) / (b.t - a.t)) * 1000;
-  return Math.abs(v) < 3 ? 0 : Math.sign(v) * Math.min(Math.abs(v), 20);
+  return Math.sign(v) * Math.min(Math.abs(v), 30);
 }
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
