@@ -58,16 +58,20 @@ describe('reel', () => {
     expect(turned).toBeLessThanOrEqual(6);
   });
 
-  it('only a finger flicks, and only while it still moves at release', () => {
-    const samples = [
+  it('a real pull flicks, a nudge or a pause before release only snaps', () => {
+    const pull = [
       { t: 0, raw: 0 },
-      { t: 50, raw: 1 },
+      { t: 50, raw: 0.5 },
     ];
-    expect(flickVelocity(samples, 60, 'mouse')).toBe(0);
-    expect(flickVelocity(samples, 60, 'touch')).toBe(20);
-    expect(flickVelocity(samples, 200, 'touch')).toBe(0);
-    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 50, raw: 0.1 }], 60, 'touch')).toBe(0);
-    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 20, raw: 5 }], 25, 'touch')).toBe(24);
+    expect(flickVelocity(pull, 60, 2)).toBe(10);
+    // ледь зачепили — лише стає на місце
+    expect(flickVelocity(pull, 60, 0.5)).toBe(0);
+    // зупинились перед відпусканням
+    expect(flickVelocity(pull, 200, 2)).toBe(0);
+    // один ривок між двома близькими подіями — не кидок
+    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 10, raw: 1 }], 15, 1)).toBe(0);
+    // сильний ривок обмежено
+    expect(flickVelocity([{ t: 0, raw: 0 }, { t: 40, raw: 4 }], 45, 4)).toBe(20);
   });
 
   it('rows fade with the drum and vanish past 90°', () => {

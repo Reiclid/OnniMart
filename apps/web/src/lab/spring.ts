@@ -117,17 +117,18 @@ export function wheelStep(w: WheelState, deltaY: number, deltaMode: number, now:
 }
 
 /**
- * Швидкість кидка (рядків/с) при відпусканні, або 0. Мишею не кидаємо — відпустив, і барабан стає на
- * найближче значення. Пальцем: лише якщо рух був до самого відпускання (не пізніше 50 мс) і
- * швидший за 4 рядки/с; не більше 24 рядків/с.
+ * Швидкість кидка (рядків/с) при відпусканні, або 0 — тоді барабан просто стає на найближче
+ * значення. Кидок лише якщо: барабан протягли хоча б на ¾ рядка (`travelled`), рух тривав до самого
+ * відпускання (не пізніше 50 мс), швидкість виміряна за ≥ 30 мс (один ривок миші між двома подіями
+ * не дає стрибка) і більша за 3 рядки/с. Не більше 20 рядків/с — це до ~7 рядків прокрутки.
  */
-export function flickVelocity(samples: { t: number; raw: number }[], upTime: number, pointerType: string) {
-  if (pointerType === 'mouse' || samples.length < 2) return 0;
+export function flickVelocity(samples: { t: number; raw: number }[], upTime: number, travelled: number) {
+  if (samples.length < 2 || Math.abs(travelled) < 0.75) return 0;
   const a = samples[0];
   const b = samples[samples.length - 1];
-  if (upTime - b.t > 50 || b.t - a.t < 16) return 0;
+  if (upTime - b.t > 50 || b.t - a.t < 30) return 0;
   const v = ((b.raw - a.raw) / (b.t - a.t)) * 1000;
-  return Math.abs(v) < 4 ? 0 : Math.sign(v) * Math.min(Math.abs(v), 24);
+  return Math.abs(v) < 3 ? 0 : Math.sign(v) * Math.min(Math.abs(v), 20);
 }
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

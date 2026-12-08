@@ -273,7 +273,7 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
     const raw = d.raw0 - (e.clientY - d.y0) / d.k / row;
     d.moved = Math.max(d.moved, Math.abs(e.clientY - d.y0));
     d.samples.push({ t: e.timeStamp, raw });
-    while (d.samples.length > 2 && e.timeStamp - d.samples[0].t > 80) d.samples.shift();
+    while (d.samples.length > 2 && e.timeStamp - d.samples[1].t >= 30 && e.timeStamp - d.samples[0].t > 80) d.samples.shift();
     s.current.x = stretched(raw, 0, n - 1);
     setPos(s.current.x);
   };
@@ -288,7 +288,7 @@ function Reel({ items, value, onChange, label, width, row, rows, index }: ReelSp
       go(Math.min(n - 1, Math.max(0, val.current + off)), 'spring');
       return;
     }
-    const v = flickVelocity(d.samples, e.timeStamp, e.pointerType);
+    const v = flickVelocity(d.samples, e.timeStamp, d.samples[d.samples.length - 1].raw - d.raw0);
     const x = s.current.x;
     if (x < 0 || x > n - 1 || !v) {
       s.current.v = 0;
