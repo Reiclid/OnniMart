@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FoilLayer } from './foil';
 import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
 import type { LabProduct } from './card';
+import { ConceptCards, ConceptHomes, ConceptKit } from './concept';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
 import { LIKED_HUE } from './palette';
 
@@ -37,8 +38,9 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const mouseLightRef = useRef(true);
   const [play, setPlay] = useState<PlaygroundState>({ product: 0, stickers: ['discount', 'cheapest'], locale: 'uk', discount: 25, currency: '' });
   const [tune, setTune] = useState<Tune>({ hue: LIKED_HUE, wear: 0.3 });
+  const ARCHIVE = new Set(['directions', 'stickers', 'harmony', 'editions', 'playground']);
   const list = boards(products, euro);
-  const all: Board[] = [
+  const stickers: Board[] = [
     {
       id: 'harmony',
       title: 'Блискітки + знос + гармонії кольорового кола',
@@ -56,7 +58,16 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
       node: <EditionsBoard tune={tune} />,
     },
     ...list,
-    { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> }];
+    { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> },
+  ];
+  // Архів наклейок — під усім іншим, щоб не заважав; код лишається
+  const all: Board[] = [
+    { id: 'concept-kit', title: 'Концепт «креслення» — набір елементів', x: 0, y: -2700, note: 'Проста форма, перевантажене наповнення: пласке тло, лінії від руки, виноски, лінійки, хвилясті рядки, розріджені вузькі капітелі. Кнопки — дужки, зрізаний кут, олівець, квадрат; жодних таблеток. Шрифти поки системні (Bahnschrift, Segoe Print) — для вітрини підберемо вебшрифти з кирилицею.', node: <ConceptKit /> },
+    { id: 'concept-cards', title: 'Концепт «креслення» — картки в трьох палітрах', x: 1400, y: -2700, note: 'Фото перетворюється на контур кольором чорнила (фільтр країв) з ледь видимою заливкою. Знижка — виноска від товару, мережі — квадратики, внизу — зубчастий край чека.', node: <ConceptCards products={[...products, ...euro]} /> },
+    { id: 'concept-home', title: 'Концепт «креслення» — головна на телефоні', x: 0, y: -1700, note: 'Під вмістом — шар приміток: радари, лінійки, дати, координати. Ціни інших мереж у графіку — ілюстративні (у LabProduct є лише мінімальна).', node: <ConceptHomes products={products} /> },
+    ...stickers.filter((b) => !ARCHIVE.has(b.id)),
+    ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: true })),
+  ];
 
   const apply = () => {
     const v = view.current;
@@ -227,10 +238,13 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
           <div className="font-bold">OnniMart · лабораторія</div>
           <div className="text-caption text-fg-muted">{live ? 'дані з API' : 'API не відповідає — зразки'}</div>
         </div>
-        {all.map((b) => (
-          <button key={b.id} type="button" onClick={() => pick(b.id, true)} className={`truncate px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'}`}>
-            {b.title}
-          </button>
+        {all.map((b, i) => (
+          <Fragment key={b.id}>
+            {b.archive && !all[i - 1]?.archive && <div className="mt-3 px-2 pb-1 text-caption text-fg-muted">Архів наклейок</div>}
+            <button type="button" onClick={() => pick(b.id, true)} className={`truncate px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'} ${b.archive ? 'text-fg-muted' : ''}`}>
+              {b.title}
+            </button>
+          </Fragment>
         ))}
         <div className="mt-auto border-t-[0.5px] border-line px-2 pt-2 text-caption text-fg-muted">
           Тягнути — пан · Ctrl + колесо — масштаб · Shift+1 — усе

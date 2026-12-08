@@ -15,6 +15,8 @@ export interface Board {
   y: number;
   /** Що це й що вирішити — показується в правій панелі */
   note?: string;
+  /** Відкладене: окрема група внизу лівої панелі, «Усе» його не показує */
+  archive?: boolean;
   node: ReactNode;
 }
 
