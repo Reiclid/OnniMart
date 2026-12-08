@@ -1,5 +1,5 @@
 import type { PipelineDto, PipelineStageDto } from '@/api/generated/model';
-import { freshErrors, layoutPipeline, pipelineBusy } from './pipeline-layout';
+import { chainFraction, freshErrors, layoutPipeline, pipelineBusy } from './pipeline-layout';
 
 const stage = (name: PipelineStageDto['stage'], patch: Partial<PipelineStageDto> = {}): PipelineStageDto => ({
   stage: name,
@@ -33,6 +33,7 @@ const pipeline = (patch: Partial<PipelineDto> = {}): PipelineDto => ({
       scrapeEnabled: true,
       state: 'running',
       run: null,
+      progress: null,
     },
     {
       slug: 'aldi-sued',
@@ -42,6 +43,7 @@ const pipeline = (patch: Partial<PipelineDto> = {}): PipelineDto => ({
       scrapeEnabled: true,
       state: 'idle',
       run: null,
+      progress: null,
     },
     {
       slug: 'lidl-de',
@@ -51,6 +53,7 @@ const pipeline = (patch: Partial<PipelineDto> = {}): PipelineDto => ({
       scrapeEnabled: false,
       state: 'disabled',
       run: null,
+      progress: null,
     },
   ],
   ...patch,
@@ -96,5 +99,25 @@ describe('freshErrors', () => {
       { at: '2026-12-06T11:00:00.000Z', message: 'стара', repeat: 3 },
     ];
     expect(freshErrors(stage('matching', { errors }), '2026-12-08T12:00:00.000Z')).toBe(1);
+  });
+});
+
+describe('chainFraction', () => {
+  const chain = pipeline().chains[0];
+  const progress = {
+    pages: 30,
+    items: 900,
+    category: 'Молоко',
+    categoryIndex: 3,
+    categories: 10,
+    page: 2,
+    lastPage: 4,
+    at: '2026-12-08T12:00:00.000Z',
+  };
+
+  it('перший обхід — з категорій і сторінок парсера', () => {
+    expect(chainFraction({ ...chain, progress })).toBeCloseTo(0.25);
+    expect(chainFraction({ ...chain, progress: { ...progress, lastPage: null } })).toBeCloseTo(0.2);
+    expect(chainFraction({ ...chain, progress: null })).toBeNull();
   });
 });

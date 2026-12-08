@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { formatDateTime, formatDuration, formatNumber } from '@/lib/format';
 import {
   CHAIN_STATE,
+  chainFraction,
   countryName,
   freshErrors,
   layoutPipeline,
@@ -239,10 +240,16 @@ function ChainNode({ box, chain, selected }: { box: Box; chain: PipelineChainDto
   const state = CHAIN_STATE[chain.state];
   const run = chain.run;
   const running = chain.state === 'running' || chain.state === 'stalled';
+  const fraction = chainFraction(chain);
+  const progress = chain.progress;
+  const percent = fraction !== null ? ` · ${Math.round(fraction * 100)} %` : '';
+  // Живий прогрес парсера — категорія; без нього — скільки товарів уже записав воркер
   const right =
-    running && run
-      ? `${formatNumber(run.itemsSeen)} тов.${run.fraction !== null ? ` · ${Math.round(run.fraction * 100)} %` : ''}`
-      : state.label;
+    running && progress
+      ? `кат. ${progress.categoryIndex}/${progress.categories}${percent}`
+      : running && run
+        ? `${formatNumber(run.itemsSeen)} тов.${percent}`
+        : state.label;
   return (
     <>
       {frame(box, '#e2e8f0', selected, chain.state === 'disabled')}
@@ -273,7 +280,7 @@ function ChainNode({ box, chain, selected }: { box: Box; chain: PipelineChainDto
         {right}
       </text>
       {running && run && (
-        <Bar x={box.x + 14} y={box.y + box.h - 8} w={box.w - 24} fraction={run.fraction} color={state.color} busy />
+        <Bar x={box.x + 14} y={box.y + box.h - 8} w={box.w - 24} fraction={fraction} color={state.color} busy />
       )}
     </>
   );
@@ -417,6 +424,21 @@ function Details({
               <span className="text-xs text-slate-500">{run.trigger}</span>
             </div>
             <RunProgress run={run} />
+            {chain.progress && (
+              <dl className="rounded bg-blue-50 px-2">
+                <Row label="Категорія">
+                  {chain.progress.category} ({chain.progress.categoryIndex} з {chain.progress.categories})
+                </Row>
+                <Row label="Сторінка категорії">
+                  {chain.progress.page}
+                  {chain.progress.lastPage !== null && ` з ${chain.progress.lastPage}`}
+                </Row>
+                <Row label="Парсер зібрав">
+                  {formatNumber(chain.progress.pages)} стор. · {formatNumber(chain.progress.items)} тов.
+                </Row>
+                <Row label="Остання сторінка">{formatDateTime(chain.progress.at)}</Row>
+              </dl>
+            )}
             <dl>
               <Row label="Почато">{formatDateTime(run.startedAt)}</Row>
               <Row label="Тривалість">{formatDuration(run.startedAt, run.finishedAt)}</Row>

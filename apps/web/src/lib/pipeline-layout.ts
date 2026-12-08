@@ -187,6 +187,18 @@ function curve(a: Box, b: Box): string {
   return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
 }
 
+/**
+ * Частка обходу мережі: від попереднього вдалого обходу (API), а для першого обходу —
+ * з живого прогресу парсера: пройдені категорії плюс частка поточної.
+ */
+export function chainFraction(chain: PipelineChainDto): number | null {
+  if (chain.run?.fraction != null) return chain.run.fraction;
+  const p = chain.progress;
+  if (!p || p.categories <= 0) return null;
+  const inCategory = p.lastPage ? Math.min(p.page / p.lastPage, 1) : 0;
+  return Math.min((p.categoryIndex - 1 + inCategory) / p.categories, 0.99);
+}
+
 /** Помилки, свіжіші за добу від часу знімка, — «гарячі» (червоні); старші — історія */
 export function freshErrors(stage: PipelineStageDto, generatedAt: string): number {
   const since = Date.parse(generatedAt) - 24 * 60 * 60 * 1000;
