@@ -391,6 +391,8 @@ function Digit({ d, delay }: { d: number; delay: number }) {
   const strip = useRef<HTMLSpanElement>(null);
   const s = useRef<Spring>({ x: d, v: 0 });
   const [rolling, setRolling] = useState(false);
+  // Що видно в спокої: стара цифра лишається, доки стрічка не докрутиться до нової
+  const [shown, setShown] = useState(d);
   const paint = () => {
     if (strip.current) strip.current.style.transform = `translateY(${-s.current.x * 10}%)`;
   };
@@ -399,29 +401,37 @@ function Digit({ d, delay }: { d: number; delay: number }) {
   }, [rolling]);  
   useEffect(() => {
     if (s.current.x === d && s.current.v === 0) return;
-    if (reducedMotion()) {
-      s.current = { x: d, v: 0 };
-      return;
-    }
+    const reduced = reducedMotion();
     const l = frameLoop((dt) => {
       const moving = stepSpring(s.current, d, DIGIT.omega, DIGIT.zeta, dt);
       paint();
-      if (!moving) setRolling(false);
+      if (!moving) {
+        setShown(d);
+        setRolling(false);
+      }
       return moving;
     });
-    const t = setTimeout(() => {
-      setRolling(true);
-      l.start();
-    }, delay * 1000);
+    const t = setTimeout(
+      () => {
+        if (reduced) {
+          s.current = { x: d, v: 0 };
+          setShown(d);
+          return;
+        }
+        setRolling(true);
+        l.start();
+      },
+      reduced ? 0 : delay * 1000,
+    );
     return () => {
       clearTimeout(t);
       l.stop();
     };
   }, [d, delay]);  
-  if (!rolling) return <span>{d}</span>;
+  if (!rolling) return <span>{shown}</span>;
   return (
     <span className="relative overflow-hidden">
-      <span className="invisible">{d}</span>
+      <span className="invisible">{shown}</span>
       <span ref={strip} className="absolute inset-x-0 top-0 flex h-[1000%] flex-col items-center">
         {Array.from({ length: 10 }, (_, i) => (
           <span key={i} className="flex-1">
