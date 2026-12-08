@@ -3,11 +3,11 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ProductImage } from '@/components/ProductImage';
 import { CARD_W, type LabProduct } from './card';
-import { handArrow, handCircle, handLine, handRect, Ink, Planet, rng, ruler, saw, scribble } from './sketch';
+import { arrow, dimension, frame, Globe, Ink, rng, ruler, saw, textLines } from './sketch';
 
 /**
- * Концепт «креслення»: проста форма, перевантажене наповнення. Пласке тло, тонкі лінії від руки,
- * виноски, лінійки, хвилясті «рукописні» рядки, розріджені вузькі капітелі. Кнопки — прямі
+ * Концепт «креслення»: проста форма, перевантажене наповнення. Пласке тло, точні тонкі лінії,
+ * виноски, лінійки, розмірні лінії, рядки-заглушки, розріджені вузькі капітелі; фото — справжні. Кнопки — прямі
  * або зі зрізаним кутом, без «таблеток».
  */
 
@@ -17,7 +17,7 @@ export interface Palette {
   ground: string;
   ink: string;
   accent: string;
-  /** Світле тло: фото множиться, а не висвітлюється */
+  /** Світле тло: шум фарби множиться, а не накладається */
   light: boolean;
   /** Фарба поверх тла: прозорість і режим змішування шуму */
   grain: number;
@@ -32,33 +32,10 @@ export const PALETTES: Palette[] = [
 
 /** Розріджені вузькі капітелі (Bahnschrift на Windows) */
 export const COND: CSSProperties = { fontFamily: "Bahnschrift, 'DIN Condensed', 'Arial Narrow', sans-serif", fontStretch: 'condensed', textTransform: 'uppercase' };
-/** Друковані літери від руки */
-export const HAND: CSSProperties = { fontFamily: "'Segoe Print', 'Ink Free', 'Bradley Hand', cursive", textTransform: 'uppercase' };
+/** Дрібні примітки: ті самі капітелі, щільніше */
+export const NOTE: CSSProperties = { ...COND, letterSpacing: '0.12em' };
 
 const vars = (p: Palette): CSSProperties => ({ ['--ground' as string]: p.ground, ['--ink' as string]: p.ink, ['--accent' as string]: p.accent, background: p.ground, color: p.ink });
-
-const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
-
-/**
- * Фото → контур: сірий, оператор Лапласа, сила краю → прозорість кольору чорнила.
- * Біле тло фото не має країв і зникає, лишається «малюнок» товару.
- */
-export function ConceptDefs() {
-  return (
-    <svg width={0} height={0} className="absolute" aria-hidden>
-      {PALETTES.map((p) => {
-        const [r, g, b] = hex(p.ink);
-        return (
-          <filter key={p.id} id={`edges-${p.id}`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="saturate" values="0" />
-            <feConvolveMatrix order={3} kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha />
-            <feColorMatrix type="matrix" values={`0 0 0 0 ${r.toFixed(3)} 0 0 0 0 ${g.toFixed(3)} 0 0 0 0 ${b.toFixed(3)} 2.6 2.6 2.6 0 -0.12`} />
-          </filter>
-        );
-      })}
-    </svg>
-  );
-}
 
 /** Шум фарби поверх тла: витягнутий по горизонталі, як мазки валиком */
 function Grain({ p, seed = 3 }: { p: Palette; seed?: number }) {
@@ -143,15 +120,15 @@ export function ChamferButton({ children, active }: { children: ReactNode; activ
   );
 }
 
-/** Рамка, як олівцем, з перехльостом ліній на кутах */
-export function SketchButton({ children, w = 132, seed = 'btn' }: { children: ReactNode; w?: number; seed?: string }) {
+/** Рамка з будівельними лініями: сторони виходять за кути */
+export function FrameButton({ children, w = 132 }: { children: ReactNode; w?: number }) {
   const h = 34;
   return (
     <button type="button" className="relative flex items-center justify-center hover:text-[var(--accent)]" style={{ width: w, height: h }}>
-      <Ink w={w + 8} h={h + 8} className="absolute -top-1 -left-1">
-        <path d={handRect(rng(seed), 4, 4, w, h, 4)} />
+      <Ink w={w + 12} h={h + 12} className="absolute -top-1.5 -left-1.5">
+        <path d={frame(6, 6, w, h, 5)} />
       </Ink>
-      <span className="relative" style={{ ...HAND, fontSize: 12 }}>
+      <span className="relative" style={{ ...NOTE, fontSize: 12 }}>
         {children}
       </span>
     </button>
@@ -175,22 +152,13 @@ export function SquareButton({ glyph, active }: { glyph: 'arrow' | 'plus' | 'sea
 // Символ — сам: ICU сервера пише «грн», браузера — «₴», і гідратація розходиться
 const SYMBOL: Record<string, string> = { UAH: '₴', EUR: '€' };
 const money = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')} ${SYMBOL[currency] ?? currency}`;
-const PLATE_H = 136;
+const PLATE_H = 150;
+const n = (v: number) => v.toFixed(1);
 
-/** Фото як креслення: контур кольором чорнила + ледь видима заливка */
-function Drawing({ product, p, className }: { product: LabProduct; p: Palette; className: string }) {
+/** Справжнє фото на білій плашці; без фото — проста фігура */
+function Photo({ product, className }: { product: LabProduct; className: string }) {
   if (!product.imageUrl && !product.images.length) return <NoPhoto id={product.id} className={className} />;
-  const img = <ProductImage src={product.imageUrl} fallbacks={product.images} className="absolute! inset-0 rounded-none! bg-transparent!" />;
-  return (
-    <div className={className}>
-      <div className="absolute inset-0" style={{ filter: p.light ? 'grayscale(1) contrast(1.2)' : 'grayscale(1) invert(1) contrast(1.4)', mixBlendMode: p.light ? 'multiply' : 'screen', opacity: p.light ? 0.45 : 0.3 }}>
-        {img}
-      </div>
-      <div className="absolute inset-0" style={{ filter: `url(#edges-${p.id})` }}>
-        {img}
-      </div>
-    </div>
-  );
+  return <ProductImage src={product.imageUrl} fallbacks={product.images} className={`absolute! rounded-none! bg-surface! ${className}`} />;
 }
 
 /** Без фото — проста суцільна фігура в контурі, як на ескізах: коло в квадраті, квадрат у колі */
@@ -199,8 +167,8 @@ function NoPhoto({ id, className }: { id: string; className: string }) {
   return (
     <div className={`${className} flex items-center justify-center`}>
       <Ink w={s} h={s}>
-        {kind === 0 && <path d={handRect(r, 14, 14, 72, 72, 4)} />}
-        {kind !== 0 && <path d={handCircle(r, 50, 50, 40)} />}
+        {kind === 0 && <path d={frame(14, 14, 72, 72, 5)} />}
+        {kind !== 0 && <circle cx={50} cy={50} r={40} />}
         <g fill="currentColor" stroke="none">
           {kind === 0 && <circle cx={50} cy={50} r={20} />}
           {kind === 1 && <rect x={34} y={34} width={32} height={32} />}
@@ -211,7 +179,7 @@ function NoPhoto({ id, className }: { id: string; className: string }) {
   );
 }
 
-export function ConceptCard({ product, p, index }: { product: LabProduct; p: Palette; index: number }) {
+export function ConceptCard({ product, index }: { product: LabProduct; index: number }) {
   const r = rng(product.id), W = CARD_W, H = PLATE_H;
   const sale = product.oldPrice !== null && product.oldPrice > product.price;
   const pct = sale ? Math.round((1 - product.price / product.oldPrice!) * 100) : null;
@@ -227,16 +195,15 @@ export function ConceptCard({ product, p, index }: { product: LabProduct; p: Pal
       </div>
 
       <div className="relative" style={{ height: H }}>
-        <Drawing product={product} p={p} className="absolute inset-x-4 inset-y-3" />
+        <Photo product={product} className="inset-x-4 top-3 bottom-7" />
         <Ink w={W} h={H} className="absolute inset-0 overflow-visible">
-          <path d={handRect(r, 0.5, 0.5, W - 1, H - 1, 4)} />
-          <path d={ruler(7, 10, H - 20, 4, true, 2.5)} strokeOpacity={0.6} />
-          <path d={`M${W - 10} 6h6v6M${W - 10} ${H - 6}h6v-6`} strokeOpacity={0.8} />
+          <path d={frame(0.5, 0.5, W - 1, H - 1, 5)} />
+          <path d={ruler(8, 12, H - 40, 4, true, 2.5)} strokeOpacity={0.6} />
+          <path d={dimension(16, pct === null ? W - 16 : W - 56, H - 13, 3)} strokeOpacity={0.6} />
           {pct !== null && (
             <g stroke="var(--accent)">
               <circle cx={dot.x} cy={dot.y} r={3.2} fill="var(--accent)" />
-              <path d={handLine(r, dot.x, dot.y, W - 34, H - 22, 0.4)} />
-              <path d={`M${W - 34} ${H - 22}h-14`} />
+              <path d={`M${n(dot.x)} ${n(dot.y)}L${W - 44} ${H - 13}h-6`} />
             </g>
           )}
         </Ink>
@@ -257,8 +224,7 @@ export function ConceptCard({ product, p, index }: { product: LabProduct; p: Pal
       )}
       <span className="line-clamp-2 text-[13px] leading-[1.25] font-medium">{product.name}</span>
       <Ink w={W} h={14} className="opacity-45">
-        <path d={scribble(r, 0, 4, W * (0.55 + r() * 0.3), 1.6)} />
-        <path d={scribble(r, 0, 11, W * (0.25 + r() * 0.2), 1.6)} />
+        <path d={textLines(r, 0, 4, W * 0.8, 2, 7)} />
       </Ink>
 
       <div className="flex items-end gap-2">
@@ -308,7 +274,6 @@ function Sheet({ p, children, width, pad = 28, seed }: { p: Palette; children: R
 export function ConceptCards({ products }: { products: LabProduct[] }) {
   return (
     <div className="flex">
-      <ConceptDefs />
       {PALETTES.map((p, pi) => (
         <Sheet key={p.id} p={p} width={CARD_W * 2 + 28 * 2 + 20} seed={pi + 1}>
           <div className="mb-4 flex items-baseline justify-between">
@@ -319,7 +284,7 @@ export function ConceptCards({ products }: { products: LabProduct[] }) {
           </div>
           <div className="grid grid-cols-2 gap-x-5 gap-y-6">
             {[0, 1, 2, 3].map((i) => (
-              <ConceptCard key={i} product={products[(i + pi) % products.length]} p={p} index={i} />
+              <ConceptCard key={i} product={products[(i + pi) % products.length]} index={i} />
             ))}
           </div>
         </Sheet>
@@ -381,19 +346,19 @@ const CATEGORIES: [string, 'disc' | 'square' | 'tri' | 'half' | 'ring'][] = [
 ];
 
 /** Категорія: контурний квадрат із простою суцільною фігурою */
-function Category({ name, shape, seed }: { name: string; shape: (typeof CATEGORIES)[number][1]; seed: string }) {
-  const s = 56, r = rng(seed);
+function Category({ name, shape }: { name: string; shape: (typeof CATEGORIES)[number][1] }) {
+  const s = 56;
   return (
     <button type="button" className="flex flex-col items-center gap-1.5 hover:text-[var(--accent)]">
       <Ink w={s} h={s}>
-        <path d={handRect(r, 1, 1, s - 2, s - 2, 3)} />
+        <path d={frame(4, 4, s - 8, s - 8, 4)} />
         <g fill="currentColor" stroke="none">
           {shape === 'disc' && <circle cx={s / 2} cy={s / 2} r={13} />}
           {shape === 'square' && <rect x={s / 2 - 11} y={s / 2 - 11} width={22} height={22} />}
           {shape === 'tri' && <polygon points={`${s / 2},${s / 2 - 14} ${s / 2 + 14},${s / 2 + 11} ${s / 2 - 14},${s / 2 + 11}`} />}
           {shape === 'half' && <path d={`M${s / 2 - 15} ${s / 2 + 7}a15 15 0 0 1 30 0z`} />}
         </g>
-        {shape === 'ring' && <path d={handCircle(r, s / 2, s / 2, 13)} strokeWidth={3} />}
+        {shape === 'ring' && <circle cx={s / 2} cy={s / 2} r={12} strokeWidth={4} />}
       </Ink>
       <Spaced size={8} gap={0.3}>
         {name}
@@ -410,15 +375,15 @@ function Annotations({ seed, w, h, p }: { seed: string; w: number; h: number; p:
     <div className="pointer-events-none absolute inset-0 opacity-35" aria-hidden>
       <Ink w={w} h={h}>
         {[70, 120, 170].map((rad) => (
-          <path key={rad} d={handCircle(r, w - 40, 250, rad)} strokeDasharray={rad === 120 ? '2 5' : undefined} />
+          <circle key={rad} cx={w - 40} cy={250} r={rad} strokeDasharray={rad === 120 ? '2 5' : undefined} />
         ))}
         <path d={`M${w - 210} 250H${w}M${w - 40} 80V420`} strokeOpacity={0.6} />
         <path d={ruler(w - 8, 0, h, 6, true, 3)} />
         <path d={ruler(0, h - 2, w, 6, false, -3)} />
         {Array.from({ length: 9 }, (_, i) => (
-          <path key={i} d={scribble(r, 12 + r() * (w - 140), 40 + r() * (h - 80), 40 + r() * 70, 1.4)} />
+          <path key={i} d={textLines(r, 12 + r() * (w - 140), 40 + r() * (h - 80), 40 + r() * 70, 2, 5)} />
         ))}
-        <path d={handArrow(r, 30, h * 0.42, 90, h * 0.47, 0.3)} stroke={p.accent} />
+        <path d={arrow(30, h * 0.42, 90, h * 0.47, 0.3)} stroke={p.accent} />
       </Ink>
       {notes.map((t, i) => (
         <Spaced key={t} size={8} gap={0.3} className="absolute whitespace-nowrap" style={{ left: 6 + r() * (w - 120), top: 30 + ((i + r() * 0.6) / notes.length) * (h - 60), transform: i % 3 === 0 ? 'rotate(-90deg)' : undefined }}>
@@ -451,7 +416,7 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
           <div className="relative flex h-9 flex-1 items-center px-3">
             <Ink w={inner - 44} h={36} className="absolute inset-0">
               <path d={`M0 6V0h6M${inner - 50} 0h6v6M0 30v6h6M${inner - 50} 36h6v-6`} />
-              <path d={scribble(r, 120, 18, 90, 1.2)} strokeOpacity={0.35} />
+              <path d={textLines(r, 150, 18, 60)} strokeOpacity={0.35} />
             </Ink>
             <Spaced size={11} gap={0.3} className="opacity-70">
               Шукати товар
@@ -465,17 +430,15 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
             <Spaced size={13} gap={0.55}>
               Пояснення
             </Spaced>
-            <p className="mt-2 text-[10px] leading-[1.45]" style={HAND}>
+            <p className="mt-2 text-[10px] leading-[1.45]" style={NOTE}>
               Один товар — усі його смаки й фасування. Ціни 14 мереж України й Німеччини, щодня, без перерахунку валют.
             </p>
             <Ink w={170} h={30} className="mt-2 opacity-60">
-              <path d={scribble(r, 0, 6, 150, 1.5)} />
-              <path d={scribble(r, 0, 16, 120, 1.5)} />
-              <path d={scribble(r, 0, 26, 70, 1.5)} />
+              <path d={textLines(r, 0, 6, 150, 3, 10)} />
             </Ink>
           </div>
           <div className="relative -mt-4 -mr-4">
-            <Planet seed={`pl-${p.id}`} size={170} accent={p.accent} solid={p.id === 'night'} />
+            <Globe size={170} accent={p.accent} solid={p.id === 'night'} />
             <Spaced size={8} gap={0.25} className="absolute right-3 bottom-4 font-bold" style={{ color: p.accent }}>
               Орбіта знижок
             </Spaced>
@@ -484,14 +447,14 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
 
         <div className="flex justify-between">
           {CATEGORIES.map(([name, shape]) => (
-            <Category key={name} name={name} shape={shape} seed={`${p.id}-${name}`} />
+            <Category key={name} name={name} shape={shape} />
           ))}
         </div>
 
         <div className="relative">
           <PriceChart product={hero} w={inner} />
           <Ink w={60} h={50} className="absolute -top-2 right-0" style={{ color: p.accent }}>
-            <path d={handArrow(r, 55, 5, 12, 40, -0.35)} />
+            <path d={arrow(55, 5, 12, 40, -0.35)} />
           </Ink>
         </div>
 
@@ -505,7 +468,7 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-6">
           {products.slice(1, 5).map((x, i) => (
-            <ConceptCard key={x.id} product={x} p={p} index={i} />
+            <ConceptCard key={x.id} product={x} index={i} />
           ))}
         </div>
 
@@ -526,7 +489,6 @@ export function ConceptHome({ products, p, seed }: { products: LabProduct[]; p: 
 export function ConceptHomes({ products }: { products: LabProduct[] }) {
   return (
     <div className="flex gap-10">
-      <ConceptDefs />
       {PALETTES.map((p, i) => (
         <ConceptHome key={p.id} products={products} p={p} seed={i + 7} />
       ))}
@@ -552,13 +514,13 @@ export function ConceptKit() {
               ))}
               <div className="flex flex-col gap-1">
                 <Spaced size={11}>{x.name}</Spaced>
-                <span className="text-[10px] opacity-70" style={HAND}>
+                <span className="text-[10px] opacity-70" style={NOTE}>
                   {x.note}
                 </span>
               </div>
             </div>
           ))}
-          <p className="mt-2 text-[10px] leading-[1.5] opacity-80" style={HAND}>
+          <p className="mt-2 text-[10px] leading-[1.5] opacity-80" style={NOTE}>
             Жодних «таблеток»: кути прямі або зрізані. Жодного фіолетово-синього градієнта — кольори пласкі, як фарба.
           </p>
         </section>
@@ -574,13 +536,11 @@ export function ConceptKit() {
             31,49 ₴
           </span>
           <span className="text-[15px] font-medium">Coca-Cola Zero 0,5 л — назва товару лишається читабельною</span>
-          <p className="max-w-[360px] text-[11px] leading-[1.5]" style={HAND}>
-            Друковані літери від руки — для пояснень і приміток. Хвилясті рядки — там, де важливий ритм, а не зміст.
+          <p className="max-w-[360px] text-[11px] leading-[1.5]" style={NOTE}>
+            Дрібні капітелі — для пояснень і приміток. Рядки-заглушки — там, де важливий ритм, а не зміст.
           </p>
           <Ink w={360} h={40} className="opacity-70">
-            <path d={scribble(r, 0, 8, 320, 2)} />
-            <path d={scribble(r, 0, 22, 260, 2)} />
-            <path d={scribble(r, 0, 36, 140, 2)} />
+            <path d={textLines(r, 0, 8, 330, 3, 14)} />
           </Ink>
           <div className="flex gap-6 opacity-80">
             <Spaced size={12} gap={0.5}>
@@ -603,19 +563,19 @@ export function ConceptKit() {
             [
               ['Дужки', <BracketButton key="a">У список</BracketButton>, <BracketButton key="b" active>У списку</BracketButton>],
               ['Зрізаний кут', <ChamferButton key="a">Порівняти</ChamferButton>, <ChamferButton key="b" active>Порівняти</ChamferButton>],
-              ['Олівець', <SketchButton key="a" seed="k1">Усі мережі</SketchButton>, <SketchButton key="b" seed="k2" w={100}>Ще 24</SketchButton>],
+              ['Будівельні лінії', <FrameButton key="a">Усі мережі</FrameButton>, <FrameButton key="b" w={100}>Ще 24</FrameButton>],
               ['Знак', <SquareButton key="a" glyph="arrow" />, <SquareButton key="b" glyph="plus" active />],
             ] as const
           ).map(([label, a, b]) => (
             <div key={label} className="flex items-center gap-4">
-              <span className="w-20 text-[9px] opacity-70" style={HAND}>
+              <span className="w-20 text-[9px] opacity-70" style={NOTE}>
                 {label}
               </span>
               {a}
               {b}
             </div>
           ))}
-          <span className="text-[9px] opacity-70" style={HAND}>
+          <span className="text-[9px] opacity-70" style={NOTE}>
             праворуч — натиснута / вибрана
           </span>
         </section>
@@ -627,30 +587,29 @@ export function ConceptKit() {
           <circle cx={45} cy={45} r={24} fill="currentColor" />
         </Ink>
         <Ink w={90} h={90}>
-          <path d={handCircle(r, 45, 45, 40)} />
+          <circle cx={45} cy={45} r={40} />
           <rect x={30} y={30} width={30} height={30} fill="currentColor" stroke="none" />
         </Ink>
         <div className="relative" style={{ width: 200, height: 90 }}>
           <Ink w={200} h={90}>
             <circle cx={20} cy={20} r={12} fill="currentColor" stroke="none" />
-            <path d={handLine(r, 28, 30, 90, 70, 0.5)} />
-            <path d={scribble(r, 96, 62, 90, 1.6)} />
-            <path d={scribble(r, 96, 74, 70, 1.6)} />
+            <path d="M28 30L90 70h6" />
+            <path d={textLines(r, 100, 66, 90, 2, 8)} />
             <path d="M44 20h10M60 20h10M76 20h10" />
           </Ink>
         </div>
         <Ink w={140} h={90}>
-          <path d={handArrow(r, 10, 80, 130, 20, 0.35, 10)} />
+          <path d={arrow(10, 80, 130, 20, 0.35, 10)} />
         </Ink>
         <Ink w={160} h={90}>
           <path d={ruler(4, 30, 150, 5, false, 5)} />
           <path d={saw(4, 70, 150, 8, 7)} />
         </Ink>
-        <Planet seed="kit-planet" size={150} accent={p.accent} />
+        <Globe size={150} accent={p.accent} />
         <div className="flex flex-col gap-2">
           <Ink w={120} h={90}>
             {[16, 30, 44].map((rad) => (
-              <path key={rad} d={handCircle(r, 60, 45, rad)} strokeDasharray={rad === 30 ? '2 4' : undefined} />
+              <circle key={rad} cx={60} cy={45} r={rad} strokeDasharray={rad === 30 ? '2 4' : undefined} />
             ))}
             <path d="M8 45h104M60 0v90" strokeOpacity={0.6} />
             <circle cx={78} cy={30} r={3} fill={p.accent} stroke="none" />
