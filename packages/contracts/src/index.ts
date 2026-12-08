@@ -216,3 +216,90 @@ export interface MatchingState {
   lastReport: MatchReport | null;
   updatedAt: string;
 }
+
+/**
+ * Стан стадій конвеєра для /admin/pipeline: Redis-хеш, поле — стадія, значення — JSON StageState.
+ * Пише лише воркер (StageReporter), читає API. Без TTL: чи живий воркер, видно з worker:heartbeat.
+ */
+export const PIPELINE_STAGES_KEY = 'pipeline:stages';
+
+export const PIPELINE_STAGES = [
+  'ingestion',
+  'matching',
+  'search',
+  'scheduler',
+  'maintenance',
+  'rates',
+] as const;
+export type PipelineStage = (typeof PIPELINE_STAGES)[number];
+
+export const STAGE_STATUSES = ['idle', 'running', 'retrying', 'error'] as const;
+export type StageStatus = (typeof STAGE_STATUSES)[number];
+
+/** Остання помилка стадії; однакові підряд згортаються в repeat */
+export interface StageError {
+  at: string;
+  message: string;
+  repeat: number;
+}
+
+export interface StageState {
+  status: StageStatus;
+  /** Що саме стадія робить зараз ("Рішення", "Вивантаження в індекс") */
+  phase: string | null;
+  /** Зроблено в поточній фазі */
+  done: number | null;
+  /** Усього в поточній фазі, якщо відомо */
+  total: number | null;
+  /** Одиниць за секунду в поточній фазі */
+  rate: number | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  updatedAt: string;
+  /** Підсумок останнього проходу */
+  summary: string | null;
+  /** До MAX_STAGE_ERRORS останніх, новіші першими */
+  errors: StageError[];
+}
+
+export const MAX_STAGE_ERRORS = 5;
+
+/** Розбирає значення поля pipeline:stages; null — немає або зіпсоване */
+export function parseStageState(
+  raw: string | null | undefined,
+): StageState | null {
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(v)) return null;
+  if (!(STAGE_STATUSES as readonly string[]).includes(v.status as string))
+    return null;
+  if (!isString(v.updatedAt) || !Array.isArray(v.errors)) return null;
+  const nullableNumber = (x: unknown) =>
+    typeof x === 'number' && Number.isFinite(x) ? x : null;
+  const nullableString = (x: unknown) => (isString(x) ? x : null);
+  return {
+    status: v.status as StageStatus,
+    phase: nullableString(v.phase),
+    done: nullableNumber(v.done),
+    total: nullableNumber(v.total),
+    rate: nullableNumber(v.rate),
+    startedAt: nullableString(v.startedAt),
+    finishedAt: nullableString(v.finishedAt),
+    updatedAt: v.updatedAt,
+    summary: nullableString(v.summary),
+    errors: v.errors
+      .filter(
+        (e): e is StageError =>
+          isObject(e) &&
+          isString(e.at) &&
+          isString(e.message) &&
+          Number.isInteger(e.repeat),
+      )
+      .slice(0, MAX_STAGE_ERRORS),
+  };
+}

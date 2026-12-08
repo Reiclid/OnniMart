@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isRunEvent, parseScraperMessage } from "./index";
+import { isRunEvent, parseScraperMessage, parseStageState } from "./index";
 
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "..", "fixtures", name), "utf8");
@@ -66,5 +66,38 @@ describe("parseScraperMessage", () => {
     ],
   ])("відкидає: %s", (_case, raw) => {
     expect(parseScraperMessage(raw).ok).toBe(false);
+  });
+});
+
+describe("parseStageState", () => {
+  const state = {
+    status: "running",
+    phase: "Рішення",
+    done: 10,
+    total: 100,
+    rate: 5,
+    startedAt: "2026-12-08T10:00:00Z",
+    finishedAt: null,
+    updatedAt: "2026-12-08T10:00:02Z",
+    summary: null,
+    errors: [{ at: "2026-12-08T10:00:01Z", message: "збій", repeat: 2 }],
+  };
+
+  it("розбирає коректний стан", () => {
+    expect(parseStageState(JSON.stringify(state))).toEqual(state);
+  });
+
+  it("відкидає порожнє, не JSON і невідомий статус", () => {
+    expect(parseStageState(null)).toBeNull();
+    expect(parseStageState("{")).toBeNull();
+    expect(parseStageState(JSON.stringify({ ...state, status: "busy" }))).toBeNull();
+  });
+
+  it("викидає зіпсовані помилки й підставляє null замість чужих типів", () => {
+    const parsed = parseStageState(
+      JSON.stringify({ ...state, done: "10", errors: [{ at: 1 }, ...state.errors] }),
+    );
+    expect(parsed?.done).toBeNull();
+    expect(parsed?.errors).toEqual(state.errors);
   });
 });
