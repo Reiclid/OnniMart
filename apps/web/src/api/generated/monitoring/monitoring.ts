@@ -12,11 +12,47 @@ import type {
   GetScrapeRunsParams,
   ListingDetailsDto,
   ListingPageDto,
+  PipelineDto,
   ScrapeRunDto,
   StatsDto
 } from '../model';
 
 import { customFetch } from '../../custom-fetch';
+
+export type getPipelineResponse200 = {
+  data: PipelineDto
+  status: 200
+}
+
+export type getPipelineResponseSuccess = (getPipelineResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPipelineResponse = (getPipelineResponseSuccess)
+
+export const getGetPipelineUrl = () => {
+
+
+
+
+  return `/api/v1/pipeline`
+}
+
+/**
+ * @summary Що зараз робить система: черги, стадії воркера, обходи мереж
+ */
+export const getPipeline = async ( options?: Parameters<typeof customFetch>[1]): Promise<getPipelineResponse> => {
+
+  return customFetch<getPipelineResponse>(getGetPipelineUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
 
 export type getStatsResponse200 = {
   data: StatsDto
