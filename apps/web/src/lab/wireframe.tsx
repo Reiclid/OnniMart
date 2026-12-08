@@ -29,10 +29,10 @@ function Mark({ n }: { n: number }) {
   return <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white tabular-nums">{n}</span>;
 }
 
-/** Блок сторінки з номером: тонка пунктирна рамка показує його межі */
+/** Блок сторінки з номером для легенди */
 function Block({ n, children, className = '' }: { n: number; children: ReactNode; className?: string }) {
   return (
-    <div className={`relative outline-1 -outline-offset-1 outline-[#b8b8b8] outline-dashed ${className}`}>
+    <div className={`relative ${className}`}>
       <span className="absolute -top-2.5 -left-2.5 z-10">
         <Mark n={n} />
       </span>
