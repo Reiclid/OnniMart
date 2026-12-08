@@ -1,0 +1,74 @@
+{
+  "total": 28,
+  "items": [
+    {
+      "slug": "spetsialni-propozytsii-5189",
+      "children": [
+        {
+          "slug": "pit-stop-na-napoi",
+          "children": [],
+          "total": 22
+        }
+      ],
+      "total": 2008
+    },
+    {
+      "slug": "frukty-ovochi-4788",
+      "children": [
+        {
+          "slug": "sezonni-ovochi-frukty-4789",
+          "children": [],
+          "total": 100
+        }
+      ],
+      "total": 4475
+    },
+    {
+      "slug": "napoi-52",
+      "children": [
+        {
+          "slug": "voda-5087",
+          "children": [
+            {
+              "slug": "negazovana-voda-5088",
+              "children": [],
+              "total": 232
+            },
+            {
+              "slug": "slabogazovana-voda-5089",
+              "children": [],
+              "total": 68
+            },
+            {
+              "slug": "sylnogazovana-voda-5090",
+              "children": [],
+              "total": 204
+            },
+            {
+              "slug": "mineralna-voda-5091",
+              "children": [],
+              "total": 69
+            },
+            {
+              "slug": "smakova-voda-5092",
+              "children": [],
+              "total": 84
+            },
+            {
+              "slug": "voda-dytiacha-5093",
+              "children": [],
+              "total": 16
+            },
+            {
+              "slug": "voda-butylovana-5094",
+              "children": [],
+              "total": 9
+            }
+          ],
+          "total": 601
+        }
+      ],
+      "total": 3467
+    }
+  ]
+}

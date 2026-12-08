@@ -1,69 +1,49 @@
-//! Сільпо: Angular SSR кладе відповіді свого API в <script id="serverApp-state">.
+//! Сільпо: публічне API сайту (sf-ecom-api.silpo.ua) віддає ті самі JSON, що й сторінки.
+//! Сам silpo.ua показує ботам перевірку Cloudflare, API — ні (PIPE-16, 08.12).
 
 use anyhow::{Context, Result};
 use serde_json::Value;
 
 use super::{Category, Listing, base_product};
 use crate::model::ScrapedProduct;
-use crate::text::{clean, pages, script_json};
+use crate::text::{clean, pages};
 
-pub const START_URL: &str = "https://silpo.ua/";
+const API: &str = "https://sf-ecom-api.silpo.ua/v1";
+/// Склад за замовчуванням: ціни, які сайт показує без вибору магазину
+const BRANCH: &str = "00000000-0000-0000-0000-000000000000";
+pub const START_URL: &str = "https://sf-ecom-api.silpo.ua/v1/branches/00000000-0000-0000-0000-000000000000/categories/tree";
 const BASE: &str = "https://silpo.ua";
 const IMAGE_BASE: &str = "https://images.silpo.ua/v2/products/300x300/origin/";
+/// Товарів на запит: більше на сторінку — менше запитів
+const LIMIT: u32 = 100;
 /// Добірки, що дублюють товари з основних категорій
 const SKIP: &[&str] = &["spetsialni-propozytsii", "vlasni-marky", "lavka-tradytsii"];
 
-fn state(html: &str) -> Result<Value> {
-    let json = script_json(html, "serverApp-state").context("немає serverApp-state")?;
-    Ok(serde_json::from_str(json)?)
-}
+pub fn parse_categories(json: &str) -> Result<Vec<Category>> {
+    let tree: Value = serde_json::from_str(json).context("дерево категорій не JSON")?;
+    let items = tree.get("items").and_then(Value::as_array).context("немає дерева категорій")?;
 
-/// Тіло збереженої відповіді API, чия адреса задовольняє умову
-fn response(state: &Value, url_matches: impl Fn(&str) -> bool) -> Option<&Value> {
-    state.as_object()?.values().find_map(|entry| {
-        let url = entry.get("u")?.as_str()?;
-        url_matches(url).then(|| entry.get("b")).flatten()
-    })
-}
-
-/// Список товарів категорії. На сторінці кілька відповідей `…/products` (карусель,
-/// `products-priorities/rules`), і їхній порядок довільний: справжній список — найбільший `total`.
-fn products(state: &Value) -> Option<&Value> {
-    state
-        .as_object()?
-        .values()
-        .filter(|entry| {
-            entry
-                .get("u")
-                .and_then(Value::as_str)
-                .is_some_and(|url| url.split('?').next().unwrap_or(url).ends_with("/products"))
-        })
-        .filter_map(|entry| entry.get("b"))
-        .max_by_key(|body| body.get("total").and_then(Value::as_u64).unwrap_or(0))
-}
-
-pub fn parse_categories(html: &str) -> Result<Vec<Category>> {
-    let state = state(html)?;
-    let tree = response(&state, |url| url.ends_with("/categories/tree"))
-        .and_then(|body| body.get("items"))
-        .and_then(Value::as_array)
-        .context("немає дерева категорій")?;
-
-    Ok(tree
+    Ok(items
         .iter()
         .filter_map(|node| node.get("slug").and_then(Value::as_str))
         .filter(|slug| !SKIP.iter().any(|skip| slug.contains(skip)))
         .map(|slug| Category {
             slug: slug.to_string(),
             name: slug.to_string(),
-            url: format!("{BASE}/category/{slug}"),
+            url: format!(
+                "{API}/uk/branches/{BRANCH}/products?limit={LIMIT}&category={slug}\
+                 &includeChildCategories=true&sortBy=popularity&sortDirection=desc&inStock=false"
+            ),
         })
         .collect())
 }
 
-pub fn parse_page(html: &str, store: &str, category: &Category, scraped_at: &str) -> Result<Listing> {
-    let state = state(html)?;
-    let body = products(&state).context("немає списку товарів")?;
+pub fn page_url(category: &Category, page: u32) -> String {
+    format!("{}&offset={}", category.url, page.saturating_sub(1) * LIMIT)
+}
+
+pub fn parse_page(json: &str, store: &str, category: &Category, scraped_at: &str) -> Result<Listing> {
+    let body: Value = serde_json::from_str(json).context("список товарів не JSON")?;
     let items = body.get("items").and_then(Value::as_array).context("немає items")?;
     let total = body.get("total").and_then(Value::as_u64).unwrap_or(0);
     let limit = body.get("limit").and_then(Value::as_u64).unwrap_or(items.len() as u64);
@@ -110,23 +90,32 @@ fn product(item: &Value, store: &str, category: &Category, scraped_at: &str) -> 
 mod tests {
     use super::*;
 
-    const FIXTURE: &str = include_str!("../../tests/fixtures/silpo_category.html");
+    const TREE: &str = include_str!("../../tests/fixtures/silpo_tree.json");
+    const PRODUCTS: &str = include_str!("../../tests/fixtures/silpo_products.json");
 
     fn category() -> Category {
-        Category { slug: "napoi-52".into(), name: "napoi-52".into(), url: format!("{BASE}/category/napoi-52") }
+        parse_categories(TREE).unwrap().pop().unwrap()
     }
 
     #[test]
     fn parses_root_categories_without_promo_collections() {
-        let categories = parse_categories(FIXTURE).unwrap();
+        let categories = parse_categories(TREE).unwrap();
         let slugs: Vec<&str> = categories.iter().map(|c| c.slug.as_str()).collect();
         assert_eq!(slugs, ["frukty-ovochi-4788", "napoi-52"]);
-        assert_eq!(categories[1].url, "https://silpo.ua/category/napoi-52");
+        assert!(categories[1].url.starts_with(&format!("{API}/uk/branches/{BRANCH}/products?limit=100")));
+        assert!(categories[1].url.contains("&category=napoi-52&includeChildCategories=true"));
+    }
+
+    #[test]
+    fn pages_go_by_offset() {
+        let category = category();
+        assert!(page_url(&category, 1).ends_with("&offset=0"));
+        assert!(page_url(&category, 3).ends_with("&offset=200"));
     }
 
     #[test]
     fn parses_products_and_pagination() {
-        let listing = parse_page(FIXTURE, "silpo", &category(), "2026-10-11T10:00:00Z").unwrap();
+        let listing = parse_page(PRODUCTS, "silpo", &category(), "2026-10-11T10:00:00Z").unwrap();
         assert_eq!(listing.total_pages, Some(74));
         assert_eq!(listing.products.len(), 3);
 
@@ -147,31 +136,15 @@ mod tests {
     }
 
     #[test]
-    fn picks_the_category_list_among_several_products_responses() {
-        // Як на сайті 08.12: правила пріоритетів і карусель ідуть раніше за справжній список
-        let item = |id: u32| {
-            format!(r#"{{"title":"Товар {id}","price":10.5,"externalProductId":{id},"slug":"tovar-{id}"}}"#)
-        };
-        let carousel: Vec<String> = (1..=15).map(item).collect();
-        let list: Vec<String> = (100..147).map(item).collect();
-        let html = format!(
-            r#"<script id="serverApp-state" type="application/json">{{
-            "a":{{"u":"https://sf-ecom-api.silpo.ua/v1/additional-branches/products-priorities/rules","b":{{"total":11,"items":[]}}}},
-            "b":{{"u":"https://sf-ecom-api.silpo.ua/v1/uk/branches/0/products","b":{{"total":65,"limit":15,"items":[{}]}}}},
-            "c":{{"u":"https://sf-ecom-api.silpo.ua/v1/uk/branches/0/products","b":{{"total":1791,"limit":47,"items":[{}]}}}}
-            }}</script>"#,
-            carousel.join(","),
-            list.join(",")
-        );
-        let listing = parse_page(&html, "silpo", &category(), "2026-12-08T10:00:00Z").unwrap();
-        assert_eq!(listing.total_pages, Some(39));
-        assert_eq!(listing.products.len(), 47);
-        assert_eq!(listing.products[0].external, "100");
+    fn rejects_a_challenge_page() {
+        let html = "<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>";
+        assert!(parse_page(html, "silpo", &category(), "2026-12-08T10:00:00Z").is_err());
+        assert!(parse_categories(html).is_err());
     }
 
     #[test]
     fn weighted_products_are_priced_per_kg() {
-        let listing = parse_page(FIXTURE, "silpo", &category(), "2026-10-11T10:00:00Z").unwrap();
+        let listing = parse_page(PRODUCTS, "silpo", &category(), "2026-10-11T10:00:00Z").unwrap();
         let weighted = &listing.products[2];
         assert_eq!(weighted.price_unit.as_deref(), Some("кг"));
         assert_eq!(weighted.size, None);

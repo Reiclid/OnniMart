@@ -138,6 +138,9 @@ impl Source {
     }
 
     pub fn page_url(&self, category: &Category, page: u32) -> String {
+        if let Kind::Silpo = self.kind {
+            return silpo::page_url(category, page);
+        }
         if page <= 1 {
             return category.url.clone();
         }
