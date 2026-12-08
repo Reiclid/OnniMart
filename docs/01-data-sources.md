@@ -33,6 +33,7 @@ OnniMartBot/0.1 (+https://github.com/Reiclid/OnniMart; diploma project)
 | 🇩🇪 ALDI Nord | aldi-nord.de | результати Algolia в `__NEXT_DATA__` сторінок підкатегорій; список підкатегорій — з sitemap | ❌ | усі товари підкатегорії на одній сторінці |
 | 🇩🇪 Globus | produkte.globus.de | HTML-плитки Shopware (`data-product-gtin`), `?p=N` | ✅ | 24 товари на сторінку |
 | 🇩🇪 Lidl | prices.openfoodfacts.org | **Open Prices API** — ціни з чеків покупців, ліцензія ODbL | ✅ | сотні цін за пів року, оновлюється спільнотою |
+| 🇩🇪 Kaufland, PENNY, NORMA — звичайні ціни (`*-de-prices`) | prices.openfoodfacts.org | **Open Prices API**, як для Lidl; окремі мережі поруч з акційними `kaufland-de`, `penny-de`, `norma-de` (інші id карток, власне зняття з продажу) | ✅ | 08.12.2026 за 180 днів: Kaufland ≈ 390 цін, PENNY ≈ 90, NORMA ≈ 20 |
 | 🇩🇪 Kaufland | filiale.kaufland.de | JSON для Vue SSR (`window.SSR[…]`) на сторінці `/angebote/uebersicht.html` | частково — у назві файлу зображення | лише акції тижня, ~900 позицій за 1 запит |
 | 🇩🇪 PENNY | penny.de | список категорій тижня з `/angebote`, пропозиції — `/.rest/offers/by-category/<тиждень>/<категорія>` | ❌ | лише акції тижня, ~120–250 позицій |
 | 🇩🇪 NORMA | norma-online.de | HTML тематичних сторінок акцій `/de/angebote/ab-…/<тема>-t-<id>/` | ❌ | лише акції тижня, ~130 позицій |

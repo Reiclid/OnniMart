@@ -307,7 +307,7 @@
 
 | Джерело | Охоплення | Примітка |
 |---|---|---|
-| Open Prices (Open Food Facts) | світ | уже використовується для Lidl DE, ODbL |
+| Open Prices (Open Food Facts) | світ | уже використовується для Lidl DE і звичайних цін Kaufland, PENNY, NORMA, ODbL |
 | Kassalapp API | NO | агрегує ціни норвезьких мереж, API з ключем |
 | Державні прайси Хорватії | HR | мережі зобов'язані публікувати прайси щодня з 2025 р. |
 | Israel Price Transparency | IL | XML-файли мереж за законом |
