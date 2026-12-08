@@ -17,8 +17,8 @@ use tokio::task::JoinHandle;
 use crate::crawler::{CrawlOptions, CrawlStats, Sink, crawl, summarize_errors};
 use crate::http::Fetcher;
 use crate::model::{
-    HEARTBEAT_KEY, HEARTBEAT_TTL_SECS, ProductMessage, RESULTS_QUEUE, RunEvent, ScrapedProduct,
-    ScraperTask, TASKS_PROCESSING, TASKS_QUEUE,
+    HEARTBEAT_KEY, HEARTBEAT_TTL_SECS, PROGRESS_KEY, PageProgress, ProductMessage, RESULTS_QUEUE,
+    RunEvent, ScrapedProduct, ScraperTask, TASKS_PROCESSING, TASKS_QUEUE,
 };
 use crate::sources::{SUPPORTED, Source};
 use crate::text::now_iso;
@@ -94,6 +94,15 @@ impl Sink for RedisSink {
         if let Some(run_id) = &self.run_id {
             heartbeat(&mut self.con, run_id).await?;
         }
+        Ok(())
+    }
+
+    async fn progress(&mut self, progress: PageProgress) -> Result<()> {
+        // Без run_id (CLI) прогрес нікому читати
+        let Some(run_id) = &self.run_id else { return Ok(()) };
+        let json = serde_json::to_string(&PageProgress { run_id: run_id.clone(), ..progress })?;
+        let _: () =
+            self.con.set_ex(format!("{PROGRESS_KEY}:{run_id}"), json, HEARTBEAT_TTL_SECS).await?;
         Ok(())
     }
 }

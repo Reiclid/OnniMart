@@ -13,6 +13,13 @@ export const SCRAPER_HEARTBEAT_KEY = 'scraper:heartbeat';
 /** Ознака життя одного запуску: обходи різних сайтів ідуть одночасно */
 export const scraperRunHeartbeatKey = (runId: string) =>
   `${SCRAPER_HEARTBEAT_KEY}:${runId}`;
+/**
+ * Де зараз обхід (JSON ScraperProgress, TTL 900 с): парсер оновлює після кожної сторінки.
+ * Rust-сторона — PROGRESS_KEY і PageProgress в apps/scraper/src/model.rs
+ */
+export const SCRAPER_PROGRESS_KEY = 'scraper:progress';
+export const scraperRunProgressKey = (runId: string) =>
+  `${SCRAPER_PROGRESS_KEY}:${runId}`;
 /** Товари та події запуску (scraper → воркер). Один список, щоб run_finished ішов після товарів */
 export const SCRAPER_RESULTS_QUEUE = 'scraper:results';
 /** Повідомлення, яке воркер зараз обробляє; видаляється лише після запису в БД */
@@ -301,5 +308,55 @@ export function parseStageState(
           Number.isInteger(e.repeat),
       )
       .slice(0, MAX_STAGE_ERRORS),
+  };
+}
+
+/** Де зараз обхід одного запуску (значення scraperRunProgressKey) */
+export interface ScraperProgress {
+  run_id: string;
+  store: string;
+  /** Сторінок і товарів від початку запуску */
+  pages: number;
+  items: number;
+  /** Назва поточної категорії */
+  category: string;
+  /** Номер категорії з 1 */
+  category_index: number;
+  categories: number;
+  /** Сторінка в категорії; 0 — категорії щойно прочитано */
+  page: number;
+  /** Остання сторінка категорії, якщо сайт її показує */
+  last_page: number | null;
+  at: string;
+}
+
+/** Розбирає значення scraper:progress:<run_id>; null — немає або зіпсоване */
+export function parseScraperProgress(
+  raw: string | null | undefined,
+): ScraperProgress | null {
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(v)) return null;
+  const counts = ['pages', 'items', 'category_index', 'categories', 'page'];
+  if (!isText(v.run_id) || !isText(v.store) || !isString(v.category))
+    return null;
+  if (!counts.every((key) => isCount(v[key])) || !isString(v.at)) return null;
+  if (!isOptional(v.last_page, isCount)) return null;
+  return {
+    run_id: v.run_id,
+    store: v.store,
+    pages: v.pages as number,
+    items: v.items as number,
+    category: v.category,
+    category_index: v.category_index as number,
+    categories: v.categories as number,
+    page: v.page as number,
+    last_page: (v.last_page as number | null | undefined) ?? null,
+    at: v.at,
   };
 }

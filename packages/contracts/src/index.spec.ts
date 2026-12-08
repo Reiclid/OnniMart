@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isRunEvent, parseScraperMessage, parseStageState } from "./index";
+import {
+  isRunEvent,
+  parseScraperMessage,
+  parseScraperProgress,
+  parseStageState,
+} from "./index";
 
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "..", "fixtures", name), "utf8");
@@ -20,6 +25,26 @@ describe("контракт з Rust-парсером", () => {
       expect(parsed).toMatchObject({ ok: true });
     },
   );
+});
+
+describe("parseScraperProgress", () => {
+  it("розбирає зразок прогресу, який пише Rust-парсер", () => {
+    expect(parseScraperProgress(rustFixture("progress.json"))).toMatchObject({
+      store: expect.any(String),
+      category_index: expect.any(Number),
+    });
+  });
+
+  it("last_page може бути null, зіпсоване — null", () => {
+    const base = JSON.parse(rustFixture("progress.json"));
+    expect(
+      parseScraperProgress(JSON.stringify({ ...base, last_page: null }))
+        ?.last_page,
+    ).toBeNull();
+    expect(parseScraperProgress(JSON.stringify({ ...base, pages: -1 }))).toBeNull();
+    expect(parseScraperProgress("не JSON")).toBeNull();
+    expect(parseScraperProgress(null)).toBeNull();
+  });
 });
 
 describe("parseScraperMessage", () => {

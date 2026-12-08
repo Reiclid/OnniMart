@@ -3,15 +3,30 @@ use std::collections::HashSet;
 use anyhow::{Result, bail};
 
 use crate::http::{FetchError, Fetcher};
-use crate::model::ScrapedProduct;
+use crate::model::{PageProgress, ScrapedProduct};
 use crate::sources::{Category, Listing, Source};
 use crate::text::now_iso;
-use tracing::info;
+use tracing::{info, warn};
 
 /// Куди віддавати знайдені товари: Redis (воркер) або консоль (CLI)
 #[allow(async_fn_in_trait)]
 pub trait Sink {
     async fn product(&mut self, product: ScrapedProduct) -> Result<()>;
+
+    /// Прогрес обходу (run_id заповнює сам Sink); за замовчуванням нікуди не пишемо
+    async fn progress(&mut self, _progress: PageProgress) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// Прогрес не критичний: збій запису не зупиняє обхід, у лог — лише перший
+async fn report_progress<S: Sink>(sink: &mut S, warned: &mut bool, progress: PageProgress) {
+    if let Err(error) = sink.progress(progress).await {
+        if !*warned {
+            warn!(%error, "не вдалося записати прогрес обходу");
+            *warned = true;
+        }
+    }
 }
 
 #[derive(Debug, Default, Clone)]
@@ -68,8 +83,26 @@ async fn crawl_into<S: Sink>(
     }
     info!(store = source.store, categories = categories.len(), "категорії");
 
+    let total = categories.len() as u32;
+    let mut warned = false;
+    let progress = |stats: &CrawlStats, category: &Category, index: usize, page, last_page| {
+        PageProgress {
+            run_id: String::new(),
+            store: source.store.to_string(),
+            pages: stats.pages,
+            items: stats.items,
+            category: category.name.clone(),
+            category_index: index as u32 + 1,
+            categories: total,
+            page,
+            last_page,
+            at: now_iso(),
+        }
+    };
+    report_progress(sink, &mut warned, progress(stats, &categories[0], 0, 0, None)).await;
+
     let mut seen = HashSet::new();
-    'categories: for category in &categories {
+    'categories: for (index, category) in categories.iter().enumerate() {
         let mut page = 1;
         let mut last_page: Option<u32> = None;
         let mut failures = 0;
@@ -123,6 +156,12 @@ async fn crawl_into<S: Sink>(
                 }
             }
 
+            report_progress(
+                sink,
+                &mut warned,
+                progress(stats, category, index, page, listing.total_pages),
+            )
+            .await;
             let last = listing.total_pages.unwrap_or(page);
             last_page = Some(last);
             info!(category = %category.slug, page, last, items = stats.items, "сторінка");
@@ -178,6 +217,31 @@ pub fn summarize_errors(errors: &[String]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sink, у якого запис прогресу завжди падає
+    #[derive(Default)]
+    struct FailingSink {
+        calls: u32,
+    }
+
+    impl Sink for FailingSink {
+        async fn product(&mut self, _product: ScrapedProduct) -> Result<()> {
+            Ok(())
+        }
+        async fn progress(&mut self, _progress: PageProgress) -> Result<()> {
+            self.calls += 1;
+            bail!("redis недоступний")
+        }
+    }
+
+    #[tokio::test]
+    async fn progress_failure_is_not_fatal_and_warns_once() {
+        let (mut sink, mut warned) = (FailingSink::default(), false);
+        report_progress(&mut sink, &mut warned, PageProgress::default()).await;
+        assert!(warned);
+        report_progress(&mut sink, &mut warned, PageProgress::default()).await;
+        assert_eq!(sink.calls, 2);
+    }
 
     #[test]
     fn long_error_lists_are_truncated() {

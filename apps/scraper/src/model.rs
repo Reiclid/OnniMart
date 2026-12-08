@@ -8,6 +8,8 @@ pub const TASKS_PROCESSING: &str = "scraper:tasks:processing";
 /// Кожен запуск ще має власний ключ `scraper:heartbeat:<run_id>` (див. ScrapeScheduler в API)
 pub const HEARTBEAT_KEY: &str = "scraper:heartbeat";
 pub const HEARTBEAT_TTL_SECS: u64 = 900;
+/// Прогрес обходу: ключ `scraper:progress:<run_id>` з JSON PageProgress і TTL як у heartbeat
+pub const PROGRESS_KEY: &str = "scraper:progress";
 /// Черга результатів для API: товари та події запуску в одному списку,
 /// щоб "run_finished" гарантовано оброблявся після всіх товарів
 pub const RESULTS_QUEUE: &str = "scraper:results";
@@ -87,6 +89,25 @@ pub struct RunEvent {
     pub at: String,
 }
 
+/// Прогрес обходу після кожної сторінки (ключ PROGRESS_KEY:<run_id>).
+/// Поля — контракт зі scraperRunProgressKey / ScraperProgress у packages/contracts.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct PageProgress {
+    pub run_id: String,
+    pub store: String,
+    /// Сторінок і товарів за весь запуск на цей момент
+    pub pages: u32,
+    pub items: u32,
+    pub category: String,
+    /// Номер поточної категорії з 1
+    pub category_index: u32,
+    pub categories: u32,
+    pub page: u32,
+    /// Усього сторінок у категорії, якщо сайт це показує
+    pub last_page: Option<u32>,
+    pub at: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,6 +175,25 @@ mod tests {
         let expected: serde_json::Value =
             serde_json::from_str(include_str!("../tests/fixtures/contract/run-failed.json")).unwrap();
         assert_eq!(serde_json::to_value(&event).unwrap(), expected);
+    }
+
+    #[test]
+    fn page_progress_matches_contract_fixture() {
+        let progress = PageProgress {
+            run_id: "r1".into(),
+            store: "silpo".into(),
+            pages: 12,
+            items: 340,
+            category: "Молочні продукти".into(),
+            category_index: 3,
+            categories: 25,
+            page: 2,
+            last_page: Some(5),
+            at: "2026-12-08T10:00:00Z".into(),
+        };
+        let expected: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/contract/progress.json")).unwrap();
+        assert_eq!(serde_json::to_value(&progress).unwrap(), expected);
     }
 
     #[test]
