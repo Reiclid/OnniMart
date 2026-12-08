@@ -365,7 +365,11 @@ export class IngestionService {
   async delistMissing(runId: string, itemsSeen: number, at: Date) {
     const run = await this.prisma.scrapeRun.findUnique({
       where: { id: runId },
-      select: { chainId: true, maxPages: true },
+      select: {
+        chainId: true,
+        maxPages: true,
+        chain: { select: { onlinePrices: true } },
+      },
     });
     if (!run || run.maxPages !== null || itemsSeen === 0) return 0;
     const active = await this.prisma.listing.count({
@@ -374,14 +378,19 @@ export class IngestionService {
     // Акційні мережі показують лише частину карток: без цього старі ціни не знімались би ніколи.
     // Обхід міг бути збоєм, тож знімаємо лише давно не бачені; повернуться наступним обходом.
     const tooFew = itemsSeen < active * MIN_SEEN_SHARE_TO_DELIST;
+    // Мережа з повним каталогом: неповний обхід — збій (PIPE-16), а не кінець акцій.
+    // Після паузи > 14 днів «лише старі» — це майже весь каталог, тож нічого не знімаємо.
+    const fullCatalog = run.chain.onlinePrices === 'FULL';
     if (tooFew) {
       this.logger.warn(
-        withFields('Обхід побачив замало карток — знімаємо лише старі', {
-          run_id: runId,
-          seen: itemsSeen,
-          active,
-        }),
+        withFields(
+          fullCatalog
+            ? 'Обхід побачив замало карток — повний каталог, нічого не знімаємо'
+            : 'Обхід побачив замало карток — знімаємо лише старі',
+          { run_id: runId, seen: itemsSeen, active },
+        ),
       );
+      if (fullCatalog) return 0;
     }
     const { count } = await this.prisma.listing.updateMany({
       where: {
