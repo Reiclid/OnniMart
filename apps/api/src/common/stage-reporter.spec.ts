@@ -86,11 +86,31 @@ describe('StageReporter', () => {
     reporter.start('matching', 'Рішення', 10);
     reporter.warn('matching', 'картка x');
     const next = new TestReporter(redis, clock);
-    await next.onModuleInit();
+    await next.onApplicationBootstrap();
     expect(read(redis, 'matching')).toMatchObject({
       status: 'idle',
       phase: null,
       errors: [{ message: 'картка x' }],
+    });
+    next.onModuleDestroy();
+  });
+});
+
+describe('StageReporter.onApplicationBootstrap', () => {
+  it('не затирає стадію, яку цей процес уже почав', async () => {
+    const redis = new FakeRedis();
+    const clock = { t: Date.parse('2026-12-08T10:00:00Z') };
+    const old = new TestReporter(redis, clock);
+    old.start('rates');
+    old.onModuleDestroy();
+
+    const next = new TestReporter(redis, clock);
+    next.start('rates', 'Запит ЄЦБ і НБУ');
+    await next.onApplicationBootstrap();
+    // «running» цього процесу — не залишок упалого, його не скидаємо
+    expect(read(redis, 'rates')).toMatchObject({
+      status: 'running',
+      phase: 'Запит ЄЦБ і НБУ',
     });
     next.onModuleDestroy();
   });

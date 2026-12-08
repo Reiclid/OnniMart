@@ -109,6 +109,37 @@ function setup(
 describe('IngestionWorker.step', () => {
   beforeAll(() => Logger.overrideLogger(false));
 
+  it('схема: потік — старт, прогрес, кінець; збій Redis без потоку теж закінчується', async () => {
+    const { worker, redis } = setup();
+    const stages = {
+      start: jest.fn(),
+      progress: jest.fn(),
+      finish: jest.fn(),
+      retrying: jest.fn(),
+      warn: jest.fn(),
+    };
+    Object.assign(worker, { stages });
+    enqueue(redis, productOf('1'), productOf('2'));
+    await worker.step();
+    expect(stages.start).toHaveBeenCalledWith('ingestion', 'Запис карток');
+    expect(stages.progress).toHaveBeenLastCalledWith('ingestion', 2);
+    await worker.step();
+    expect(stages.finish).toHaveBeenLastCalledWith(
+      'ingestion',
+      'Записано повідомлень: 2',
+    );
+
+    const lrange = redis.lrange.bind(redis);
+    Object.assign(redis, {
+      lrange: () => Promise.reject(new Error('Redis недоступний')),
+    });
+    expect(await worker.step()).toBe(2000);
+    expect(stages.retrying).toHaveBeenCalledTimes(1);
+    Object.assign(redis, { lrange });
+    await worker.step();
+    expect(stages.finish).toHaveBeenCalledTimes(2);
+  });
+
   it('прибирає повідомлення лише після запису в БД', async () => {
     const { worker, redis, ingestion } = setup();
     redis.lpush(SCRAPER_RESULTS_QUEUE, product);

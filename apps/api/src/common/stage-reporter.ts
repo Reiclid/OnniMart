@@ -1,8 +1,8 @@
 import {
   Injectable,
   Logger,
+  OnApplicationBootstrap,
   OnModuleDestroy,
-  OnModuleInit,
 } from '@nestjs/common';
 import {
   MAX_STAGE_ERRORS,
@@ -38,7 +38,7 @@ const blank = (now: string): StageState => ({
  * Fire-and-forget: збій Redis не зупиняє роботу, а лише лишає схему застарілою.
  */
 @Injectable()
-export class StageReporter implements OnModuleInit, OnModuleDestroy {
+export class StageReporter implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(StageReporter.name);
   private readonly states = new Map<PipelineStage, StageState>();
   /** Коли почалась поточна фаза (мс) — для швидкості */
@@ -52,13 +52,27 @@ export class StageReporter implements OnModuleInit, OnModuleDestroy {
     createRedis();
   protected now: () => number = Date.now;
 
-  /** Попередній процес міг упасти посеред роботи: його «running» тепер неправда */
-  async onModuleInit() {
+  /**
+   * Попередній процес міг упасти посеред роботи: його «running» тепер неправда.
+   * Не в onModuleInit: той іде паралельно з WorkerLock, і другий екземпляр воркера
+   * встиг би затерти стан живого, перш ніж упасти на замку.
+   */
+  async onApplicationBootstrap() {
     try {
       const stored = await this.redis.hgetall(PIPELINE_STAGES_KEY);
       for (const stage of PIPELINE_STAGES) {
         const state = parseStageState(stored[stage]);
         if (!state) continue;
+        const current = this.states.get(stage);
+        if (current) {
+          // Стадія вже почала роботу в цьому процесі (хуки стартують одночасно) — лише історія
+          current.summary ??= state.summary;
+          current.errors = [...current.errors, ...state.errors].slice(
+            0,
+            MAX_STAGE_ERRORS,
+          );
+          continue;
+        }
         if (state.status === 'running' || state.status === 'retrying') {
           Object.assign(state, {
             status: 'idle',

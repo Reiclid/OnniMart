@@ -102,6 +102,8 @@ export class IngestionWorker
       if (!this.running) return 0;
       this.logger.error(`Redis: ${errorText(error)}`);
       this.stages?.retrying('ingestion', `Redis: ${errorText(error)}`);
+      // Наступна порожня вибірка завершить стадію, навіть якщо потоку не було
+      this.active = true;
       return 2000;
     }
     if (batch.length === 0) {

@@ -27,6 +27,8 @@ const MAINTAIN_EVERY_MS = 10 * 60 * 1000;
  * Більше за TTL heartbeat (900 с), який парсер оновлює з кожним товаром.
  */
 export const LOST_RUN_MS = 20 * 60 * 1000;
+/** Підсумок планувальника на схемі конвеєра, коли розклад вимкнено */
+const SCHEDULE_OFF = 'Вимкнено в адмінці';
 
 /**
  * Планувальник збору: раз на intervalHours ставить повний обхід кожної увімкненої мережі
@@ -155,7 +157,7 @@ export class ScrapeScheduler
     try {
       const settings = await this.schedule.settings();
       if (!settings.enabled) {
-        this.report('Вимкнено в адмінці');
+        this.report(SCHEDULE_OFF);
         return [];
       }
       const due = dueChains(
@@ -170,7 +172,10 @@ export class ScrapeScheduler
       if (due.length > 0) {
         this.logger.log(`Заплановано обхід: ${due.join(', ')}`);
         this.report(`Поставлено в чергу: ${due.join(', ')}`, true);
-      } else if (this.lastSummary === null) {
+      } else if (
+        this.lastSummary === null ||
+        this.lastSummary === SCHEDULE_OFF
+      ) {
         this.report(`Чекає на розклад (кожні ${settings.intervalHours} год)`);
       }
       return due;
