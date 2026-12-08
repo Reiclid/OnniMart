@@ -23,6 +23,7 @@
     "openapi": "bun scripts/generate-openapi.ts",
     "match:evaluate": "bun scripts/evaluate-matching.ts",
     "match:recheck": "bun scripts/recheck-review.ts",
+    "match:neural": "bun scripts/neural-accept.ts",
     "match:rejected": "bun scripts/rejected-pairs.ts",
     "catalog:duplicates": "bun scripts/find-duplicates.ts",
     "quality:research": "bun scripts/quality-research.ts",
@@ -81,5 +82,9 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.20.0"
+  },
+  "optionalDependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "onnxruntime-node": "1.30.0"
   }
 }
