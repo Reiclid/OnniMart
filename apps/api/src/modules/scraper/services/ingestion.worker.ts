@@ -50,6 +50,8 @@ export class IngestionWorker
   /** Повідомлень, записаних від початку поточного потоку (для схеми конвеєра) */
   private streak = 0;
   private active = false;
+  /** Був збій Redis: наступна вибірка має зняти «повторює» */
+  private recovering = false;
 
   constructor(
     private readonly ingestion: IngestionService,
@@ -102,8 +104,7 @@ export class IngestionWorker
       if (!this.running) return 0;
       this.logger.error(`Redis: ${errorText(error)}`);
       this.stages?.retrying('ingestion', `Redis: ${errorText(error)}`);
-      // Наступна порожня вибірка завершить стадію, навіть якщо потоку не було
-      this.active = true;
+      this.recovering = true;
       return 2000;
     }
     if (batch.length === 0) {
@@ -115,9 +116,13 @@ export class IngestionWorker
         );
         this.active = false;
         this.streak = 0;
+      } else if (this.recovering) {
+        this.stages?.settle('ingestion');
       }
+      this.recovering = false;
       return 0;
     }
+    this.recovering = false;
     if (!this.active) {
       this.active = true;
       this.stages?.start('ingestion', 'Запис карток');

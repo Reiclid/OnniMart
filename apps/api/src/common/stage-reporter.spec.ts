@@ -96,6 +96,27 @@ describe('StageReporter', () => {
   });
 });
 
+describe('StageReporter.settle', () => {
+  it('знімає «повторює» без роботи й не чіпає підсумок', () => {
+    const redis = new FakeRedis();
+    const reporter = new TestReporter(redis, {
+      t: Date.parse('2026-12-08T10:00:00Z'),
+    });
+    reporter.start('ingestion', 'Запис карток');
+    reporter.finish('ingestion', 'Записано повідомлень: 40');
+    reporter.settle('ingestion');
+    const writes = redis.writes;
+    reporter.retrying('ingestion', 'Redis: ECONNREFUSED');
+    reporter.settle('ingestion');
+    expect(redis.writes).toBe(writes + 2);
+    expect(read(redis, 'ingestion')).toMatchObject({
+      status: 'idle',
+      summary: 'Записано повідомлень: 40',
+    });
+    reporter.onModuleDestroy();
+  });
+});
+
 describe('StageReporter.onApplicationBootstrap', () => {
   it('не затирає стадію, яку цей процес уже почав', async () => {
     const redis = new FakeRedis();

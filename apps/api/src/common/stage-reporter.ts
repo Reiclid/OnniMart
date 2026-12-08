@@ -71,6 +71,7 @@ export class StageReporter implements OnApplicationBootstrap, OnModuleDestroy {
             0,
             MAX_STAGE_ERRORS,
           );
+          this.write(stage);
           continue;
         }
         if (state.status === 'running' || state.status === 'retrying') {
@@ -147,6 +148,12 @@ export class StageReporter implements OnApplicationBootstrap, OnModuleDestroy {
   retrying(stage: PipelineStage, message: string) {
     this.addError(stage, message);
     this.update(stage, { status: 'retrying' });
+  }
+
+  /** Збій минув, а роботи не було: назад у «очікує», підсумок попереднього проходу лишається */
+  settle(stage: PipelineStage) {
+    if (this.state(stage).status !== 'retrying') return;
+    this.update(stage, { status: 'idle', phase: null, rate: null });
   }
 
   /** Прохід зупинився з помилкою */

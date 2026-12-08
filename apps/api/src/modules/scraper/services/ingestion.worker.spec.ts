@@ -116,6 +116,7 @@ describe('IngestionWorker.step', () => {
       progress: jest.fn(),
       finish: jest.fn(),
       retrying: jest.fn(),
+      settle: jest.fn(),
       warn: jest.fn(),
     };
     Object.assign(worker, { stages });
@@ -137,7 +138,20 @@ describe('IngestionWorker.step', () => {
     expect(stages.retrying).toHaveBeenCalledTimes(1);
     Object.assign(redis, { lrange });
     await worker.step();
-    expect(stages.finish).toHaveBeenCalledTimes(2);
+    // Без потоку підсумок не переписуємо — лише знімаємо «повторює»
+    expect(stages.settle).toHaveBeenCalledWith('ingestion');
+    expect(stages.finish).toHaveBeenCalledTimes(1);
+
+    // Збій, а одразу після нього — картки: новий потік стартує як слід
+    Object.assign(redis, {
+      lrange: () => Promise.reject(new Error('Redis недоступний')),
+    });
+    await worker.step();
+    Object.assign(redis, { lrange });
+    enqueue(redis, productOf('3'));
+    await worker.step();
+    expect(stages.start).toHaveBeenCalledTimes(2);
+    expect(stages.progress).toHaveBeenLastCalledWith('ingestion', 1);
   });
 
   it('прибирає повідомлення лише після запису в БД', async () => {
