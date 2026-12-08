@@ -1,5 +1,11 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   ChainSummaryDto,
   ListingDetailsDto,
@@ -34,6 +40,7 @@ export class MonitoringController {
   ) {}
 
   @Get('pipeline')
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Що зараз робить система: черги, стадії воркера, обходи мереж',
     operationId: 'getPipeline',

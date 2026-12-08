@@ -11,17 +11,23 @@ import type { Request } from 'express';
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Вхід і власні дані користувача — свій захист (UserGuard), не токен адміністратора */
 const USER_ROUTES = /^\/api\/v1\/(auth|me)(\/|$)/;
+/** Читання, яке все одно потребує токена: внутрішні помилки й адреси служб воркера */
+const ADMIN_READS = /^\/api\/v1\/pipeline(\/|$)/;
 
 /**
- * Читання каталогу публічне, а будь-яка зміна (запуск парсингу, модерація) —
- * лише з `Authorization: Bearer <ADMIN_TOKEN>`.
+ * Читання каталогу публічне, а будь-яка зміна (запуск парсингу, модерація) і схема
+ * конвеєра (ADMIN_READS) — лише з `Authorization: Bearer <ADMIN_TOKEN>`.
  * shortcut: один токен адміністратора; користувачі й ролі (JWT) — коли зʼявляться акаунти.
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
-    if (READ_ONLY.has(request.method) || USER_ROUTES.test(request.path ?? ''))
+    const path = request.path ?? '';
+    if (
+      (READ_ONLY.has(request.method) && !ADMIN_READS.test(path)) ||
+      USER_ROUTES.test(path)
+    )
       return true;
 
     const expected = process.env.ADMIN_TOKEN;
