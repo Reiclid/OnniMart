@@ -6,6 +6,7 @@ import { boards, Playground, PlaygroundControls, type Board, type PlaygroundStat
 import type { LabProduct } from './card';
 import { ConceptCards, ConceptHomes, ConceptKit, PhotoVariants } from './concept';
 import { OrbBoard } from './orb';
+import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile } from './wireframe';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
 import { LIKED_HUE } from './palette';
@@ -63,15 +64,23 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     ...list,
     { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> },
   ];
-  // Архів наклейок — під усім іншим, щоб не заважав; код лишається
-  const all: Board[] = [
+  const products2 = [...products, ...euro];
+  const concept: Board[] = [
     { id: 'concept-kit', title: 'Концепт «креслення» — набір елементів', x: 0, y: -2700, note: 'Проста форма, перевантажене наповнення: пласке тло, точні тонкі лінії, виноски, лінійки, розмірні лінії, рядки-заглушки, розріджені вузькі капітелі. Кнопки — дужки, зрізаний кут, будівельні лінії, квадрат; жодних таблеток. Шрифт поки системний (Bahnschrift) — для вітрини підберемо вебшрифт з кирилицею.', node: <ConceptKit /> },
     { id: 'concept-cards', title: 'Концепт «креслення» — картки в трьох палітрах', x: 1400, y: -2700, note: 'Справжнє фото на білій плашці в рамці з будівельними лініями, лінійкою й розмірною лінією. Знижка — виноска від товару, мережі — квадратики, внизу — зубчастий край чека.', node: <ConceptCards products={[...products, ...euro]} mode={photo} /> },
     { id: 'concept-home', title: 'Концепт «креслення» — головна на телефоні', x: 0, y: -1700, note: 'Під вмістом — шар приміток: радари, лінійки, дати, координати. Ціни інших мереж у графіку — ілюстративні (у LabProduct є лише мінімальна).', node: <ConceptHomes products={products} mode={photo} /> },
     { id: 'concept-photo', title: 'Концепт «креслення» — як показати фото', x: 2800, y: -2700, note: 'Ліворуч — читабельні для карток: фото в справжніх кольорах на плашці кольору паперу палітри (біле тло фото множиться в папір), тінь дизерингом акцентом, кругле вікно, поява розчиненням Байєра. Праворуч — графіка для декору, анімацій і порожніх станів: SVG-фільтр перефарбовує фото у фарби палітри; наведіть — оригінал. Обробку для карток і головної можна вибрати тут.', node: <PhotoVariants products={[...products, ...euro]} /> },
     { id: 'concept-3d', title: 'Концепт «креслення» — 3D-куля з кільцями, пласкі кольори', x: 1400, y: -1700, note: 'Справжня геометрія (промінь по SDF у шейдері): куля, два бублики й диск. Без світла — суцільні кольори й проміжки на перетинах, тож виглядає намальованим. «Світло дизерингом» — освітлення у дві фарби матрицею Байєра. Тягніть кулю, щоб обертати.', node: <OrbBoard /> },
+  ];
+  const all: Board[] = [
+    { id: 'wf-home-mobile', title: 'Каркас · головна · телефон', x: 0, y: -5200, note: 'Лише чорний, білий і сірі: розмітка блоків без стилю. Номери — у легенді праворуч.', node: <HomeMobile products={products2} /> },
+    { id: 'wf-home-desktop', title: 'Каркас · головна · десктоп', x: 800, y: -5200, note: 'Та сама структура на 1280 px.', node: <HomeDesktop products={products2} /> },
+    { id: 'wf-product-mobile', title: 'Каркас · сторінка товару · телефон', x: 0, y: -2900, note: 'Найнижча ціна з мінімальної ціни товару — справжня; ціни інших мереж, фасування й смаки — приклади.', node: <ProductMobile products={products2} /> },
+    { id: 'wf-product-desktop', title: 'Каркас · сторінка товару · десктоп', x: 800, y: -2900, note: 'Дві колонки: галерея ліворуч, рішення праворуч; нижче таблиця мереж та історія ціни.', node: <ProductDesktop products={products2} /> },
     ...stickers.filter((b) => !ARCHIVE.has(b.id)),
-    ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: true })),
+    // Архіви — далеко від робочих фреймів, щоб не заважали; код лишається
+    ...concept.map((b) => ({ ...b, x: b.x + 9000, archive: 'Архів: концепт «креслення»' })),
+    ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: 'Архів наклейок' })),
   ];
 
   const apply = () => {
@@ -245,7 +254,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
         </div>
         {all.map((b, i) => (
           <Fragment key={b.id}>
-            {b.archive && !all[i - 1]?.archive && <div className="mt-3 px-2 pb-1 text-caption text-fg-muted">Архів наклейок</div>}
+            {b.archive && b.archive !== all[i - 1]?.archive && <div className="mt-3 px-2 pb-1 text-caption text-fg-muted">{b.archive}</div>}
             <button type="button" onClick={() => pick(b.id, true)} className={`truncate px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'} ${b.archive ? 'text-fg-muted' : ''}`}>
               {b.title}
             </button>
