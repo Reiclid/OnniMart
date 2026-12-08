@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 /**
- * Примітиви «ескізу від руки» для концепту-креслення: тремтячі лінії з перехльостом на кутах,
- * хвилясті рядки замість тексту, стрілки, лінійки, планета з орбітою. Усе детерміноване від
- * `seed` — сервер і браузер малюють однаково, і той самий товар щоразу має той самий штрих.
+ * Примітиви креслення для концепту: точні тонкі лінії без тремтіння — рамки з будівельними
+ * лініями за кутами, рядки-заглушки замість тексту, стрілки, лінійки, розмірні лінії, глобус з
+ * орбітою. Варіації (довжини рядків тощо) детерміновані від `seed` — сервер і браузер малюють
+ * однаково, і той самий товар щоразу має той самий малюнок.
  */
 
 /** mulberry32 від FNV-1a рядка: однаковий seed — однаковий ряд чисел [0; 1) */
@@ -19,65 +20,32 @@ export function rng(seed: string): () => number {
 }
 
 const n = (v: number) => v.toFixed(1);
-const jit = (r: () => number, a: number) => (r() - 0.5) * 2 * a;
 
-/** Одна лінія від руки: трохи вигнута, кінці гуляють на `amp` */
-export function handLine(r: () => number, x1: number, y1: number, x2: number, y2: number, amp = 1.2): string {
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
-  const bow = jit(r, Math.min(3, len * 0.02));
-  const cx = mx + (-(y2 - y1) / len) * bow, cy = my + ((x2 - x1) / len) * bow;
-  return `M${n(x1 + jit(r, amp))} ${n(y1 + jit(r, amp))}Q${n(cx)} ${n(cy)} ${n(x2 + jit(r, amp))} ${n(y2 + jit(r, amp))}`;
+/** Прямокутник із будівельними лініями: сторони виходять за кути на `over` */
+export function frame(x: number, y: number, w: number, h: number, over = 4): string {
+  return `M${x - over} ${y}H${x + w + over}M${x - over} ${y + h}H${x + w + over}M${x} ${y - over}V${y + h + over}M${x + w} ${y - over}V${y + h + over}`;
 }
 
-/** Прямокутник, як олівцем: чотири окремі лінії з перехльостом за кути */
-export function handRect(r: () => number, x: number, y: number, w: number, h: number, over = 3): string {
-  const o = () => over * (0.4 + r());
-  return [
-    handLine(r, x - o(), y, x + w + o(), y),
-    handLine(r, x + w, y - o(), x + w, y + h + o()),
-    handLine(r, x + w + o(), y + h, x - o(), y + h),
-    handLine(r, x, y + h + o(), x, y - o()),
-  ].join('');
-}
-
-/** Коло, як олівцем: трохи більше за оберт, радіус повільно «пливе» */
-export function handCircle(r: () => number, cx: number, cy: number, rad: number): string {
-  const start = r() * Math.PI * 2, phase = r() * 6, turns = 1.06 + r() * 0.08, steps = 56;
+/** Рядки-заглушки замість тексту: прямі відрізки різної довжини з пропусками між «словами» */
+export function textLines(r: () => number, x: number, y: number, w: number, rows = 1, gap = 6): string {
   let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const a = start + (i / steps) * turns * Math.PI * 2;
-    const k = rad * (1 + Math.sin(a * 2 + phase) * 0.025 + (i / steps) * 0.03);
-    d += `${i ? 'L' : 'M'}${n(cx + Math.cos(a) * k)} ${n(cy + Math.sin(a) * k)}`;
-  }
-  return d;
-}
-
-/** Хвилястий «рукописний» рядок: замінює текст там, де важливий ритм, а не зміст */
-export function scribble(r: () => number, x: number, y: number, w: number, amp = 2.2): string {
-  let d = `M${n(x)} ${n(y)}`, cx = x, up = true;
-  while (cx < x + w) {
-    if (r() < 0.06 && cx - x > 12 && x + w - cx > 12) {
-      cx += 4 + r() * 4; // пробіл між «словами»
-      d += `M${n(cx)} ${n(y + jit(r, 0.6))}`;
-      continue;
+  for (let row = 0; row < rows; row++) {
+    const end = x + (row === rows - 1 && rows > 1 ? w * (0.35 + r() * 0.3) : w * (0.8 + r() * 0.2));
+    for (let cx = x; cx < end; ) {
+      const len = Math.min(end - cx, 6 + r() * 22);
+      d += `M${n(cx)} ${n(y + row * gap)}h${n(len)}`;
+      cx += len + 3;
     }
-    cx += 1.6 + r() * 3;
-    const spike = r() < 0.08 ? 2.2 : 1;
-    d += `L${n(Math.min(cx, x + w))} ${n(y + (up ? -1 : 1) * amp * (0.35 + r() * 0.65) * spike)}`;
-    up = !up;
   }
   return d;
 }
 
-/** Стрілка від руки: дуга з вигином `bend` (частка довжини) і наконечник із двох штрихів */
-export function handArrow(r: () => number, x1: number, y1: number, x2: number, y2: number, bend = 0.2, head = 8): string {
+/** Стрілка: пряма або дуга з вигином `bend` (частка довжини), наконечник із двох штрихів */
+export function arrow(x1: number, y1: number, x2: number, y2: number, bend = 0, head = 7): string {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;
   const cx = (x1 + x2) / 2 - ((y2 - y1) / len) * len * bend, cy = (y1 + y2) / 2 + ((x2 - x1) / len) * len * bend;
   const a = Math.atan2(y2 - cy, x2 - cx);
-  const wing = (s: number) => {
-    const b = a + Math.PI + s * (0.42 + jit(r, 0.08));
-    return `M${n(x2)} ${n(y2)}L${n(x2 + Math.cos(b) * head)} ${n(y2 + Math.sin(b) * head)}`;
-  };
+  const wing = (s: number) => `M${n(x2)} ${n(y2)}L${n(x2 + Math.cos(a + Math.PI + s * 0.45) * head)} ${n(y2 + Math.sin(a + Math.PI + s * 0.45) * head)}`;
   return `M${n(x1)} ${n(y1)}Q${n(cx)} ${n(cy)} ${n(x2)} ${n(y2)}${wing(1)}${wing(-1)}`;
 }
 
@@ -91,6 +59,11 @@ export function ruler(x: number, y: number, len: number, step = 4, vertical = fa
   return d;
 }
 
+/** Розмірна лінія з засічками на кінцях */
+export function dimension(x1: number, x2: number, y: number, tick = 4): string {
+  return `M${x1} ${y}H${x2}M${x1} ${y - tick}v${tick * 2}M${x2} ${y - tick}v${tick * 2}`;
+}
+
 /** Зубчастий край (як відірваний чек) */
 export function saw(x: number, y: number, w: number, tooth = 6, h = 5): string {
   let d = `M${x} ${y}`;
@@ -101,48 +74,33 @@ export function saw(x: number, y: number, w: number, tooth = 6, h = 5): string {
   return d;
 }
 
-/** SVG без рамок: штрих кольором тексту, 1 px за будь-якого масштабу фрейму */
+/** SVG без рамок: штрих кольором тексту, 1 px */
 export function Ink({ w, h, children, className, style }: { w: number; h: number; children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none" stroke="currentColor" strokeWidth={1} strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden>
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none" stroke="currentColor" strokeWidth={1} strokeLinecap="square" className={className} style={style} aria-hidden>
       {children}
     </svg>
   );
 }
 
-/** Ескіз планети: смуги, штрихування тіні й орбіта, передня половина якої — акцентом */
-export function Planet({ seed, size, accent, solid = false }: { seed: string; size: number; accent: string; solid?: boolean }) {
-  const r = rng(seed), R = size * 0.34, c = size / 2, id = `pl-${seed.replace(/[^a-z0-9]/gi, '')}`;
-  const bands = Array.from({ length: 7 }, (_, i) => {
-    const y = c - R + ((i + 0.7) / 7.4) * R * 2;
-    let d = `M${n(c - R)} ${n(y)}`;
-    for (let x = c - R; x <= c + R; x += 6) d += `L${n(x)} ${n(y + Math.sin(x * 0.05 + i) * 2.4 + jit(r, 0.8))}`;
-    return d;
-  });
-  const hatch = Array.from({ length: 22 }, (_, i) => {
-    const x = c + R * 0.1 + i * 3.4;
-    return handLine(r, x, c - R, x - R * 0.6, c + R, 0.6);
-  });
-  const tilt = -14, rx = R * 1.55, ry = R * 0.32;
+/** Глобус-каркас: паралелі й меридіани, орбіта — задня половина пунктиром, передня акцентом */
+export function Globe({ size, accent, solid = false }: { size: number; accent: string; solid?: boolean }) {
+  const R = size * 0.34, c = size / 2, tilt = -14, rx = R * 1.55, ry = R * 0.32;
   const half = (front: boolean) => `M${n(c - rx)} ${n(c)}A${n(rx)} ${n(ry)} 0 0 ${front ? 0 : 1} ${n(c + rx)} ${n(c)}`;
   return (
     <Ink w={size} h={size}>
-      <defs>
-        <clipPath id={id}>
-          <circle cx={c} cy={c} r={R} />
-        </clipPath>
-      </defs>
-      <path d={half(false)} transform={`rotate(${tilt} ${c} ${c})`} stroke={accent} strokeOpacity={0.55} strokeDasharray="3 4" />
-      {solid && <circle cx={c} cy={c} r={R} fill="currentColor" stroke="none" />}
-      <g clipPath={`url(#${id})`} opacity={solid ? 0.35 : 0.8} style={solid ? { stroke: 'var(--ground)' } : undefined}>
-        {bands.map((d, i) => (
-          <path key={i} d={d} />
+      <path d={half(false)} transform={`rotate(${tilt} ${c} ${c})`} stroke={accent} strokeOpacity={0.6} strokeDasharray="3 4" />
+      <circle cx={c} cy={c} r={R} fill={solid ? 'currentColor' : 'none'} />
+      <g opacity={solid ? 0.45 : 0.7} style={solid ? { stroke: 'var(--ground)' } : undefined}>
+        {[-0.6, -0.3, 0, 0.3, 0.6].map((f) => {
+          const y = c + f * R, w = Math.sqrt(1 - f * f) * R;
+          return <ellipse key={f} cx={c} cy={y} rx={w} ry={w * 0.16} />;
+        })}
+        {[0.35, 0.75].map((f) => (
+          <ellipse key={f} cx={c} cy={c} rx={R * f} ry={R} />
         ))}
-        {hatch.map((d, i) => (
-          <path key={`h${i}`} d={d} strokeOpacity={0.6} />
-        ))}
+        <path d={`M${c} ${c - R}V${c + R}`} />
       </g>
-      <path d={handCircle(r, c, c, R)} />
       <path d={half(true)} transform={`rotate(${tilt} ${c} ${c})`} stroke={accent} strokeWidth={2} />
     </Ink>
   );
