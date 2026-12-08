@@ -26,7 +26,7 @@ OnniMartBot/0.1 (+https://github.com/Reiclid/OnniMart; diploma project)
 
 | Мережа | Джерело | Як отримуємо дані | EAN | Обсяг |
 |---|---|---|---|---|
-| 🇺🇦 Сільпо | silpo.ua | JSON у `<script id="serverApp-state">` на сторінках категорій, `?page=N` | на сторінці товару (поки не беремо) | 47 товарів на сторінку, ~28 кореневих категорій |
+| 🇺🇦 Сільпо | sf-ecom-api.silpo.ua | JSON API сайту: `/v1/branches/<склад>/categories/tree`, `/v1/uk/branches/<склад>/products?category=…&offset=N` (з 08.12.2026; до того — `serverApp-state` на сторінках silpo.ua) | на сторінці товару (поки не беремо) | 100 товарів на запит, ~28 кореневих категорій |
 | 🇺🇦 NOVUS, Ашан, METRO, ЕКО маркет, МегаМаркет | `<мережа>.zakaz.ua` | `__NEXT_DATA__` на сторінках категорій, `?page=N` | ✅ | 30 товарів на сторінку |
 | 🇺🇦 VARUS | varus.ua | `window.__INITIAL_STATE__` (Vue Storefront) на сторінках категорій, `?page=N` | ❌ | 40 товарів на сторінку, 21 категорія |
 | 🇩🇪 ALDI SÜD | aldi-sued.de | HTML-плитки (Nuxt SSR), `?page=N` | ❌ | ~5 000 товарів |
@@ -58,7 +58,7 @@ OnniMartBot/0.1 (+https://github.com/Reiclid/OnniMart; diploma project)
 | Мережа | Домен | Ключові правила для `*` | Crawl-delay | Чесний бот | Штрихкоди в даних | Оцінка |
 |---|---|---|---|---|---|---|
 | **АТБ** | www.atbmarket.com | `Allow: /catalog/*`, `/product/*`; `Disallow: /*search*`, `/*sort=*`, `/*per-page=*`, `/all-goods*`, `/feed*` | — | 200 (стандартний UA curl — 403) | ні в каталозі; вага/обʼєм у назві («20 г») | ✅ |
-| **Сільпо** | silpo.ua | `Disallow: /*?` (крім `?page=`, `?utm_source=`), фільтри, `/detail/`, кошик, акаунт | — | 200 | **так**: SSR-JSON містить `barcodes` (EAN-13/8 + внутрішні коди), `displayRatio` («0,5л»), `brandTitle`, `price`, `oldPrice` | ✅ |
+| **Сільпо** | silpo.ua | `Disallow: /*?` (крім `?page=`, `?utm_source=`), фільтри, `/detail/`, кошик, акаунт | — | 08.12.2026: silpo.ua — перевірка Cloudflare вже на перший запит (403); sf-ecom-api.silpo.ua — 200, `robots.txt` немає (404) | **так**: SSR-JSON містить `barcodes` (EAN-13/8 + внутрішні коди), `displayRatio` («0,5л»), `brandTitle`, `price`, `oldPrice` | ✅ |
 | **NOVUS** | novus.zakaz.ua | `Disallow: /n/`; є `llms.txt` з описом URL-шаблонів | — | 200 | **так**: `ean` у SSR-JSON і в URL товару (`/uk/products/<slug>--<EAN>/`), `volume`, `weight`, `unit`, `price` у копійках | ✅ |
 | Ашан | auchan.zakaz.ua | як NOVUS | — | 200 | так | ✅ |
 | METRO | metro.zakaz.ua, shop.metro.ua | zakaz — як NOVUS; shop.metro.ua: `Disallow: /shop/search?*`, `/backend/*` | — | 200 | так (zakaz) | ✅ |
