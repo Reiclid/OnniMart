@@ -143,6 +143,7 @@ export * from './scatterGroupDto';
 export * from './scatterPointDto';
 export * from './scatterSectionDto';
 export * from './scheduleDto';
+export * from './scraperProgressDto';
 export * from './scrapeRunDto';
 export * from './scrapeRunDtoStatus';
 export * from './sessionDto';

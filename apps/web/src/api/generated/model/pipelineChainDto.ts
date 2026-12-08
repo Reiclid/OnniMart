@@ -7,6 +7,7 @@
  */
 import type { PipelineChainDtoSource } from './pipelineChainDtoSource';
 import type { PipelineChainDtoState } from './pipelineChainDtoState';
+import type { ScraperProgressDto } from './scraperProgressDto';
 import type { ScrapeRunDto } from './scrapeRunDto';
 
 export interface PipelineChainDto {
@@ -23,4 +24,9 @@ export interface PipelineChainDto {
      * @nullable
      */
   run: ScrapeRunDto | null;
+  /**
+     * Лише для запуску, що триває, і парсера, який пише прогрес
+     * @nullable
+     */
+  progress: ScraperProgressDto | null;
 }
