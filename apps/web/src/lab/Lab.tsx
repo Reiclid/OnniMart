@@ -149,7 +149,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   useEffect(() => {
     const el = viewport.current!;
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('[data-panel]')) return;
+      if ((e.target as HTMLElement).closest('[data-panel], [data-wheel]')) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) zoomAt(view.current.k * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);

@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useState, type ReactNode } from 'react';
 import type { LabProduct } from './card';
+import { LensTabs, Odometer, ReelGroup } from './motion';
 
 /**
  * Каркаси сторінок (wireframes): лише чорний, білий і сірі. Мета — розмітка: які блоки, у якому
@@ -319,68 +322,85 @@ export function HomeDesktop({ products }: { products: LabProduct[] }) {
 
 /* ——— Сторінка товару ——— */
 
-const UA_CHAINS = ['АТБ', 'Сільпо', 'Novus', 'Auchan', 'Varus', 'Metro', 'Фора', 'МегаМаркет'];
-const DE_CHAINS = ['Lidl', 'Kaufland', 'PENNY', 'ALDI', 'Globus', 'Norma'];
+const UA_CHAINS = ['Сільпо', 'NOVUS', 'Ашан', 'METRO', 'VARUS', 'ЕКО маркет', 'МегаМаркет'];
+const DE_CHAINS = ['Lidl', 'Kaufland', 'PENNY', 'ALDI SÜD', 'ALDI Nord', 'Globus', 'NORMA'];
+
+/** Фасування й смаки — приклади; k — у скільки разів ціна відрізняється від базової */
+const PACKS = [
+  { label: '0,33 л', litres: 0.33, k: 0.72 },
+  { label: '0,5 л', litres: 0.5, k: 1 },
+  { label: '1 л', litres: 1, k: 1.62 },
+  { label: '1,75 л', litres: 1.75, k: 2.35 },
+];
+const FLAVOURS = [
+  { label: 'Original', k: 1 },
+  { label: 'Zero', k: 1 },
+  { label: 'Cherry', k: 1.06 },
+  { label: 'Vanilla', k: 1.06 },
+];
+
+/** Вибір на сторінці товару: фасування й смак змінюють ціну */
+function useChoice() {
+  const [pack, setPack] = useState(1);
+  const [flavour, setFlavour] = useState(1);
+  return { pack, setPack, flavour, setFlavour, k: PACKS[pack].k * FLAVOURS[flavour].k };
+}
+type Choice = ReturnType<typeof useChoice>;
 
 /** Ціни мереж: мінімальна — справжня, решта — ілюстративні */
-function offers(p: LabProduct) {
+function offers(p: LabProduct, k = 1) {
   const names = (p.currency === 'EUR' ? DE_CHAINS : UA_CHAINS).filter((c) => c !== p.chain);
   const n = Math.max(3, Math.min(p.chains, 6));
-  return [{ chain: p.chain, price: p.price, old: p.oldPrice }, ...names.slice(0, n - 1).map((chain, i) => ({ chain, price: p.price * (1.04 + i * 0.05), old: i === 1 ? p.price * 1.3 : null }))];
+  const base = p.price * k;
+  return [
+    { chain: p.chain, price: base, old: p.oldPrice && p.oldPrice * k },
+    ...names.slice(0, n - 1).map((chain, i) => ({ chain, price: base * (1.04 + i * 0.05), old: i === 1 ? base * 1.3 : null })),
+  ];
 }
 
-function BestPrice({ p, big = 32 }: { p: LabProduct; big?: number }) {
-  const list = offers(p), max = list[list.length - 1].price;
+function BestPrice({ p, k, big = 32 }: { p: LabProduct; k: number; big?: number }) {
+  const list = offers(p, k), max = list[list.length - 1].price;
   return (
     <div className="space-y-1">
       <div className="text-[12px] font-semibold tracking-wide text-[#767676] uppercase">Найнижча ціна зараз</div>
       <div className="flex items-baseline gap-3">
         <span className="font-bold tabular-nums" style={{ fontSize: big }}>
-          {fmt(p.price, p.currency)}
+          <Odometer text={fmt(list[0].price, p.currency)} />
         </span>
         <span className="text-[14px] text-[#555]">у {p.chain}</span>
       </div>
       <div className="text-[13px] text-[#555] tabular-nums">
-        ще в {list.length - 1} мережах — до {fmt(max, p.currency)}
+        ще в {list.length - 1} мережах — до <Odometer text={fmt(max, p.currency)} />
       </div>
     </div>
   );
 }
 
-function Packs() {
+function Packs({ p, c }: { p: LabProduct; c: Choice }) {
+  const per = PACKS.map((x) => (p.price * x.k * FLAVOURS[c.flavour].k) / x.litres);
+  const best = per.indexOf(Math.min(...per));
+  const items = PACKS.map((x, i) => ({ label: x.label, sub: `${fmt(per[i], p.currency)}/л${i === best ? ' ·' : ''}` }));
   return (
     <div className="space-y-2">
-      <div className="text-[13px] font-semibold text-[#555]">Фасування</div>
-      <div className="flex flex-wrap gap-2">
-        <Chip sub="94,0 ₴/л">0,33 л</Chip>
-        <Chip active sub="62,98 ₴/л">
-          0,5 л
-        </Chip>
-        <Chip sub="48,9 ₴/л">1 л</Chip>
-        <Chip sub="39,9 ₴/л · вигідно">1,75 л</Chip>
-      </div>
+      <div className="text-[13px] font-semibold text-[#555]">Фасування · крапка — найвигідніше за літр</div>
+      <LensTabs label="Фасування" items={items} value={c.pack} onChange={c.setPack} stretch />
     </div>
   );
 }
 
-function Flavours() {
+function Flavours({ c }: { c: Choice }) {
   return (
     <div className="space-y-2">
       <div className="text-[13px] font-semibold text-[#555]">Смак</div>
-      <div className="flex flex-wrap gap-2">
-        <Chip>Original</Chip>
-        <Chip active>Zero</Chip>
-        <Chip>Cherry</Chip>
-        <Chip>Vanilla</Chip>
-      </div>
+      <LensTabs label="Смак" items={FLAVOURS} value={c.flavour} onChange={c.setFlavour} />
     </div>
   );
 }
 
-function ChainRows({ p }: { p: LabProduct }) {
+function ChainRows({ p, k }: { p: LabProduct; k: number }) {
   return (
     <div>
-      {offers(p).map((o, i) => (
+      {offers(p, k).map((o, i) => (
         <div key={o.chain} className={`flex items-center gap-3 border-b border-[#e5e5e5] px-2 py-3 ${i === 0 ? 'bg-[#f5f5f5]' : ''}`}>
           <Img className="h-9 w-9" />
           <div className="flex-1">
@@ -389,7 +409,7 @@ function ChainRows({ p }: { p: LabProduct }) {
           </div>
           {o.old && <span className="border border-black px-1 text-[11px] font-bold tabular-nums">−{Math.round((1 - o.price / o.old) * 100)}%</span>}
           <div className="text-right">
-            <div className="text-[15px] font-bold tabular-nums">{fmt(o.price, p.currency)}</div>
+            <Odometer text={fmt(o.price, p.currency)} className="text-[15px] font-bold" />
             {o.old && <div className="text-[11px] text-[#8a8a8a] line-through tabular-nums">{fmt(o.old, p.currency)}</div>}
           </div>
           <span className="text-[#9a9a9a]">›</span>
@@ -399,20 +419,17 @@ function ChainRows({ p }: { p: LabProduct }) {
   );
 }
 
+const RANGES = [{ label: '30 днів' }, { label: '90 днів' }, { label: 'Рік' }];
+
 function History({ h = 150 }: { h?: number }) {
+  const [range, setRange] = useState(0);
   const W = 340, line = (k: number, s: number) =>
-    Array.from({ length: 31 }, (_, i) => `${i ? 'L' : 'M'}${((i / 30) * W).toFixed(1)} ${(h * (0.3 + k * 0.18) + Math.sin(i * s) * 8 + (i > 20 && k === 0 ? 18 : 0)).toFixed(1)}`).join('');
+    Array.from({ length: 31 }, (_, i) => `${i ? 'L' : 'M'}${((i / 30) * W).toFixed(1)} ${(h * (0.3 + k * 0.18) + Math.sin(i * (s + range * 0.23)) * (8 + range * 4) + (i > 20 - range * 6 && k === 0 ? 18 : 0)).toFixed(1)}`).join('');
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="text-[16px] font-bold">Історія ціни</div>
-        <div className="flex border border-[#cfcfcf] text-[12px]">
-          {['30 днів', '90 днів', 'Рік'].map((t, i) => (
-            <span key={t} className={`px-2.5 py-1 ${i === 0 ? 'bg-black text-white' : 'text-[#555]'}`}>
-              {t}
-            </span>
-          ))}
-        </div>
+        <LensTabs label="Період" size="sm" items={RANGES} value={range} onChange={setRange} />
       </div>
       <svg viewBox={`0 0 ${W} ${h}`} className="w-full" style={{ height: h }} preserveAspectRatio="none" aria-hidden>
         {[0.25, 0.5, 0.75].map((f) => (
@@ -436,19 +453,39 @@ function History({ h = 150 }: { h?: number }) {
   );
 }
 
-function Track() {
+const KOP = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, '0'));
+
+function Track({ p, k }: { p: LabProduct; k: number }) {
+  const top = Math.ceil(p.price * k);
+  const whole = Array.from({ length: top }, (_, i) => String(i + 1));
+  const [any, setAny] = useState(true);
+  const [w, setW] = useState(Math.max(0, Math.floor(top * 0.85) - 1));
+  const [c, setC] = useState(0);
+  const radio = (on: boolean, label: string, pick: () => void) => (
+    <button type="button" role="radio" aria-checked={on} onClick={pick} className="flex items-center gap-2 text-left">
+      <span className={`h-4 w-4 shrink-0 rounded-full ${on ? 'border-[5px] border-black' : 'border border-[#9a9a9a]'}`} />
+      {label}
+    </button>
+  );
   return (
     <div className="space-y-3 border border-[#9a9a9a] p-4">
       <div className="text-[16px] font-bold">Стежити за ціною</div>
-      <div className="space-y-2 text-[14px]">
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-4 rounded-full border-[5px] border-black" />
-          Будь-яка знижка
+      <div className="flex items-center justify-between gap-3 text-[14px]">
+        <div role="radiogroup" aria-label="Коли сповістити" className="space-y-3">
+          {radio(any, 'Будь-яка знижка', () => setAny(true))}
+          {radio(!any, 'Нижче за', () => setAny(false))}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-4 rounded-full border border-[#9a9a9a]" />
-          Нижче за
-          <span className="w-24 border border-[#9a9a9a] px-2 py-1 text-[#8a8a8a]">28,00 ₴</span>
+        <div className={any ? 'opacity-40' : ''} onPointerDown={() => setAny(false)}>
+          <ReelGroup
+            label="Поріг ціни"
+            row={28}
+            rows={5}
+            suffix={p.currency === 'EUR' ? '€' : '₴'}
+            reels={[
+              { label: p.currency === 'EUR' ? 'Євро' : 'Гривні', items: whole.map((x) => x.padStart(String(top).length, '\u2007')), value: Math.min(w, whole.length - 1), onChange: setW, width: 48 },
+              { label: p.currency === 'EUR' ? 'Центи' : 'Копійки', items: KOP, value: c, onChange: setC, width: 40 },
+            ]}
+          />
         </div>
       </div>
       <Btn primary wide>
@@ -460,6 +497,7 @@ function Track() {
 
 export function ProductMobile({ products }: { products: LabProduct[] }) {
   const p = products[0];
+  const c = useChoice();
   return (
     <Page
       width={390}
@@ -467,11 +505,11 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
         'Фото на всю ширину; поверх — назад і в обране. Крапки — кілька фото.',
         'Шлях у каталозі, бренд, назва.',
         'Головне: найнижча ціна, де саме, діапазон і ціна за літр.',
-        'Фасування з ціною за одиницю; найвигідніше позначено.',
-        'Смаки того самого товару.',
+        'Фасування з ціною за літр: лінза перепливає до вибраного, ціни вище й нижче прокручуються.',
+        'Смаки того самого товару — та сама лінза.',
         'Ціни в усіх мережах: найдешевша зверху, знижки видно.',
-        'Історія ціни: найдешевша мережа — товстою лінією.',
-        'Стежити за ціною: будь-яка знижка або поріг.',
+        'Історія ціни: найдешевша мережа — товстою лінією; період — лінзою.',
+        'Стежити за ціною: будь-яка знижка або поріг на барабанах (тягніть, кидайте, колесо, стрілки).',
         'Схожі товари: дві колонки.',
         'Таб-бар.',
       ]}
@@ -497,23 +535,23 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
           <h1 className="text-[22px] leading-tight font-bold">{p.name}</h1>
         </Block>
         <Block n={3}>
-          <BestPrice p={p} />
+          <BestPrice p={p} k={c.k} />
         </Block>
         <Block n={4}>
-          <Packs />
+          <Packs p={p} c={c} />
         </Block>
         <Block n={5}>
-          <Flavours />
+          <Flavours c={c} />
         </Block>
         <Block n={6} className="space-y-2">
           <div className="text-[16px] font-bold">Ціни в мережах</div>
-          <ChainRows p={p} />
+          <ChainRows p={p} k={c.k} />
         </Block>
         <Block n={7}>
           <History />
         </Block>
         <Block n={8}>
-          <Track />
+          <Track p={p} k={c.k} />
         </Block>
         <Block n={9} className="space-y-3">
           <Title>Схожі товари</Title>
@@ -533,6 +571,7 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
 
 export function ProductDesktop({ products }: { products: LabProduct[] }) {
   const p = products[0];
+  const c = useChoice();
   return (
     <Page
       width={1280}
@@ -575,21 +614,21 @@ export function ProductDesktop({ products }: { products: LabProduct[] }) {
               <Icon g="♡" size={40} />
             </Block>
             <Block n={5}>
-              <BestPrice p={p} big={40} />
+              <BestPrice p={p} k={c.k} big={40} />
             </Block>
             <Block n={6} className="space-y-5">
-              <Packs />
-              <Flavours />
+              <Packs p={p} c={c} />
+              <Flavours c={c} />
             </Block>
             <Block n={7}>
-              <Track />
+              <Track p={p} k={c.k} />
             </Block>
           </div>
         </div>
         <div className="grid grid-cols-[1fr_440px] gap-12">
           <Block n={8} className="space-y-2">
             <div className="text-[19px] font-bold">Ціни в мережах</div>
-            <ChainRows p={p} />
+            <ChainRows p={p} k={c.k} />
           </Block>
           <Block n={9}>
             <History h={220} />
