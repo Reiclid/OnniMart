@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FoilLayer } from './foil';
 import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
 import type { LabProduct } from './card';
-import { HarmonyBoard, HarmonyControls, type Tune } from './harmony';
+import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
 import { LIKED_HUE } from './palette';
 
 interface View {
@@ -46,6 +46,14 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
       y: -1760,
       note: 'Обраний напрям: голо-вініл з блискітками, напис на білій обвідці. Праворуч — базовий відтінок (схеми перераховуються) і знос.',
       node: <HarmonyBoard tune={tune} />,
+    },
+    {
+      id: 'editions',
+      title: 'Ефекти як у Balatro — окремі шейдери',
+      x: 1000,
+      y: -1760,
+      note: 'Кожен рядок — окрема програма шейдера поверх того самого матеріалу: фольга, голограма, поліхром, негатив. Ефекти рухаються самі й за мишею. Знос — повзунок у фреймі гармоній.',
+      node: <EditionsBoard tune={tune} />,
     },
     ...list,
     { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> }];
@@ -240,7 +248,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
               </button>
             </div>
             {board.note && <p className="text-fg-muted">{board.note}</p>}
-            {board.id === 'harmony' && <HarmonyControls tune={tune} onChange={setTune} />}
+            {(board.id === 'harmony' || board.id === 'editions') && <HarmonyControls tune={tune} onChange={setTune} />}
             {board.id === 'playground' && <PlaygroundControls products={[...products, ...euro]} state={play} onChange={setPlay} />}
           </div>
         ) : (

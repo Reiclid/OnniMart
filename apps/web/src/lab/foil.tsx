@@ -43,10 +43,10 @@ void main(){
   vec2 n = vPx / uView * 2. - 1.; gl_Position = vec4(n.x, -n.y, 0., 1.);
 }`;
 
-const FS = `#version 300 es
+const FS_HEAD = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform vec4 uRect; uniform vec2 uView, uLight, uTexel;
-uniform float uBaseKind, uMetal, uBevel, uTilt, uScale, uRot, uWear;
+uniform float uBaseKind, uMetal, uBevel, uTilt, uScale, uRot, uWear, uTime;
 uniform vec3 uBase, uInk;
 in vec2 vUv; in vec2 vPx; out vec4 o;
 float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -83,6 +83,15 @@ float scratches(vec2 lp, float wear){
   float micro = smoothstep(.78, .95, n2(mat2(.8, -.6, .6, .8) * lp * vec2(5., .35))) * wear;
   return clamp(s + micro * .6, 0., 1.);
 }
+// Поворот відтінку в YIQ: яскравість лишається, колір обертається по колу
+vec3 hueRot(vec3 c, float a){
+  float Y = dot(c, vec3(.299, .587, .114)), I = dot(c, vec3(.596, -.274, -.322)), Q = dot(c, vec3(.211, -.523, .312));
+  float cs = cos(a), sn = sin(a), I2 = I * cs - Q * sn, Q2 = I * sn + Q * cs;
+  return vec3(Y + .956 * I2 + .621 * Q2, Y - .272 * I2 - .647 * Q2, Y - 1.106 * I2 + 1.703 * Q2);
+}
+`;
+
+const FS_MAIN = `
 void main(){
   vec4 m = texture(uTex, vUv);
   if (max(m.r, max(m.g, m.b)) < .003) discard;
@@ -179,8 +188,66 @@ void main(){
     float edge = smoothstep(.3, .62, m.a + (n2(lp * .9) - .5) * .45);            // край висічки обтирається
     acc *= 1. - uWear * (1. - edge);
   }
-  o = acc;
+  o = clamp(edition(acc, lp, Hl, vUv), 0., 1.);
 }`;
+
+/**
+ * Ефекти-«видання» поверх матеріалу — кожен окрема програма (ідея з карт Balatro: фольга,
+ * голограма, поліхром, негатив; код свій). Наклейка обирає ефект атрибутом data-fx.
+ * На вході й виході — колір із премноженою альфою.
+ */
+const EDITIONS = {
+  none: `vec4 edition(vec4 a, vec2 lp, vec3 Hl, vec2 uv){ return a; }`,
+  // Фольга: холодна сталь і широкі діагональні смуги світла, що повзуть самі й за світлом
+  foil: `vec4 edition(vec4 a, vec2 lp, vec3 Hl, vec2 uv){
+    if (a.a < .001) return a;
+    vec3 c = a.rgb / a.a; float g = lum(c);
+    vec3 steel = mix(vec3(.30, .40, .72), vec3(.88, .93, 1.), smoothstep(.08, .9, g));
+    float t = (uv.x - uv.y) * 8. + uTime * .9 + (Hl.x + Hl.y) * 6.;
+    float band = pow(.5 + .5 * sin(t), 8.) + .6 * pow(.5 + .5 * sin(t * .53 + 1.7), 16.);
+    c = mix(c, steel, .55) + band * vec3(.55, .7, 1.) * .55;
+    return vec4(c * a.a, a.a);
+  }`,
+  // Голограма: рожево-червоний відлив, дрібна сітка, що спалахує веселкою, і бігучі рядки
+  holo: `vec4 edition(vec4 a, vec2 lp, vec3 Hl, vec2 uv){
+    if (a.a < .001) return a;
+    vec3 c = a.rgb / a.a;
+    vec3 rb = rainbow(uv.y * 1.3 - uv.x * .6 + uTime * .08 + Hl.x * 1.4);
+    vec2 g = abs(fract(lp / 2.4) - .5);
+    float grid = smoothstep(.38, .5, max(g.x, g.y));
+    c = mix(c, c * .65 + vec3(1., .38, .5) * .45, .4);
+    c += rb * (.14 + .3 * grid) + .05 * sin(lp.y * 2.2 - uTime * 4.);
+    return vec4(c * a.a, a.a);
+  }`,
+  // Поліхром: увесь колір обертається по колу — плямами, з часом і за світлом
+  poly: `vec4 edition(vec4 a, vec2 lp, vec3 Hl, vec2 uv){
+    if (a.a < .001) return a;
+    vec3 c = a.rgb / a.a;
+    float ang = uTime * .5 + n2(lp * .045 + uTime * .06) * 4.5 + (Hl.x - Hl.y) * 3.;
+    c = hueRot(c, ang);
+    c = mix(vec3(lum(c)), c, 1.4);                                   // насиченість вище
+    c = mix(c, c * (.6 + .6 * rainbow(ang * .16 + uv.x * .5)), .3);  // білі місця теж переливаються
+    return vec4(c * a.a, a.a);
+  }`,
+  // Негатив: світлість навиворіт, відтінок лишається; фіолетова глибина й рідкий відблиск
+  negative: `vec4 edition(vec4 a, vec2 lp, vec3 Hl, vec2 uv){
+    if (a.a < .001) return a;
+    vec3 c = hueRot(1. - a.rgb / a.a, 3.1416);
+    c = c * vec3(.86, .8, 1.) + vec3(.05, 0., .1);
+    c += .22 * pow(.5 + .5 * sin((uv.x + uv.y) * 5. + uTime * .7 + Hl.x * 4.), 12.);
+    return vec4(c * a.a, a.a);
+  }`,
+} as const;
+export type Edition = keyof typeof EDITIONS;
+export const EDITION_NAMES: Record<Edition, string> = {
+  none: 'Без ефекту',
+  foil: 'Фольга — сталь і смуги',
+  holo: 'Голограма — сітка й відлив',
+  poly: 'Поліхром — веселка плямами',
+  negative: 'Негатив',
+};
+const UNIFORMS = ['uRect', 'uView', 'uLight', 'uTexel', 'uBaseKind', 'uMetal', 'uBevel', 'uTilt', 'uScale', 'uRot', 'uWear', 'uTime', 'uBase', 'uInk'] as const;
+type Program = { p: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> };
 
 interface Entry {
   el: HTMLElement;
@@ -222,19 +289,23 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
     const registry = entries.current;
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
     if (!gl) return; // без WebGL2 наклейки лишаються пласкими (CSS-фон у Sticker)
-    let prog: WebGLProgram;
-    try {
-      prog = program(gl);
-    } catch (error) {
-      console.warn('Фольга вимкнена: шейдер не зібрався', error);
-      return;
-    }
+    // Програми ефектів збираємо, коли ефект уперше трапився; без базової — фольги немає зовсім
+    const programs = new Map<Edition, Program | null>();
+    const compiled = (fx: Edition): Program | null => {
+      if (!programs.has(fx)) {
+        try {
+          const p = program(gl, FS_HEAD + EDITIONS[fx] + FS_MAIN);
+          programs.set(fx, { p, u: Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(p, n)])) as Program['u'] });
+        } catch (error) {
+          console.warn(`Ефект ${fx} вимкнено: шейдер не зібрався`, error);
+          programs.set(fx, null);
+        }
+      }
+      return programs.get(fx) ?? null;
+    };
+    if (!compiled('none')) return;
     glRef.current = gl;
     document.documentElement.classList.add('foil-on');
-    const U = (n: string) => gl.getUniformLocation(prog, n);
-    const u = Object.fromEntries(
-      ['uRect', 'uView', 'uLight', 'uTexel', 'uBaseKind', 'uMetal', 'uBevel', 'uTilt', 'uScale', 'uRot', 'uWear', 'uBase', 'uInk'].map((n) => [n, U(n)]),
-    );
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -267,11 +338,20 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(prog);
       const light = lightRef.current;
-      gl.uniform2f(u.uView, W, H);
-      gl.uniform2f(u.uLight, light ? light.x : W * 0.3, light ? light.y : H * 0.2);
-      gl.uniform1f(u.uTilt, light?.tilt ?? 0);
+      let current: Program | null = null;
+      // Перемикання програми: загальні для кадру uniform-и — заново
+      const select = (fx: Edition) => {
+        const pr = compiled(fx) ?? compiled('none')!;
+        if (pr === current) return pr;
+        current = pr;
+        gl.useProgram(pr.p);
+        gl.uniform2f(pr.u.uView, W, H);
+        gl.uniform2f(pr.u.uLight, light ? light.x : W * 0.3, light ? light.y : H * 0.2);
+        gl.uniform1f(pr.u.uTilt, light?.tilt ?? 0);
+        gl.uniform1f(pr.u.uTime, now / 1000);
+        return pr;
+      };
       const host = canvas.getBoundingClientRect();
       let budget = 6; // не більше кількох растеризацій за кадр — полотно не смикається
       for (const e of entries.current) {
@@ -283,6 +363,8 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
           budget--;
         }
         if (e.scale === null) continue;
+        const fx = (e.el.dataset.fx ?? 'none') as Edition;
+        const { u } = select(fx in EDITIONS ? fx : 'none');
         // Центр повернутого елемента = центр його обгортки; розмір — CSS-розмір × масштаб полотна
         const cx = r.left - host.left + r.width / 2, cy = r.top - host.top + r.height / 2;
         const w = (e.el.offsetWidth + 2 * e.pad) * k, h = (e.el.offsetHeight + 2 * e.pad) * k;
@@ -323,7 +405,7 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
           e.scale = null;
         }
         gl.deleteBuffer(buffer);
-        gl.deleteProgram(prog);
+        for (const pr of programs.values()) if (pr) gl.deleteProgram(pr.p);
       }
       glRef.current = null;
     };
@@ -348,7 +430,7 @@ export function useFoil(ref: RefObject<HTMLElement | null>, layers: Layer[], key
   }, [ctx, ref, key]);
 }
 
-function program(gl: WebGL2RenderingContext): WebGLProgram {
+function program(gl: WebGL2RenderingContext, fs: string): WebGLProgram {
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
@@ -358,7 +440,7 @@ function program(gl: WebGL2RenderingContext): WebGLProgram {
   };
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
   gl.bindAttribLocation(p, 0, 'aP');
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'програма не злінкувалась');

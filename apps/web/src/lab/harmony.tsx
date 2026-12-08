@@ -1,6 +1,7 @@
 'use client';
 
-import { DirectionSticker, KINDS } from './directions';
+import { DirectionSticker, KINDS, type Kind, type Style } from './directions';
+import { EDITION_NAMES, type Edition } from './foil';
 import { harmony, SCHEMES, vivid, type Scheme } from './palette';
 
 export interface Tune {
@@ -100,5 +101,43 @@ export function HarmonyControls({ tune, onChange }: { tune: Tune; onChange: (t: 
       </label>
       <p className="text-caption text-fg-muted">Напис — темний відтінок іншого кольору схеми з контрастом ≥ 4,5 до плашки.</p>
     </div>
+  );
+}
+
+/**
+ * Фрейм «Ефекти як у Balatro»: ті самі стікери під п'ятьма ефектами — кожен окрема програма
+ * шейдера (фольга, голограма, поліхром, негатив). Ідея з карт гри, код свій.
+ */
+export function EditionsBoard({ tune }: { tune: Tune }) {
+  const liked = harmony('liked', tune.hue);
+  const cells: [Kind, Style][] = [
+    ['discount', 'vinyl'],
+    ['new', 'vinyl'],
+    ['new', 'sparkle'],
+    ['oneplus', 'vinyl'],
+  ];
+  return (
+    <div className="bg-surface p-8">
+      <div className="grid items-center gap-x-6 gap-y-4" style={{ gridTemplateColumns: '200px repeat(4, 104px)' }}>
+        {(Object.keys(EDITION_NAMES) as Edition[]).map((fx) => (
+          <Row key={fx} label={EDITION_NAMES[fx]}>
+            {cells.map(([kind, dir], i) => (
+              <span key={i} className="grid h-24 place-items-center bg-page">
+                <DirectionSticker kind={kind} dir={dir} fx={fx} wear={tune.wear} plate={liked[0].plate} ink={liked[0].ink} rotate={[-6, 4, -3, 5][i]} />
+              </span>
+            ))}
+          </Row>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <span className="font-semibold">{label}</span>
+      {children}
+    </>
   );
 }

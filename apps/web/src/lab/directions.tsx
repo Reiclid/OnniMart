@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { useFoil, type Layer } from './foil';
+import { useFoil, type Edition, type Layer } from './foil';
 import { hexRgb } from './palette';
 import { circle, poly, text } from './stickers';
 
@@ -149,6 +149,7 @@ export function DirectionSticker({
   wear = 0,
   plate = '#ffe800',
   ink = '#c8102e',
+  fx = 'none',
 }: {
   kind: Kind;
   dir: Style;
@@ -158,6 +159,8 @@ export function DirectionSticker({
   /** Для «sparkle»: відтінок блискіток і колір напису */
   plate?: string;
   ink?: string;
+  /** Ефект-«видання» поверх матеріалу (окрема програма шейдера) */
+  fx?: Edition;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [w, h] = SIZE[kind];
@@ -169,6 +172,7 @@ export function DirectionSticker({
       aria-label={LABEL[kind]}
       data-rotate={rotate}
       data-wear={wear}
+      data-fx={fx}
       className="inline-grid place-items-center text-[11px] font-black text-white [.foil-on_&]:bg-transparent! [.foil-on_&]:text-transparent"
       style={{ width: w, height: h, transform: rotate ? `rotate(${rotate}deg)` : undefined, background: `rgb(${PRINT[kind].color.map((v) => v * 255).join(' ')})`, borderRadius: kind === 'oneplus' ? 6 : '50%' }}
     >
