@@ -3,6 +3,7 @@ import { extractFeatures } from './features';
 import {
   modelText,
   nameSlots,
+  pairInputIds,
   neuralAccept,
   NeuralCandidate,
   NeuralLexicon,
@@ -212,6 +213,10 @@ describe('neuralAccept', () => {
       candidate: null,
       reason: 'low',
     });
+    expect(neuralAccept([ok({ id: 'a', quantityMismatch: true })])).toEqual({
+      candidate: null,
+      reason: 'quantity',
+    });
     expect(neuralAccept([])).toEqual({ candidate: null, reason: 'empty' });
   });
 
@@ -224,5 +229,48 @@ describe('neuralAccept', () => {
       candidate: null,
       reason: 'low',
     });
+  });
+});
+
+describe('pairInputIds', () => {
+  const ids = (n: number, from = 100) =>
+    Array.from({ length: n }, (_, i) => from + i);
+
+  it('коротка пара — без обрізання, <s> A </s></s> B </s>', () => {
+    expect(pairInputIds([5, 6], [7], 128)).toEqual([0, 5, 6, 2, 2, 7, 2]);
+  });
+
+  it('довга одна назва — обрізається лише вона, справа', () => {
+    const out = pairInputIds(ids(200), ids(10, 900), 128);
+    expect(out).toHaveLength(128);
+    expect(out.slice(1, 3)).toEqual([100, 101]);
+    // A лишає 124 − 10 = 114 токенів, B цілий
+    expect(out[114]).toBe(213);
+    expect(out.slice(115, 117)).toEqual([2, 2]);
+    expect(out.slice(117, 127)).toEqual(ids(10, 900));
+  });
+
+  it('обидві довгі — по ⌊124/2⌋ = 62', () => {
+    const out = pairInputIds(ids(70), ids(90, 900), 128);
+    expect(out).toHaveLength(128);
+    expect(out[62]).toBe(161);
+    expect(out.slice(63, 65)).toEqual([2, 2]);
+    expect(out[65]).toBe(900);
+    expect(out[126]).toBe(961);
+  });
+
+  it('коротша частина довша за половину, але сума завелика — коротша лишається цілою', () => {
+    const out = pairInputIds(ids(100), ids(40, 900), 128);
+    // B 40 ≤ 62 — ціла, A — 84
+    expect(out).toHaveLength(128);
+    expect(out.slice(-41, -1)).toEqual(ids(40, 900));
+  });
+
+  it('рівна довжина — нічия, обидві по 62; порядок не важить', () => {
+    const ab = pairInputIds(ids(80), ids(80, 900), 128);
+    const ba = pairInputIds(ids(80, 900), ids(80), 128);
+    expect(ab).toHaveLength(128);
+    expect(ab.slice(1, 63)).toEqual(ids(62));
+    expect(ba.slice(65, 127)).toEqual(ids(62));
   });
 });
