@@ -4,7 +4,9 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FoilLayer } from './foil';
 import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
 import type { LabProduct } from './card';
-import { ConceptCards, ConceptHomes, ConceptKit } from './concept';
+import { ConceptCards, ConceptHomes, ConceptKit, PhotoVariants } from './concept';
+import { OrbBoard } from './orb';
+import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
 import { LIKED_HUE } from './palette';
 
@@ -38,6 +40,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const mouseLightRef = useRef(true);
   const [play, setPlay] = useState<PlaygroundState>({ product: 0, stickers: ['discount', 'cheapest'], locale: 'uk', discount: 25, currency: '' });
   const [tune, setTune] = useState<Tune>({ hue: LIKED_HUE, wear: 0.3 });
+  const [photo, setPhoto] = useState<PhotoMode>('dither');
   const ARCHIVE = new Set(['directions', 'stickers', 'harmony', 'editions', 'playground']);
   const list = boards(products, euro);
   const stickers: Board[] = [
@@ -63,8 +66,10 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   // Архів наклейок — під усім іншим, щоб не заважав; код лишається
   const all: Board[] = [
     { id: 'concept-kit', title: 'Концепт «креслення» — набір елементів', x: 0, y: -2700, note: 'Проста форма, перевантажене наповнення: пласке тло, точні тонкі лінії, виноски, лінійки, розмірні лінії, рядки-заглушки, розріджені вузькі капітелі. Кнопки — дужки, зрізаний кут, будівельні лінії, квадрат; жодних таблеток. Шрифт поки системний (Bahnschrift) — для вітрини підберемо вебшрифт з кирилицею.', node: <ConceptKit /> },
-    { id: 'concept-cards', title: 'Концепт «креслення» — картки в трьох палітрах', x: 1400, y: -2700, note: 'Справжнє фото на білій плашці в рамці з будівельними лініями, лінійкою й розмірною лінією. Знижка — виноска від товару, мережі — квадратики, внизу — зубчастий край чека.', node: <ConceptCards products={[...products, ...euro]} /> },
-    { id: 'concept-home', title: 'Концепт «креслення» — головна на телефоні', x: 0, y: -1700, note: 'Під вмістом — шар приміток: радари, лінійки, дати, координати. Ціни інших мереж у графіку — ілюстративні (у LabProduct є лише мінімальна).', node: <ConceptHomes products={products} /> },
+    { id: 'concept-cards', title: 'Концепт «креслення» — картки в трьох палітрах', x: 1400, y: -2700, note: 'Справжнє фото на білій плашці в рамці з будівельними лініями, лінійкою й розмірною лінією. Знижка — виноска від товару, мережі — квадратики, внизу — зубчастий край чека.', node: <ConceptCards products={[...products, ...euro]} mode={photo} /> },
+    { id: 'concept-home', title: 'Концепт «креслення» — головна на телефоні', x: 0, y: -1700, note: 'Під вмістом — шар приміток: радари, лінійки, дати, координати. Ціни інших мереж у графіку — ілюстративні (у LabProduct є лише мінімальна).', node: <ConceptHomes products={products} mode={photo} /> },
+    { id: 'concept-photo', title: 'Концепт «креслення» — як показати фото: 6 варіацій', x: 2800, y: -2700, note: 'Фото перефарбовується SVG-фільтром у фарби палітри: силует, постер у дві фарби, дизеринг Байєра, растр, контур. Наведіть — побачите оригінал. Обробку для карток і головної можна вибрати тут.', node: <PhotoVariants products={[...products, ...euro]} /> },
+    { id: 'concept-3d', title: 'Концепт «креслення» — 3D-куля з кільцями, пласкі кольори', x: 1400, y: -1700, note: 'Справжня геометрія (промінь по SDF у шейдері): куля, два бублики й диск. Без світла — суцільні кольори й проміжки на перетинах, тож виглядає намальованим. «Світло дизерингом» — освітлення у дві фарби матрицею Байєра. Тягніть кулю, щоб обертати.', node: <OrbBoard /> },
     ...stickers.filter((b) => !ARCHIVE.has(b.id)),
     ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: true })),
   ];
@@ -263,6 +268,18 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
             </div>
             {board.note && <p className="text-fg-muted">{board.note}</p>}
             {(board.id === 'harmony' || board.id === 'editions') && <HarmonyControls tune={tune} onChange={setTune} />}
+            {['concept-cards', 'concept-home', 'concept-photo'].includes(board.id) && (
+              <label className="block space-y-1">
+                <span className="text-caption text-fg-muted">Фото в картках</span>
+                <select className="w-full border-[0.5px] border-line-strong bg-surface px-2 py-1" value={photo} onChange={(e) => setPhoto(e.target.value as PhotoMode)}>
+                  {Object.entries(PHOTO_MODES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {board.id === 'playground' && <PlaygroundControls products={[...products, ...euro]} state={play} onChange={setPlay} />}
           </div>
         ) : (
