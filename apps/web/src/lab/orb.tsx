@@ -212,14 +212,14 @@ export function Orb({ mode, p, size = 240 }: { mode: OrbMode; p: Palette; size?:
   );
 }
 
-const ROWS: [Palette, OrbMode[]][] = [
-  [PALETTES[0], ['flat', 'mono', 'line', 'dither', 'bands']],
-  [PALETTES[1], ['flat', 'dither']],
-  [PALETTES[2], ['line', 'bands']],
-];
-
 /** Дошка: усі режими на кобальті, по два — на інших палітрах */
 export function OrbBoard() {
+  // Усередині функції: concept.tsx теж імпортує цей модуль, PALETTES на верхньому рівні ще не готові
+  const ROWS: [Palette, OrbMode[]][] = [
+    [PALETTES[0], ['flat', 'mono', 'line', 'dither', 'bands']],
+    [PALETTES[1], ['flat', 'dither']],
+    [PALETTES[2], ['line', 'bands']],
+  ];
   return (
     <div className="flex flex-col">
       {ROWS.map(([p, modes], i) => (

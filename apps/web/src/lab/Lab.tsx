@@ -40,7 +40,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const mouseLightRef = useRef(true);
   const [play, setPlay] = useState<PlaygroundState>({ product: 0, stickers: ['discount', 'cheapest'], locale: 'uk', discount: 25, currency: '' });
   const [tune, setTune] = useState<Tune>({ hue: LIKED_HUE, wear: 0.3 });
-  const [photo, setPhoto] = useState<PhotoMode>('dither');
+  const [photo, setPhoto] = useState<PhotoMode>('shadow');
   const ARCHIVE = new Set(['directions', 'stickers', 'harmony', 'editions', 'playground']);
   const list = boards(products, euro);
   const stickers: Board[] = [
@@ -68,7 +68,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'concept-kit', title: 'Концепт «креслення» — набір елементів', x: 0, y: -2700, note: 'Проста форма, перевантажене наповнення: пласке тло, точні тонкі лінії, виноски, лінійки, розмірні лінії, рядки-заглушки, розріджені вузькі капітелі. Кнопки — дужки, зрізаний кут, будівельні лінії, квадрат; жодних таблеток. Шрифт поки системний (Bahnschrift) — для вітрини підберемо вебшрифт з кирилицею.', node: <ConceptKit /> },
     { id: 'concept-cards', title: 'Концепт «креслення» — картки в трьох палітрах', x: 1400, y: -2700, note: 'Справжнє фото на білій плашці в рамці з будівельними лініями, лінійкою й розмірною лінією. Знижка — виноска від товару, мережі — квадратики, внизу — зубчастий край чека.', node: <ConceptCards products={[...products, ...euro]} mode={photo} /> },
     { id: 'concept-home', title: 'Концепт «креслення» — головна на телефоні', x: 0, y: -1700, note: 'Під вмістом — шар приміток: радари, лінійки, дати, координати. Ціни інших мереж у графіку — ілюстративні (у LabProduct є лише мінімальна).', node: <ConceptHomes products={products} mode={photo} /> },
-    { id: 'concept-photo', title: 'Концепт «креслення» — як показати фото: 6 варіацій', x: 2800, y: -2700, note: 'Фото перефарбовується SVG-фільтром у фарби палітри: силует, постер у дві фарби, дизеринг Байєра, растр, контур. Наведіть — побачите оригінал. Обробку для карток і головної можна вибрати тут.', node: <PhotoVariants products={[...products, ...euro]} /> },
+    { id: 'concept-photo', title: 'Концепт «креслення» — як показати фото', x: 2800, y: -2700, note: 'Ліворуч — читабельні для карток: фото в справжніх кольорах на плашці кольору паперу палітри (біле тло фото множиться в папір), тінь дизерингом акцентом, кругле вікно, поява розчиненням Байєра. Праворуч — графіка для декору, анімацій і порожніх станів: SVG-фільтр перефарбовує фото у фарби палітри; наведіть — оригінал. Обробку для карток і головної можна вибрати тут.', node: <PhotoVariants products={[...products, ...euro]} /> },
     { id: 'concept-3d', title: 'Концепт «креслення» — 3D-куля з кільцями, пласкі кольори', x: 1400, y: -1700, note: 'Справжня геометрія (промінь по SDF у шейдері): куля, два бублики й диск. Без світла — суцільні кольори й проміжки на перетинах, тож виглядає намальованим. «Світло дизерингом» — освітлення у дві фарби матрицею Байєра. Тягніть кулю, щоб обертати.', node: <OrbBoard /> },
     ...stickers.filter((b) => !ARCHIVE.has(b.id)),
     ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: true })),

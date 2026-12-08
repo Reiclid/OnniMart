@@ -1,19 +1,30 @@
 'use client';
 
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ProductImage } from '@/components/ProductImage';
 import type { LabProduct } from './card';
 import type { Palette } from './concept';
 
 /**
- * Як вписати фото товару в пласке креслення: SVG-фільтри перефарбовують фото у дві-три фарби
+ * Як вписати фото товару в пласке креслення.
+ * Читабельні: фото в справжніх кольорах на плашці кольору «паперу» палітри; фото множиться
+ * (multiply), тож його біле тло стає папером і плашка з товаром — одне ціле. Дизеринг — лише
+ * в тіні й в анімації появи.
+ * Графічні (для декору, анімацій, порожніх станів): SVG-фільтри перефарбовують фото у фарби
  * палітри. Фільтр не читає пікселі (на відміну від canvas), тож працює з фото будь-якого сайту.
- * Наведення показує оригінал.
  */
 
-export type PhotoMode = 'photo' | 'silhouette' | 'poster' | 'dither' | 'halftone' | 'contour';
+export type PhotoMode = 'plate' | 'shadow' | 'disc' | 'reveal' | 'photo' | 'silhouette' | 'poster' | 'dither' | 'halftone' | 'contour';
+
+/** Читабельні — для карток; решта — графіка */
+export const READABLE: PhotoMode[] = ['plate', 'shadow', 'disc', 'reveal'];
 
 export const PHOTO_MODES: Record<PhotoMode, string> = {
-  photo: 'Оригінал',
+  plate: 'Плашка-папір',
+  shadow: 'Папір + тінь дизерингом',
+  disc: 'Кругле вікно',
+  reveal: 'Поява дизерингом',
+  photo: 'Оригінал на білому',
   silhouette: 'Силует',
   poster: 'Постер у дві фарби',
   dither: 'Дизеринг у дві фарби',
@@ -46,6 +57,24 @@ function tile(values: number[]): { url: string; side: number } {
 }
 const BAYER_TILE = tile(BAYER), CLUSTER_TILE = tile(CLUSTER);
 
+const svgUrl = (body: string, side: number) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" shape-rendering="crispEdges">${body}</svg>`)}")`;
+
+/** Маски розчинення: рівень k (0…16) відкриває клітинки Байєра з порогом < k */
+const DISSOLVE = Array.from({ length: 17 }, (_, k) =>
+  svgUrl(
+    BAYER.map((v, i) => (v < k ? `<rect x="${i % 4}" y="${Math.floor(i / 4)}" width="1" height="1" fill="#fff"/>` : '')).join(''),
+    4,
+  ),
+);
+
+/** Заливка дизерингом для CSS: частка `level` (0…1) клітинок кольору `color`, крок 4 px */
+export function ditherFill(color: string, level: number): CSSProperties {
+  const k = Math.round(level * 16);
+  const body = BAYER.map((v, i) => (v < k ? `<rect x="${i % 4}" y="${Math.floor(i / 4)}" width="1" height="1" fill="${color}"/>` : '')).join('');
+  return { backgroundImage: svgUrl(body, 4), backgroundSize: '4px 4px' };
+}
+
 const LUM = '0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0';
 /** Маска в каналі R → колір фарби з прозорістю = маска */
 const paint = (c: string) => {
@@ -60,7 +89,7 @@ const band = (from: number, to: number, bins = 30) => Array.from({ length: bins 
  * товару — акцентом, світлі — чорнилом (`duo`, як ризографія у дві фарби) або лише темні —
  * чорнилом. Світле тло: темне — чорнилом, біле зникає саме.
  */
-function Threshold({ p, t, cell, duo = false }: { p: Palette; t: { url: string; side: number }; cell: number; duo?: boolean }) {
+function Threshold({ p, t, cell, duo = false, color = p.ink }: { p: Palette; t: { url: string; side: number }; cell: number; duo?: boolean; color?: string }) {
   const tiles = (
     <>
       <feImage href={t.url} x={0} y={0} width={t.side * cell} height={t.side * cell} preserveAspectRatio="none" result="t" />
@@ -103,7 +132,7 @@ function Threshold({ p, t, cell, duo = false }: { p: Palette; t: { url: string; 
           </feMerge>
         </>
       ) : (
-        dots('dark', 'itt', p.ink, 'a')
+        dots('dark', 'itt', color, 'a')
       )}
     </>
   );
@@ -146,6 +175,26 @@ export function PhotoDefs({ palettes }: { palettes: Palette[] }) {
             <filter id={id('halftone')} {...f}>
               <Threshold p={p} t={CLUSTER_TILE} cell={1} />
             </filter>
+            <filter id={id('reveal')} {...f}>
+              <Threshold p={p} t={BAYER_TILE} cell={1} color={p.accent} />
+            </filter>
+            <filter id={id('shadow')} {...f}>
+              <feColorMatrix type="matrix" values={LUM} />
+              <feComponentTransfer result="half">
+                <feFuncR type="discrete" tableValues={band(0, 0.93).replaceAll('1', '0.5')} />
+              </feComponentTransfer>
+              <feImage href={BAYER_TILE.url} x={0} y={0} width={4} height={4} preserveAspectRatio="none" result="t" />
+              <feTile in="t" result="tt" />
+              <feComponentTransfer in="tt" result="itt">
+                <feFuncR type="linear" slope={-1} intercept={1} />
+              </feComponentTransfer>
+              <feComposite in="half" in2="itt" operator="arithmetic" k2={1} k3={1} k4={-1} />
+              <feComponentTransfer>
+                <feFuncR type="linear" slope={255} intercept={0} />
+              </feComponentTransfer>
+              <feColorMatrix type="matrix" values={paint(p.accent)} />
+              <feOffset dx={6} dy={5} />
+            </filter>
             <filter id={id('contour')} {...f}>
               <feColorMatrix type="saturate" values="0" />
               <feConvolveMatrix order={3} kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha />
@@ -158,9 +207,68 @@ export function PhotoDefs({ palettes }: { palettes: Palette[] }) {
   );
 }
 
-/** Фото в обраній обробці; наведення показує оригінал */
+const CHAMFER = 'polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)';
+
+/** Плашка кольору паперу: кут зрізаний, як у кнопок, або коло */
+function Plate({ p, round, className, children }: { p: Palette; round?: boolean; className: string; children: ReactNode }) {
+  return (
+    <div className={`absolute isolate overflow-hidden ${className}`} style={{ background: p.paper, ...(round ? { borderRadius: '50%' } : { clipPath: CHAMFER }) }}>
+      {children}
+    </div>
+  );
+}
+
+/** Поява: друк дизерингом акцентом розчиняється у фото за 16 кроків Байєра; повторюється в лабораторії */
+function Reveal({ img, p }: { img: (cls: string) => ReactNode; p: Palette }) {
+  const [k, setK] = useState(16);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0, timer = 0;
+    const run = () => {
+      const start = performance.now();
+      const step = (now: number) => {
+        const v = Math.max(0, Math.min(16, Math.floor((now - start - 500) / 50)));
+        setK(v);
+        if (v < 16) raf = requestAnimationFrame(step);
+        else timer = window.setTimeout(run, 2600);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    timer = window.setTimeout(run, 400);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, []);
+  const mask = k < 16 ? { maskImage: DISSOLVE[k], WebkitMaskImage: DISSOLVE[k], maskSize: '4px 4px', WebkitMaskSize: '4px 4px' } : {};
+  return (
+    <>
+      <div className="absolute inset-2" style={{ filter: `url(#ph-reveal-${p.id})` }}>
+        {img('bg-transparent!')}
+      </div>
+      <div className="absolute inset-2" style={{ mixBlendMode: 'multiply', ...mask }}>
+        {img('bg-transparent!')}
+      </div>
+    </>
+  );
+}
+
+/** Фото в обраній обробці; у графічних наведення показує оригінал */
 export function Treated({ product, p, mode, className }: { product: LabProduct; p: Palette; mode: PhotoMode; className: string }) {
   const img = (cls: string) => <ProductImage src={product.imageUrl} fallbacks={product.images} className={`absolute! inset-0 rounded-none! ${cls}`} />;
+  const paper = <div className="absolute inset-2" style={{ mixBlendMode: 'multiply' }}>{img('bg-transparent!')}</div>;
+  if (mode === 'plate') return <Plate p={p} className={className}>{paper}</Plate>;
+  if (mode === 'disc') return <Plate p={p} round className={className}><div className="absolute inset-[14%]" style={{ mixBlendMode: 'multiply' }}>{img('bg-transparent!')}</div></Plate>;
+  if (mode === 'reveal') return <Plate p={p} className={className}><Reveal img={img} p={p} /></Plate>;
+  if (mode === 'shadow')
+    return (
+      <Plate p={p} className={className}>
+        <div className="absolute inset-2" style={{ filter: `url(#ph-shadow-${p.id})` }}>
+          {img('bg-transparent!')}
+        </div>
+        {paper}
+      </Plate>
+    );
   if (mode === 'photo') return <div className={`absolute ${className}`}>{img('bg-surface!')}</div>;
   return (
     <div className={`group absolute ${className}`}>

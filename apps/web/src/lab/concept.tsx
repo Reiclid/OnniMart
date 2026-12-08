@@ -2,7 +2,8 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { CARD_W, type LabProduct } from './card';
-import { PHOTO_MODES, PhotoDefs, Treated, type PhotoMode } from './photo';
+import { Orb } from './orb';
+import { ditherFill, PHOTO_MODES, PhotoDefs, READABLE, Treated, type PhotoMode } from './photo';
 import { arrow, dimension, frame, Globe, Ink, rng, ruler, saw, textLines } from './sketch';
 
 /**
@@ -17,6 +18,8 @@ export interface Palette {
   ground: string;
   ink: string;
   accent: string;
+  /** Колір плашки під фото: біле тло фото множиться в нього */
+  paper: string;
   /** Світле тло: шум фарби множиться, а не накладається */
   light: boolean;
   /** Фарба поверх тла: прозорість і режим змішування шуму */
@@ -25,9 +28,9 @@ export interface Palette {
 }
 
 export const PALETTES: Palette[] = [
-  { id: 'cobalt', name: 'Кобальт', ground: '#0a4bff', ink: '#f4f1e6', accent: '#ff5b1f', light: false, grain: 0.18, note: 'синій креслярський, біла крейда, помаранчева орбіта' },
-  { id: 'night', name: 'Нічна фарба', ground: '#141a22', ink: '#ebe3cf', accent: '#ff4f1a', light: false, grain: 0.55, note: 'темна фарба шарами, кремовий, сигнальний помаранч' },
-  { id: 'mist', name: 'Туман', ground: '#c3c6bf', ink: '#131313', accent: '#0a4bff', light: true, grain: 0.45, note: 'сірий туман, графіт, кобальт як акцент' },
+  { id: 'cobalt', name: 'Кобальт', ground: '#0a4bff', ink: '#f4f1e6', accent: '#ff5b1f', paper: '#f2eee2', light: false, grain: 0.18, note: 'синій креслярський, біла крейда, помаранчева орбіта' },
+  { id: 'night', name: 'Нічна фарба', ground: '#141a22', ink: '#ebe3cf', accent: '#ff4f1a', paper: '#e9e0c9', light: false, grain: 0.55, note: 'темна фарба шарами, кремовий, сигнальний помаранч' },
+  { id: 'mist', name: 'Туман', ground: '#c3c6bf', ink: '#131313', accent: '#0a4bff', paper: '#f0f0eb', light: true, grain: 0.45, note: 'сірий туман, графіт, кобальт як акцент' },
 ];
 
 /** Розріджені вузькі капітелі (Bahnschrift на Windows) */
@@ -298,7 +301,7 @@ const UA_CHAINS = ['АТБ', 'Сільпо', 'Novus', 'Auchan', 'Varus', 'Metro'
 const DE_CHAINS = ['Lidl', 'Kaufland', 'PENNY', 'ALDI', 'Globus', 'Norma'];
 
 /** Стовпчики цін товару по мережах; ціни, крім мінімальної, — ілюстративні */
-function PriceChart({ product, w }: { product: LabProduct; w: number }) {
+function PriceChart({ product, w, ink }: { product: LabProduct; w: number; ink: string }) {
   const r = rng(`chart-${product.id}`);
   const names = (product.currency === 'EUR' ? DE_CHAINS : UA_CHAINS).filter((c) => c !== product.chain);
   const rows = [{ chain: product.chain, price: product.price }, ...names.slice(0, Math.max(2, Math.min(product.chains, 6)) - 1).map((chain, i) => ({ chain, price: product.price * (1.03 + i * 0.045 + r() * 0.04) }))];
@@ -324,7 +327,7 @@ function PriceChart({ product, w }: { product: LabProduct; w: number }) {
               <Spaced size={8} gap={0.1} className="mb-1 tabular-nums">
                 {x.price.toFixed(2)}
               </Spaced>
-              <span style={{ width: bw, height: h, background: i === 0 ? 'var(--accent)' : 'var(--ink)' }} />
+              <span className="border-t border-current" style={{ width: bw, height: h, ...(i === 0 ? { background: 'var(--accent)', borderColor: 'var(--accent)' } : ditherFill(ink, 0.5)) }} />
               <span className="absolute -bottom-6 border border-current px-1 whitespace-nowrap">
                 <Spaced size={7} gap={0.15}>
                   {x.chain}
@@ -439,7 +442,7 @@ export function ConceptHome({ products, p, seed, mode }: { products: LabProduct[
             </Ink>
           </div>
           <div className="relative -mt-4 -mr-4">
-            <Globe size={170} accent={p.accent} solid={p.id === 'night'} />
+            <Orb mode={p.light ? 'line' : 'flat'} p={p} size={170} />
             <Spaced size={8} gap={0.25} className="absolute right-3 bottom-4 font-bold" style={{ color: p.accent }}>
               Орбіта знижок
             </Spaced>
@@ -453,7 +456,7 @@ export function ConceptHome({ products, p, seed, mode }: { products: LabProduct[
         </div>
 
         <div className="relative">
-          <PriceChart product={hero} w={inner} />
+          <PriceChart product={hero} w={inner} ink={p.ink} />
           <Ink w={60} h={50} className="absolute -top-2 right-0" style={{ color: p.accent }}>
             <path d={arrow(55, 5, 12, 40, -0.35)} />
           </Ink>
@@ -498,7 +501,7 @@ export function ConceptHomes({ products, mode }: { products: LabProduct[]; mode:
   );
 }
 
-/** Шість обробок фото × три палітри: два товари в кожній клітинці */
+/** Обробки фото × три палітри: спершу читабельні (для карток), далі графічні (декор, анімації) */
 export function PhotoVariants({ products }: { products: LabProduct[] }) {
   const modes = Object.keys(PHOTO_MODES) as PhotoMode[], T = 150;
   const pick = products.filter((x, i, all) => x.imageUrl && all.findIndex((y) => y.brand === x.brand) === i).slice(0, 2);
@@ -506,13 +509,18 @@ export function PhotoVariants({ products }: { products: LabProduct[] }) {
     <div className="flex flex-col">
       <PhotoDefs palettes={PALETTES} />
       {PALETTES.map((p, pi) => (
-        <Sheet key={p.id} p={p} width={modes.length * (T + 20) + 36} pad={18} seed={pi + 21}>
-          <Spaced size={12} className="mb-3 block">
-            {p.name}
-          </Spaced>
+        <Sheet key={p.id} p={p} width={modes.length * (T + 20) + 60} pad={18} seed={pi + 21}>
+          <div className="mb-3 flex gap-5">
+            <Spaced size={12} style={{ width: READABLE.length * (T + 20) - 20 }}>
+              {p.name} · для карток
+            </Spaced>
+            <Spaced size={12} className="opacity-60">
+              графіка: декор, анімації, порожні стани
+            </Spaced>
+          </div>
           <div className="flex gap-5">
             {modes.map((m) => (
-              <div key={m} className="flex flex-col gap-2" style={{ width: T }}>
+              <div key={m} className={`flex flex-col gap-2 ${m === 'photo' ? 'ml-5 border-l border-dashed border-current pl-5' : ''}`} style={{ width: T }}>
                 <Spaced size={9} gap={0.25}>
                   {PHOTO_MODES[m]}
                 </Spaced>
