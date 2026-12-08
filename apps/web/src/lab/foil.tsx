@@ -46,7 +46,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform vec4 uRect; uniform vec2 uView, uLight, uTexel;
-uniform float uBaseKind, uMetal, uBevel, uTilt, uScale, uRot;
+uniform float uBaseKind, uMetal, uBevel, uTilt, uScale, uRot, uWear;
 uniform vec3 uBase, uInk;
 in vec2 vUv; in vec2 vPx; out vec4 o;
 float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -65,6 +65,23 @@ vec3 env(vec3 R){
 vec3 goldRamp(float e){
   vec3 c0 = vec3(.16, .09, .02), c1 = vec3(.62, .40, .10), c2 = vec3(.98, .80, .38), c3 = vec3(1., .97, .86);
   return e < .5 ? mix(c0, c1, e / .5) : e < 1. ? mix(c1, c2, (e - .5) / .5) : mix(c2, c3, clamp((e - 1.) / .6, 0., 1.));
+}
+// Подряпини в лаку: шість родин тонких ліній під різними кутами; лінія є з імовірністю ≈ знос
+// і лише на відрізку, ширина ≈ 0,3–0,6 px. lp — локальні CSS px, тож подряпини їдуть разом з наклейкою
+float scratches(vec2 lp, float wear){
+  float s = 0.;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), a = h12(vec2(fi, 1.7)) * 3.1416;
+    vec2 d = vec2(cos(a), sin(a)), n = vec2(-d.y, d.x);
+    float spacing = 7. + 12. * h12(vec2(fi, 4.2)), across = dot(lp, n) + fi * 17.3, cell = floor(across / spacing);
+    float dpx = abs(fract(across / spacing) - .5 - (h12(vec2(cell, fi)) - .5) * .7) * spacing;
+    float on = step(h12(vec2(cell, fi + 9.)), wear * .85);
+    float seg = smoothstep(.52, .66, n2(vec2(dot(lp, d) * .1 + cell * 3.1, fi * 5.)));   // короткі відрізки, не через усю наклейку
+    s = max(s, (1. - smoothstep(.05, .25 + .25 * h12(vec2(cell, fi + 3.)), dpx)) * on * seg * (.5 + .5 * h12(vec2(cell, fi + 5.))));
+  }
+  // дрібні потертості: коротка анізотропна сітка
+  float micro = smoothstep(.78, .95, n2(mat2(.8, -.6, .6, .8) * lp * vec2(5., .35))) * wear;
+  return clamp(s + micro * .6, 0., 1.);
 }
 void main(){
   vec4 m = texture(uTex, vUv);
@@ -124,8 +141,9 @@ void main(){
     if (uMetal == 4.) {
       float t = dot(Nm.xy, vec2(1.3, .7)) * 1.6 + dot(Hl.xy, vec2(1.5, 1.)) + dot(vUv, vec2(.4, .3));
       vec3 rb = rainbow(t);
-      metal = mix(vec3(.80, .82, .86), rb, .35) * (.7 + .3 * el) + spec * .5 * mix(vec3(1.), rb, .6);
-      metal = max(metal, vec3(.58));
+      // uBase — відтінок блискіток (білий — срібні); веселка лише в бліках
+      metal = mix(uBase, rb * mix(vec3(1.), uBase, .5), .25) * (.86 + .3 * el) + spec * .55 * mix(vec3(1.), rb, .6);
+      metal = max(metal, uBase * .72);                 // тінь між лусочками не бруднить колір
     } else if (uMetal == 1.) metal = clamp(mix(vec3(.66, .70, .78), e, .4) + spec * .35, 0., 1.);
     else if (uMetal == 2.) {
       float t = dot(Nm.xy, vec2(.9, .5)) * 2.2 + dot(vUv, vec2(.8, .5)) + dot(Hl.xy, vec2(1.2, .8));
@@ -151,6 +169,16 @@ void main(){
   // фарба поверх фарби — множенням (як справжній різограф), на чистому папері — просто фарба
   if (uBaseKind == 5.) acc = vec4(acc.rgb * mix(vec3(1.), uInk, inkA) + uInk * inkA * (1. - acc.a), acc.a + inkA * (1. - acc.a));
   else acc = ink + acc * (1. - ink.a);
+
+  // ---- знос (uWear 0 — щойно з аркуша, 1 — довго жила на холодильнику) ----
+  if (uWear > .001) {
+    float sc = scratches(lp, uWear);
+    acc.rgb = mix(acc.rgb, vec3(.93) * acc.a, sc * .65);                         // подряпини в лаку світлішають
+    acc.rgb = mix(acc.rgb, acc.rgb * .86 + .09 * acc.a, uWear * .35);            // лак матовіє, фарба вигорає
+    acc.rgb *= 1. - uWear * .14 * smoothstep(.4, .9, n2(lp * .12 + 3.));          // пляма бруду
+    float edge = smoothstep(.3, .62, m.a + (n2(lp * .9) - .5) * .45);            // край висічки обтирається
+    acc *= 1. - uWear * (1. - edge);
+  }
   o = acc;
 }`;
 
@@ -205,7 +233,7 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
     document.documentElement.classList.add('foil-on');
     const U = (n: string) => gl.getUniformLocation(prog, n);
     const u = Object.fromEntries(
-      ['uRect', 'uView', 'uLight', 'uTexel', 'uBaseKind', 'uMetal', 'uBevel', 'uTilt', 'uScale', 'uRot', 'uBase', 'uInk'].map((n) => [n, U(n)]),
+      ['uRect', 'uView', 'uLight', 'uTexel', 'uBaseKind', 'uMetal', 'uBevel', 'uTilt', 'uScale', 'uRot', 'uWear', 'uBase', 'uInk'].map((n) => [n, U(n)]),
     );
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -261,6 +289,7 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
         gl.uniform4f(u.uRect, cx, cy, w, h);
         gl.uniform1f(u.uRot, (Number(e.el.dataset.rotate ?? 0) * Math.PI) / 180);
         gl.uniform1f(u.uScale, k);
+        gl.uniform1f(u.uWear, Number(e.el.dataset.wear ?? 0));
         gl.uniform2f(u.uTexel, 1 / e.tw, 1 / e.th);
         for (let i = 0; i < e.layers.length; i++) {
           const L = e.layers[i];

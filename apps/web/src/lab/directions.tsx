@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { useFoil, type Layer } from './foil';
+import { hexRgb } from './palette';
 import { circle, poly, text } from './stickers';
 
 /**
@@ -10,6 +11,8 @@ import { circle, poly, text } from './stickers';
  * голо-вініл з блискітками (pokemon-cards-css), різографія з растром і зсувом фарби (Codrops).
  */
 export const DIRECTIONS = ['vinyl', 'glitter', 'riso', 'flat'] as const;
+/** «sparkle» — блискітки з білою обвідкою під написом: обраний напрям (08.12), читається на будь-якому відблиску */
+export type Style = Direction | 'sparkle';
 export type Direction = (typeof DIRECTIONS)[number];
 
 export const DIRECTION_NAMES: Record<Direction, [string, string]> = {
@@ -19,7 +22,7 @@ export const DIRECTION_NAMES: Record<Direction, [string, string]> = {
   flat: ['D · Плаский друк', 'Без ефектів, лише папір і білий край — для порівняння.'],
 };
 
-type Kind = 'discount' | 'new' | 'oneplus';
+export type Kind = 'discount' | 'new' | 'oneplus';
 export const KINDS: Kind[] = ['discount', 'new', 'oneplus'];
 const LABEL: Record<Kind, string> = { discount: '−25%', new: 'НОВЕ', oneplus: '1+1' };
 const SIZE: Record<Kind, [number, number]> = { discount: [62, 62], new: [68, 68], oneplus: [80, 52] };
@@ -49,6 +52,49 @@ function shape(kind: Kind, c: CanvasRenderingContext2D, inset: number) {
     c.quadraticCurveTo(inset, inset, inset + 6, inset);
     c.closePath();
   }
+}
+
+/** Напис з білою обвідкою: обвідка — основа шару (R), літери — фарба (B) */
+function keyText(R: CanvasRenderingContext2D, B: CanvasRenderingContext2D, kind: Kind, font: (wt: number, px: number) => string) {
+  const [w, h] = SIZE[kind];
+  const x = kind === 'oneplus' ? w / 2 - 3 : w / 2, y = h / 2 + 1, px = kind === 'oneplus' ? 22 : 15, maxW = w - 24;
+  for (const c of [R, B]) {
+    c.font = font(900, px);
+    c.letterSpacing = '-0.3px';
+    const tw = c.measureText(LABEL[kind]).width;
+    if (tw > maxW) c.font = font(900, (px * maxW) / tw);
+  }
+  R.lineWidth = 5;
+  R.strokeText(LABEL[kind], x, y);
+  B.fillText(LABEL[kind], x, y);
+}
+
+/** Блискітки з відтінком плашки, напис темною фарбою на білій обвідці */
+function sparkle(kind: Kind, plate: string, ink: string): Layer[] {
+  const [w] = SIZE[kind];
+  const out: Layer[] = [
+    { draw: ({ R }) => (shape(kind, R, 0), R.fill()), base: [1, 1, 1], baseKind: 4, dome: 1.6 },
+    { draw: ({ G }) => (shape(kind, G, 4), G.fill()), metal: 4, base: hexRgb(plate), dome: 1.2 },
+    { draw: ({ R, B, font }) => keyText(R, B, kind, font), base: [1, 1, 1], baseKind: 4, ink: hexRgb(ink), dome: 0.8 },
+  ];
+  if (kind === 'oneplus') out.push(fold(w, [0.9, 0.91, 0.93]));
+  return out;
+}
+
+function fold(w: number, base: [number, number, number]): Layer {
+  return {
+    draw: ({ R }) => {
+      R.beginPath();
+      R.moveTo(w - FOLD, 0);
+      R.lineTo(w - FOLD, FOLD);
+      R.lineTo(w, FOLD);
+      R.closePath();
+      R.fill();
+    },
+    base,
+    baseKind: 0,
+    dome: 0.6,
+  };
 }
 
 function layers(kind: Kind, dir: Direction): Layer[] {
@@ -91,35 +137,38 @@ function layers(kind: Kind, dir: Direction): Layer[] {
           dome: 1.2,
         },
   ];
-  if (kind === 'oneplus') {
-    // загнутий куточок: видно білу підкладку з тильного боку
-    out.push({
-      draw: ({ R }) => {
-        R.beginPath();
-        R.moveTo(w - FOLD, 0);
-        R.lineTo(w - FOLD, FOLD);
-        R.lineTo(w, FOLD);
-        R.closePath();
-        R.fill();
-      },
-      base: dir === 'riso' ? [0.9, 0.87, 0.8] : [0.9, 0.91, 0.93],
-      baseKind: 0,
-      dome: 0.6,
-    });
-  }
+  // загнутий куточок: видно білу підкладку з тильного боку
+  if (kind === 'oneplus') out.push(fold(w, dir === 'riso' ? [0.9, 0.87, 0.8] : [0.9, 0.91, 0.93]));
   return out;
 }
 
-export function DirectionSticker({ kind, dir, rotate = 0 }: { kind: Kind; dir: Direction; rotate?: number }) {
+export function DirectionSticker({
+  kind,
+  dir,
+  rotate = 0,
+  wear = 0,
+  plate = '#ffe800',
+  ink = '#c8102e',
+}: {
+  kind: Kind;
+  dir: Style;
+  rotate?: number;
+  /** 0 — нова, 1 — потерта (шейдер подряпин) */
+  wear?: number;
+  /** Для «sparkle»: відтінок блискіток і колір напису */
+  plate?: string;
+  ink?: string;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const [w, h] = SIZE[kind];
-  useFoil(ref, layers(kind, dir), `${kind}|${dir}`);
+  useFoil(ref, dir === 'sparkle' ? sparkle(kind, plate, ink) : layers(kind, dir), `${kind}|${dir}|${plate}|${ink}`);
   return (
     <span
       ref={ref}
       role="img"
       aria-label={LABEL[kind]}
       data-rotate={rotate}
+      data-wear={wear}
       className="inline-grid place-items-center text-[11px] font-black text-white [.foil-on_&]:bg-transparent! [.foil-on_&]:text-transparent"
       style={{ width: w, height: h, transform: rotate ? `rotate(${rotate}deg)` : undefined, background: `rgb(${PRINT[kind].color.map((v) => v * 255).join(' ')})`, borderRadius: kind === 'oneplus' ? 6 : '50%' }}
     >

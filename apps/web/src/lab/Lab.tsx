@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FoilLayer } from './foil';
 import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
 import type { LabProduct } from './card';
+import { HarmonyBoard, HarmonyControls, type Tune } from './harmony';
+import { LIKED_HUE } from './palette';
 
 interface View {
   x: number;
@@ -34,8 +36,19 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const [mouseLight, setMouseLight] = useState(true);
   const mouseLightRef = useRef(true);
   const [play, setPlay] = useState<PlaygroundState>({ product: 0, stickers: ['discount', 'cheapest'], locale: 'uk', discount: 25, currency: '' });
+  const [tune, setTune] = useState<Tune>({ hue: LIKED_HUE, wear: 0.3 });
   const list = boards(products, euro);
-  const all: Board[] = [...list, { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> }];
+  const all: Board[] = [
+    {
+      id: 'harmony',
+      title: 'Блискітки + знос + гармонії кольорового кола',
+      x: 0,
+      y: -1760,
+      note: 'Обраний напрям: голо-вініл з блискітками, напис на білій обвідці. Праворуч — базовий відтінок (схеми перераховуються) і знос.',
+      node: <HarmonyBoard tune={tune} />,
+    },
+    ...list,
+    { id: 'playground', title: 'Пісочниця — картка з будь-якими наклейками', x: 2480, y: 0, note: 'Оберіть товар, наклейки, мову й валюту праворуч.', node: <Playground products={[...products, ...euro]} state={play} /> }];
 
   const apply = () => {
     const v = view.current;
@@ -227,6 +240,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
               </button>
             </div>
             {board.note && <p className="text-fg-muted">{board.note}</p>}
+            {board.id === 'harmony' && <HarmonyControls tune={tune} onChange={setTune} />}
             {board.id === 'playground' && <PlaygroundControls products={[...products, ...euro]} state={play} onChange={setPlay} />}
           </div>
         ) : (
