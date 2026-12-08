@@ -26,6 +26,22 @@ fn response(state: &Value, url_matches: impl Fn(&str) -> bool) -> Option<&Value>
     })
 }
 
+/// Список товарів категорії. На сторінці кілька відповідей `…/products` (карусель,
+/// `products-priorities/rules`), і їхній порядок довільний: справжній список — найбільший `total`.
+fn products(state: &Value) -> Option<&Value> {
+    state
+        .as_object()?
+        .values()
+        .filter(|entry| {
+            entry
+                .get("u")
+                .and_then(Value::as_str)
+                .is_some_and(|url| url.split('?').next().unwrap_or(url).ends_with("/products"))
+        })
+        .filter_map(|entry| entry.get("b"))
+        .max_by_key(|body| body.get("total").and_then(Value::as_u64).unwrap_or(0))
+}
+
 pub fn parse_categories(html: &str) -> Result<Vec<Category>> {
     let state = state(html)?;
     let tree = response(&state, |url| url.ends_with("/categories/tree"))
@@ -47,8 +63,7 @@ pub fn parse_categories(html: &str) -> Result<Vec<Category>> {
 
 pub fn parse_page(html: &str, store: &str, category: &Category, scraped_at: &str) -> Result<Listing> {
     let state = state(html)?;
-    let body = response(&state, |url| url.contains("/products") && !url.contains("/products/"))
-        .context("немає списку товарів")?;
+    let body = products(&state).context("немає списку товарів")?;
     let items = body.get("items").and_then(Value::as_array).context("немає items")?;
     let total = body.get("total").and_then(Value::as_u64).unwrap_or(0);
     let limit = body.get("limit").and_then(Value::as_u64).unwrap_or(items.len() as u64);
@@ -129,6 +144,29 @@ mod tests {
         );
         assert!(discounted.image_url.as_deref().unwrap().starts_with(IMAGE_BASE));
         assert_eq!(discounted.category.as_deref(), Some("napoi-52"));
+    }
+
+    #[test]
+    fn picks_the_category_list_among_several_products_responses() {
+        // Як на сайті 08.12: правила пріоритетів і карусель ідуть раніше за справжній список
+        let item = |id: u32| {
+            format!(r#"{{"title":"Товар {id}","price":10.5,"externalProductId":{id},"slug":"tovar-{id}"}}"#)
+        };
+        let carousel: Vec<String> = (1..=15).map(item).collect();
+        let list: Vec<String> = (100..147).map(item).collect();
+        let html = format!(
+            r#"<script id="serverApp-state" type="application/json">{{
+            "a":{{"u":"https://sf-ecom-api.silpo.ua/v1/additional-branches/products-priorities/rules","b":{{"total":11,"items":[]}}}},
+            "b":{{"u":"https://sf-ecom-api.silpo.ua/v1/uk/branches/0/products","b":{{"total":65,"limit":15,"items":[{}]}}}},
+            "c":{{"u":"https://sf-ecom-api.silpo.ua/v1/uk/branches/0/products","b":{{"total":1791,"limit":47,"items":[{}]}}}}
+            }}</script>"#,
+            carousel.join(","),
+            list.join(",")
+        );
+        let listing = parse_page(&html, "silpo", &category(), "2026-12-08T10:00:00Z").unwrap();
+        assert_eq!(listing.total_pages, Some(39));
+        assert_eq!(listing.products.len(), 47);
+        assert_eq!(listing.products[0].external, "100");
     }
 
     #[test]
