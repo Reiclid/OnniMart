@@ -1,9 +1,11 @@
 import { errorText } from '../../../common/errors';
+import { StageReporter } from '../../../common/stage-reporter';
 import {
   Injectable,
   Logger,
   OnApplicationBootstrap,
   OnModuleDestroy,
+  Optional,
 } from '@nestjs/common';
 import { SCRAPER_HEARTBEAT_KEY, scraperRunHeartbeatKey } from '@repo/contracts';
 import { AlertsChecker } from '../../accounts/alerts.checker';
@@ -39,6 +41,8 @@ export class ScrapeScheduler
   private readonly logger = new Logger(ScrapeScheduler.name);
   private readonly redis = createRedis();
   private timers: NodeJS.Timeout[] = [];
+  /** Останній підсумок планувальника: однаковий щохвилини не переписуємо */
+  private lastSummary: string | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -46,6 +50,7 @@ export class ScrapeScheduler
     private readonly ingestion: IngestionService,
     private readonly alerts: AlertsChecker,
     private readonly schedule: ScheduleService,
+    @Optional() private readonly stages?: StageReporter,
   ) {}
 
   onApplicationBootstrap() {
@@ -72,33 +77,37 @@ export class ScrapeScheduler
 
   /** Кожні 10 хв: зняти втрачені запуски й акції, що закінчились, сповіщення за підписками, події старші за 180 днів і прострочені сесії */
   async maintain(now = new Date()): Promise<void> {
-    await this.reapLostRuns(now);
-    await this.ingestion
-      .expirePromos(now)
-      .catch((error) =>
-        this.logger.error(`Закінчення акцій: ${errorText(error)}`),
-      );
-    await this.alerts
-      .check()
-      .catch((error) =>
-        this.logger.error(`Сповіщення за підписками: ${errorText(error)}`),
-      );
-    await this.prisma.event
-      .deleteMany({ where: { createdAt: { lt: retentionCutoff(now) } } })
-      .catch((error) =>
-        this.logger.error(`Видалення старих подій: ${errorText(error)}`),
-      );
+    this.stages?.start('maintenance', 'Втрачені запуски');
+    const lost = await this.reapLostRuns(now);
+    const step = async (phase: string, work: () => Promise<unknown>) => {
+      this.stages?.phase('maintenance', phase);
+      await work().catch((error) => {
+        this.logger.error(`${phase}: ${errorText(error)}`);
+        this.stages?.warn('maintenance', `${phase}: ${errorText(error)}`);
+      });
+    };
+    await step('Закінчення акцій', () => this.ingestion.expirePromos(now));
+    await step('Сповіщення за підписками', () => this.alerts.check());
+    await step('Видалення старих подій', () =>
+      this.prisma.event.deleteMany({
+        where: { createdAt: { lt: retentionCutoff(now) } },
+      }),
+    );
     // Прострочені сесії (вхід інакше чистить лише сесії того, хто знову увійшов)
-    await this.prisma.session
-      .deleteMany({ where: { expiresAt: { lte: now } } })
-      .catch((error) =>
-        this.logger.error(`Видалення сесій: ${errorText(error)}`),
-      );
-    await this.prisma.matchRuleHit
-      .deleteMany({ where: { createdAt: { lt: ruleHitsCutoff(now) } } })
-      .catch((error) =>
-        this.logger.error(`Видалення спрацювань правил: ${errorText(error)}`),
-      );
+    await step('Видалення сесій', () =>
+      this.prisma.session.deleteMany({ where: { expiresAt: { lte: now } } }),
+    );
+    await step('Видалення спрацювань правил', () =>
+      this.prisma.matchRuleHit.deleteMany({
+        where: { createdAt: { lt: ruleHitsCutoff(now) } },
+      }),
+    );
+    this.stages?.finish(
+      'maintenance',
+      lost.length > 0
+        ? `Знято втрачених запусків: ${lost.length}`
+        : 'Усе чисто',
+    );
   }
 
   /** RUNNING-запуски без heartbeat парсера → FAILED, щоб не висіли й не блокували мережу */
@@ -133,6 +142,10 @@ export class ScrapeScheduler
       return lost;
     } catch (error) {
       this.logger.error(`Перевірка завислих запусків: ${errorText(error)}`);
+      this.stages?.warn(
+        'maintenance',
+        `Перевірка завислих запусків: ${errorText(error)}`,
+      );
       return [];
     }
   }
@@ -141,7 +154,10 @@ export class ScrapeScheduler
   async tick(now = new Date()): Promise<string[]> {
     try {
       const settings = await this.schedule.settings();
-      if (!settings.enabled) return [];
+      if (!settings.enabled) {
+        this.report('Вимкнено в адмінці');
+        return [];
+      }
       const due = dueChains(
         await this.schedule.chains(settings),
         now,
@@ -151,12 +167,25 @@ export class ScrapeScheduler
       for (const slug of due) {
         await this.scraper.triggerScrape(slug, undefined, 'cron');
       }
-      if (due.length > 0)
+      if (due.length > 0) {
         this.logger.log(`Заплановано обхід: ${due.join(', ')}`);
+        this.report(`Поставлено в чергу: ${due.join(', ')}`, true);
+      } else if (this.lastSummary === null) {
+        this.report(`Чекає на розклад (кожні ${settings.intervalHours} год)`);
+      }
       return due;
     } catch (error) {
       this.logger.error(`Планувальник: ${errorText(error)}`);
+      this.lastSummary = null;
+      this.stages?.failed('scheduler', errorText(error));
       return [];
     }
+  }
+
+  /** Підсумок для схеми конвеєра: лише коли змінився або щось поставлено в чергу */
+  private report(summary: string, always = false) {
+    if (!always && summary === this.lastSummary) return;
+    this.lastSummary = summary;
+    this.stages?.finish('scheduler', summary);
   }
 }

@@ -1,9 +1,11 @@
 import { errorText } from '../../../common/errors';
+import { StageReporter } from '../../../common/stage-reporter';
 import {
   Injectable,
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { MATCHING_REQUESTS_QUEUE } from '@repo/contracts';
 import { createRedis } from '../../../redis';
@@ -20,7 +22,10 @@ export class MatchingRequestsWorker
   private running = false;
   private loop?: Promise<void>;
 
-  constructor(private readonly matching: MatchingService) {}
+  constructor(
+    private readonly matching: MatchingService,
+    @Optional() private readonly stages?: StageReporter,
+  ) {}
 
   onApplicationBootstrap() {
     this.running = true;
@@ -42,6 +47,10 @@ export class MatchingRequestsWorker
       } catch (error) {
         if (!this.running) break;
         this.logger.error(`Черга запитів зіставлення: ${errorText(error)}`);
+        this.stages?.warn(
+          'matching',
+          `Черга запитів зіставлення: ${errorText(error)}`,
+        );
         await new Promise((resolve) => setTimeout(resolve, 2000));
       }
     }

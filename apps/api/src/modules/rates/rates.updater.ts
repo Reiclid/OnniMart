@@ -3,8 +3,10 @@ import {
   Logger,
   OnApplicationBootstrap,
   OnModuleDestroy,
+  Optional,
 } from '@nestjs/common';
 import { errorText } from '../../common/errors';
+import { StageReporter } from '../../common/stage-reporter';
 import { createRedis } from '../../redis';
 import {
   ECB_URL,
@@ -38,6 +40,8 @@ export class RatesUpdater implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly redis = createRedis();
   private timer?: NodeJS.Timeout;
 
+  constructor(@Optional() private readonly stages?: StageReporter) {}
+
   onApplicationBootstrap() {
     this.timer = setInterval(() => void this.refresh(), CHECK_EVERY_MS);
     void this.refresh();
@@ -52,6 +56,7 @@ export class RatesUpdater implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const current = parseStoredRates(await this.redis.get(FX_RATES_KEY));
       if (!ratesStale(current, now)) return;
+      this.stages?.start('rates', 'Запит ЄЦБ і НБУ');
       const [ecb, uah] = await Promise.all([
         get(ECB_URL).then(async (r) => parseEcb(await r.text())),
         get(NBU_URL).then(async (r) => parseNbuEur(await r.json())),
@@ -63,9 +68,11 @@ export class RatesUpdater implements OnApplicationBootstrap, OnModuleDestroy {
       );
       if (ecb.date !== current?.date)
         this.logger.log(`Курси валют на ${ecb.date}: 1 EUR = ${uah} UAH`);
+      this.stages?.finish('rates', `На ${ecb.date}: 1 EUR = ${uah} UAH`);
     } catch (error) {
       // Старі курси лишаються в Redis; наступна спроба — за 10 хв
       this.logger.error(`Курси валют: ${errorText(error)}`);
+      this.stages?.failed('rates', errorText(error));
     }
   }
 }
