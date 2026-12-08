@@ -47,6 +47,9 @@ describe('AdminGuard', () => {
     expect(() =>
       guard.canActivate(context('GET', undefined, '/api/v1/pipeline')),
     ).toThrow(UnauthorizedException);
+    expect(() =>
+      guard.canActivate(context('GET', undefined, '/api/v1/Pipeline')),
+    ).toThrow(UnauthorizedException);
     expect(
       guard.canActivate(context('GET', 'Bearer secret', '/api/v1/pipeline')),
     ).toBe(true);
