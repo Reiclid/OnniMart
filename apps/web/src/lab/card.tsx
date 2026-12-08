@@ -116,7 +116,7 @@ export function IdRow({ id }: { id: string }) {
         });
       }}
       title={id}
-      className="flex w-full items-center justify-between border-t-[0.5px] border-dashed border-line-strong px-3 py-1.5 font-mono text-[11px] text-fg-muted hover:text-brand"
+      className="flex w-full items-center justify-between px-3 pt-0.5 pb-2 font-mono text-[11px] text-fg-muted hover:text-brand"
     >
       <span>#{id.slice(0, 8)}</span>
       {copied ? (

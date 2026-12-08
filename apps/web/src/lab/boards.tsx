@@ -123,7 +123,7 @@ export function boards(products: LabProduct[], euro: LabProduct[]): Board[] {
       title: 'Картка товару v2 — варіанти',
       x: 0,
       y: 600,
-      note: 'Рамка 0,5 px, кути 0, ціна цінником, знизу «чек» з id: клік копіює повний id. Кути й зсуви наклейок — від id товару, тож щоразу ті самі.',
+      note: 'Рамка 0,5 px, кути 0, ціна цінником, знизу id без розділювача: клік копіює повний id. Кути й зсуви наклейок — від id товару, тож щоразу ті самі.',
       node: (
         <Sheet>
           <div className="grid grid-cols-5 items-start gap-6">

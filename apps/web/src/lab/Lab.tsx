@@ -61,9 +61,10 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     if (!nodes.length) return;
     const x0 = Math.min(...nodes.map((n) => n.offsetLeft)), y0 = Math.min(...nodes.map((n) => n.offsetTop - 24));
     const x1 = Math.max(...nodes.map((n) => n.offsetLeft + n.offsetWidth)), y1 = Math.max(...nodes.map((n) => n.offsetTop + n.offsetHeight));
-    const W = el.clientWidth - 520, H = el.clientHeight - 120; // місце під панелі
+    const wide = el.clientWidth >= 768; // бічні панелі видно лише на широкому екрані
+    const left = wide ? 260 : 16, W = el.clientWidth - (wide ? 520 : 32), H = el.clientHeight - 120;
     const k = clamp(Math.min(W / (x1 - x0), H / (y1 - y0)), MIN_K, 2);
-    view.current = { k, x: 260 + (W - (x1 - x0) * k) / 2 - x0 * k, y: 60 + (H - (y1 - y0) * k) / 2 - y0 * k };
+    view.current = { k, x: left + (W - (x1 - x0) * k) / 2 - x0 * k, y: 60 + (H - (y1 - y0) * k) / 2 - y0 * k };
     apply();
     save();
   };
@@ -115,7 +116,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
       save();
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+      if (e.target instanceof Element && e.target.closest('input, select, textarea')) return;
       const r = el.getBoundingClientRect();
       if (e.key === '1' && e.shiftKey) fitRef.current();
       else if (e.key === '=' || e.key === '+') zoomAt(view.current.k * 1.25, r.width / 2, r.height / 2);
@@ -200,7 +201,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
       </FoilLayer>
 
       {/* Ліва панель: фрейми */}
-      <aside data-panel className="absolute top-3 bottom-3 left-3 flex w-56 flex-col gap-0.5 overflow-auto border-[0.5px] border-line-strong bg-surface p-2 text-body-sm">
+      <aside data-panel className="absolute top-3 bottom-3 left-3 hidden w-56 md:flex flex-col gap-0.5 overflow-auto border-[0.5px] border-line-strong bg-surface p-2 text-body-sm">
         <div className="px-2 pt-1 pb-2">
           <div className="font-bold">OnniMart · лабораторія</div>
           <div className="text-caption text-fg-muted">{live ? 'дані з API' : 'API не відповідає — зразки'}</div>
@@ -216,7 +217,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
       </aside>
 
       {/* Права панель: властивості вибраного */}
-      <aside data-panel className="absolute top-3 right-3 bottom-3 w-64 overflow-auto border-[0.5px] border-line-strong bg-surface p-3 text-body-sm">
+      <aside data-panel className="absolute top-3 right-3 bottom-3 hidden w-64 md:block overflow-auto border-[0.5px] border-line-strong bg-surface p-3 text-body-sm">
         {board ? (
           <div className="space-y-3">
             <div>

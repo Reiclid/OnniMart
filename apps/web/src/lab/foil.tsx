@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 /**
  * Фольга й матеріали наклейок: один WebGL-шар поверх полотна лабораторії.
@@ -144,21 +144,39 @@ const PAD = 6;
 export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNode; scaleRef: RefObject<number>; lightRef: RefObject<{ x: number; y: number; tilt: number } | null> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const entries = useRef(new Set<Entry>());
-  const api = useRef<FoilApi>({ add: () => () => undefined });
   const glRef = useRef<WebGL2RenderingContext | null>(null);
+  // Реєстр живе до WebGL: ефекти наклейок спрацьовують раніше за ефект цього шару
+  const [api] = useState<FoilApi>(() => ({
+    add: (el, layers) => {
+      const entry: Entry = { el, layers, textures: [], scale: null, pad: PAD, tw: 0, th: 0 };
+      entries.current.add(entry);
+      return () => {
+        entries.current.delete(entry);
+        for (const t of entry.textures) glRef.current?.deleteTexture(t);
+      };
+    },
+  }));
 
   useEffect(() => {
     const canvas = canvasRef.current!;
+    const registry = entries.current;
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
     if (!gl) return; // без WebGL2 наклейки лишаються пласкими (CSS-фон у Sticker)
+    let prog: WebGLProgram;
+    try {
+      prog = program(gl);
+    } catch (error) {
+      console.warn('Фольга вимкнена: шейдер не зібрався', error);
+      return;
+    }
     glRef.current = gl;
     document.documentElement.classList.add('foil-on');
-    const prog = program(gl);
     const U = (n: string) => gl.getUniformLocation(prog, n);
     const u = Object.fromEntries(
       ['uRect', 'uView', 'uLight', 'uTexel', 'uBaseKind', 'uMetal', 'uBevel', 'uTilt', 'uScale', 'uRot', 'uBase', 'uInk'].map((n) => [n, U(n)]),
     );
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -170,15 +188,6 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
       fontsReady = true;
       for (const e of entries.current) e.scale = null;
     });
-    api.current.add = (el, layers) => {
-      const entry: Entry = { el, layers, textures: [], scale: null, pad: PAD, tw: 0, th: 0 };
-      entries.current.add(entry);
-      return () => {
-        entries.current.delete(entry);
-        for (const t of entry.textures) gl.deleteTexture(t);
-      };
-    };
-
     let raf = 0;
     let lastK = 0, settledAt = 0;
     const frame = (now: number) => {
@@ -234,14 +243,33 @@ export function FoilLayer({ children, scaleRef, lightRef }: { children: ReactNod
       }
     };
     raf = requestAnimationFrame(frame);
+    // Втрата контексту (драйвер, сон ноутбука): зупиняємось і лишаємо пласкі наклейки
+    const lost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+      glRef.current = null;
+      document.documentElement.classList.remove('foil-on');
+    };
+    canvas.addEventListener('webglcontextlost', lost);
     return () => {
       cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', lost);
       document.documentElement.classList.remove('foil-on');
+      if (glRef.current) {
+        for (const e of registry) {
+          for (const t of e.textures) gl.deleteTexture(t);
+          e.textures = [];
+          e.scale = null;
+        }
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(prog);
+      }
+      glRef.current = null;
     };
   }, [scaleRef, lightRef]);
 
   return (
-    <Ctx.Provider value={{ add: (el, layers) => api.current.add(el, layers) }}>
+    <Ctx.Provider value={api}>
       {children}
       <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
     </Ctx.Provider>
