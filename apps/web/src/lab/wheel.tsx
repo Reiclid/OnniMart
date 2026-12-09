@@ -20,10 +20,11 @@ export const WHEEL_SCHEMES = {
 } as const;
 export type WheelScheme = keyof typeof WHEEL_SCHEMES;
 
-export type Accent = { hue: number; l: number; c: number; scheme: WheelScheme };
+/** own — кожен партнер схеми на своїй найкращій світлості; same — на світлості акценту */
+export type Accent = { hue: number; l: number; c: number; scheme: WheelScheme; partners: 'own' | 'same' };
 
 const KEY = 'onnimart-lab-accent';
-const DEFAULT: Accent = { hue: 255, l: 0.55, c: 1, scheme: 'complementary' };
+const DEFAULT: Accent = { hue: 255, l: 0.55, c: 1, scheme: 'complementary', partners: 'own' };
 const INK = '#111111';
 const WHITE = '#ffffff';
 
@@ -45,6 +46,7 @@ function load() {
       l: num(o.l, 0.3, 0.9) ? (o.l as number) : DEFAULT.l,
       c: num(o.c, 0, 1) ? (o.c as number) : DEFAULT.c,
       scheme: typeof o.scheme === 'string' && o.scheme in WHEEL_SCHEMES ? (o.scheme as WheelScheme) : DEFAULT.scheme,
+      partners: o.partners === 'same' ? 'same' : 'own',
     };
   } catch {
     // зіпсований запис — лишаємо типовий
@@ -79,6 +81,36 @@ const norm = (h: number) => ((h % 360) + 360) % 360;
 
 /** Колір на колі: світлість l, тон h, насиченість — частка c від межі sRGB */
 export const tone = (l: number, h: number, c: number) => oklchToHex({ l, c: maxChroma(l, norm(h)) * c, h: norm(h) });
+
+const cusps = new Map<number, number>();
+/** Світлість, на якій тон найсоковитіший (вершина межі sRGB): жовтий ~0,9, червоний ~0,63, синій ~0,45 */
+function cusp(h: number) {
+  const key = Math.round(norm(h));
+  let best = cusps.get(key);
+  if (best === undefined) {
+    best = 0.5;
+    for (let l = 0.4, top = 0; l <= 0.92; l += 0.01) {
+      const c = maxChroma(l, key);
+      if (c > top) [top, best] = [c, l];
+    }
+    cusps.set(key, best);
+  }
+  return best;
+}
+
+/**
+ * Кольори схеми: акцент — на вибраній світлості; кожен партнер — на власній найкращій світлості для свого
+ * тону, бо жовтий на світлості кобальту стає оливковим. Зсув світлості акценту від його вершини переносимо
+ * на партнерів наполовину — темніший акцент дає трохи темніших партнерів.
+ */
+export function schemeColors(a: Accent) {
+  const shift = (a.l - cusp(a.hue)) / 2;
+  return WHEEL_SCHEMES[a.scheme].offsets.map((o, i) => {
+    const hue = norm(a.hue + o);
+    const l = i === 0 || a.partners === 'same' ? a.l : Math.min(0.92, Math.max(0.4, cusp(hue) + shift));
+    return { o, hue, l, hex: tone(l, hue, a.c) };
+  });
+}
 
 /** Ролі акценту для каркаса: заливка, текст на ній, акцент-текст на білому (≥ 4,5:1), відтінки тла */
 export function customVars(a: Accent): CSSProperties {
@@ -140,6 +172,7 @@ function Wheel({ a }: { a: Accent }) {
   const box = useRef<HTMLDivElement>(null);
   const grab = useRef<number | null>(null);
   const offsets = WHEEL_SCHEMES[a.scheme].offsets;
+  const colors = schemeColors(a);
   const R = SIZE / 2;
   const at = (h: number) => {
     const rr = R * Math.max(0.06, a.c);
@@ -202,7 +235,7 @@ function Wheel({ a }: { a: Accent }) {
           const [x, y] = at(h);
           return (
             <g key={i}>
-              <circle cx={x} cy={y} r={i === 0 ? 17 : 12} fill={tone(a.l, h, a.c)} stroke="#fff" strokeWidth={4} />
+              <circle cx={x} cy={y} r={i === 0 ? 17 : 12} fill={colors[i].hex} stroke="#fff" strokeWidth={4} />
               <circle cx={x} cy={y} r={i === 0 ? 19 : 14} fill="none" stroke="#111" strokeWidth={1.5} />
             </g>
           );
@@ -227,8 +260,7 @@ const ratio = (a: string, b: string) => contrast(a, b).toFixed(1);
 /** Фрейм «Палітра 3 · коло»: налаштування акценту наживо */
 export function WheelBoard() {
   const a = useAccent();
-  const offsets = WHEEL_SCHEMES[a.scheme].offsets;
-  const colors = offsets.map((o) => ({ o, hue: norm(a.hue + o), hex: tone(a.l, a.hue + o, a.c) }));
+  const colors = schemeColors(a);
   const vars = customVars(a);
   return (
     <div className="w-[1120px] bg-white p-8 font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]" style={vars}>
@@ -263,6 +295,29 @@ export function WheelBoard() {
             ))}
           </div>
 
+          <div role="radiogroup" aria-label="Світлість партнерів" className="flex items-center gap-3 text-[13px]" data-no-pan>
+            <span className="text-[#555]">Світлість партнерів</span>
+            <div className="flex gap-px bg-[#cfcfcf] p-px">
+              {(
+                [
+                  ['own', 'своя для кожного тону'],
+                  ['same', 'як в акценту'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={a.partners === v}
+                  onClick={() => setAccent({ partners: v })}
+                  className={`px-3 py-1.5 ${a.partners === v ? 'bg-[#111] font-semibold text-white' : 'bg-white hover:bg-[#f5f5f5]'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex gap-2">
             {colors.map((c, i) => {
               const ink = contrast(c.hex, WHITE) >= contrast(c.hex, INK) ? WHITE : INK;
@@ -271,7 +326,9 @@ export function WheelBoard() {
                   <span className="font-bold">{i === 0 ? 'Акцент' : `${c.o > 0 ? '+' : ''}${c.o}°`}</span>
                   <span>
                     <span className="block font-mono text-[14px] font-bold">{c.hex}</span>
-                    <span className="block">тон {Math.round(c.hue)}°</span>
+                    <span className="block">
+                      тон {Math.round(c.hue)}° · світлість {Math.round(c.l * 100)}%
+                    </span>
                     <span className="block">
                       білий {ratio(c.hex, WHITE)} · чорний {ratio(c.hex, INK)}
                     </span>
@@ -300,7 +357,7 @@ export function WheelBoard() {
             </svg>
             <div className="text-[12px] leading-snug text-[#555]">
               Акцент-текст (посилання, лінія графіка) темнішає сам, доки не дасть 4,5:1 на білому: зараз <span className="font-mono">{String(vars['--acc-text' as keyof CSSProperties])}</span>,{' '}
-              {ratio(String(vars['--acc-text' as keyof CSSProperties]), WHITE)}:1. Каркаси «7 · свій акцент» змінюються разом із колом.
+              {ratio(String(vars['--acc-text' as keyof CSSProperties]), WHITE)}:1. «Своя світлість»: кожен партнер на найсоковитішій для свого тону (жовтий світлий, синій темніший), тож жовтий не стає оливковим; «як в акценту» — усі на одній світлості. Каркаси «7 · свій акцент» змінюються разом із колом.
             </div>
           </div>
         </div>
