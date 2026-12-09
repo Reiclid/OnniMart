@@ -38,9 +38,10 @@ const NODES: Node[] = [
   { id: 'wheel', open: 'wheel', title: 'Палітра 3 · коло', sub: 'будь-який тон, схеми', status: 'alive', x: 2640, y: 40 },
   { id: 'wf7', open: 'wf-product-mobile-7', title: '7 · свій акцент', sub: 'колір із кола наживо', status: 'alive', x: 2640, y: 200 },
   { id: 'type', open: 'type', title: 'Шрифт · пари', sub: 'ближча «Етикетка», але не те', status: 'partial', x: 2970, y: 40 },
-  { id: 'type2', open: 'type-2', title: 'Шрифт · пари 2', sub: 'навколо «Етикетки»', status: 'alive', x: 3300, y: 40 },
+  { id: 'type2', open: 'type-2', title: 'Шрифт · пари 2', sub: 'не те; ролі змішані', status: 'dead', x: 3300, y: 40 },
+  { id: 'roles', open: 'roles', title: 'Шрифт · ролі', sub: 'робочий + акцентний окремо', status: 'alive', x: 3630, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
-  { id: 'next', open: 'type-2', title: 'далі', sub: 'вибрати пару; фото', planned: true, x: 3630, y: 200 },
+  { id: 'next', open: 'roles', title: 'далі', sub: 'вибрати два шрифти; фото', planned: true, x: 3960, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -66,7 +67,8 @@ const EDGES: Edge[] = [
   { from: 'wf7', to: 'next' },
   { from: 'type', to: 'glyphs', label: '+ свої літери' },
   { from: 'type', to: 'type2', label: '+ навколо «Етикетки»' },
-  { from: 'type2', to: 'next' },
+  { from: 'type2', to: 'roles', label: '+ окремо за ролями' },
+  { from: 'roles', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 
