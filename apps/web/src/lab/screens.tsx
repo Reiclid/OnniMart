@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LabProduct } from './card';
 import type { IconName } from './icons';
 import { Btn, Card, fmt, G, Head, Img, Stage7, Track } from './wireframe';
+import { LoopCats, MENUS_CSS } from './menus';
 
 /**
  * Решта сторінок вітрини на телефоні — з Фігми (сторінка Screens, секції Catalog, Product, Scan, Alerts,
@@ -16,13 +17,15 @@ const LINE = 'border-[#e5e5e5]';
 const at = (list: LabProduct[], i: number) => list[i % list.length];
 const uah = (v: number) => fmt(v, 'UAH');
 /** Зразки можуть мати будь-яку мережу; у макетах — лише активні */
-const active = (list: LabProduct[]) => list.map((p, i) => ({ ...p, chain: CHAINS[i % CHAINS.length], chains: Math.min(p.chains, CHAINS.length) }));
+export const active = (list: LabProduct[]) => list.map((p, i) => ({ ...p, chain: CHAINS[i % CHAINS.length], chains: Math.min(p.chains, CHAINS.length) }));
 
 /* ——— Дрібні елементи ——— */
 
 /** Перемикач — квадратний, без таблетки: повзунок їде, заливка — акцентом */
-function Switch({ on: start = false, label }: { on?: boolean; label: string }) {
-  const [on, set] = useState(start);
+function Switch({ on: start = false, label, value, onChange }: { on?: boolean; label: string; value?: boolean; onChange?: (v: boolean) => void }) {
+  const [own, setOwn] = useState(start);
+  const on = value ?? own;
+  const set = (v: boolean) => (onChange ? onChange(v) : setOwn(v));
   return (
     <button
       type="button"
@@ -240,7 +243,7 @@ function TabBar({ active = 0, onPick, fx }: { active?: number; onPick?: (i: numb
 type P = { products: LabProduct[] };
 
 /** Головна, стисла: для переходів між вкладками (повна — у каркасах етапу 7) */
-function HomeRoot({ products }: P) {
+export function HomeRoot({ products }: P) {
   return (
     <div className="omx-stack flex flex-col gap-5 px-4 pt-4">
       <div className="flex items-center justify-between">
@@ -275,26 +278,47 @@ function HomeRoot({ products }: P) {
   );
 }
 
-const FILTERS = ['Молочне', 'Мережа', 'У 2+ мережах'];
+/** Щільність каталогу: false — дві колонки карток (за замовчуванням), true — щільний список. Перемикач — у налаштуваннях */
+const DenseCtx = createContext<[boolean, (v: boolean) => void]>([false, () => {}]);
 
-/** Каталог: пошук, фільтри одним рядком, список */
-function CatalogRoot({ products }: P) {
+const CAT_STRIP = ['Усе', 'Молочне', 'Напої', 'Солодощі', 'Хліб', 'Мʼясо', 'Фрукти й овочі', 'Побут'];
+
+/**
+ * Каталог. Категорія — двома способами, щоб порівняти:
+ * strip — та сама нескінченна стрічка E3, що на головній (обрано 09.12), а у фільтрах лишаються мережа й «2+ мережі»;
+ * sheet — категорія першим фільтром, відкриває шторку зі списком і кількістю товарів (як у Фігмі).
+ */
+export function CatalogRoot({ products, cats = 'strip', dense: force }: P & { cats?: 'strip' | 'sheet'; dense?: boolean }) {
+  const [ctx] = useContext(DenseCtx);
+  const dense = force ?? ctx;
+  const [pick, setPick] = useState({ i: 1, dir: 1, n: 0 });
+  const filters = cats === 'sheet' ? ['Молочне', 'Мережа', 'У 2+ мережах'] : ['Мережа', 'У 2+ мережах'];
+  const list = Array.from({ length: dense ? 5 : 4 }, (_, i) => at(products, i + 2 + pick.i * 2));
   return (
-    <div className="omx-stack flex flex-col gap-4 px-4 pt-4">
+    <div className="omx-stack om-menus flex flex-col gap-4 px-4 pt-4">
+      {cats === 'strip' && <style>{MENUS_CSS}</style>}
       <h1 className="text-[26px] leading-none">Каталог</h1>
       <div className="flex h-11 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
         <G name="search" size={18} />
         <span className="flex-1">Пошук або штрихкод</span>
         <G name="scan" size={20} className="text-[#111]" />
       </div>
+      {cats === 'strip' && (
+        <div className="-mx-4">
+          <LoopCats mode="blur" cats={CAT_STRIP} grid={false} initial={pick.i} onPick={(c, dir) => setPick((x) => ({ i: CAT_STRIP.indexOf(c), dir, n: x.n + 1 }))} />
+        </div>
+      )}
       <div className="-mx-4 flex gap-2 overflow-hidden px-4">
-        {FILTERS.map((f, i) => (
-          <span key={f} data-press data-no-pan className={`flex shrink-0 items-center gap-1 border px-2.5 py-1.5 text-[13px] ${i !== 1 ? 'border-[var(--acc,#000)] bg-[var(--acc-tint,#f5f5f5)] font-semibold text-[var(--acc-text,#111)]' : 'border-[#cfcfcf]'}`}>
-            {i === 2 && <G name="check" size={14} />}
-            {f}
-            {i < 2 && <G name="down" size={14} />}
-          </span>
-        ))}
+        {filters.map((f) => {
+          const on = f !== 'Мережа';
+          return (
+            <span key={f} data-press data-no-pan className={`flex shrink-0 items-center gap-1 border px-2.5 py-1.5 text-[13px] ${on ? 'border-[var(--acc,#000)] bg-[var(--acc-tint,#f5f5f5)] font-semibold text-[var(--acc-text,#111)]' : 'border-[#cfcfcf]'}`}>
+              {f === 'У 2+ мережах' && <G name="check" size={14} />}
+              {f}
+              {f !== 'У 2+ мережах' && <G name="down" size={14} />}
+            </span>
+          );
+        })}
         <span className="shrink-0 px-1 py-1.5 text-[13px] text-[#767676]">Скинути</span>
       </div>
       <div className="flex items-baseline justify-between text-[12px] text-[#767676]">
@@ -304,10 +328,16 @@ function CatalogRoot({ products }: P) {
           спершу дешевші
         </span>
       </div>
-      <div>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <ProductRow key={i} p={at(products, i + 2)} i={i} />
-        ))}
+      <div key={pick.n} className={pick.n ? 'om-card-in' : ''} data-dir={pick.dir} style={{ '--i': 0 } as CSSProperties}>
+        {dense ? (
+          list.map((p, i) => <ProductRow key={i} p={p} i={i} />)
+        ) : (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+            {list.map((p, i) => (
+              <Card key={i} p={p} discount />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -325,7 +355,7 @@ const CATS: [string, number][] = [
 
 function CatalogSheet({ products }: P) {
   return (
-    <Sheet under={<CatalogRoot products={products} />}>
+    <Sheet under={<CatalogRoot products={products} cats="sheet" />}>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-[19px]">Категорії</h2>
         <span className="text-[13px] font-semibold text-[var(--acc-text,#111)]">Закрити</span>
@@ -472,7 +502,7 @@ function TrackSheet({ products }: P) {
 }
 
 /** Сповіщення: ціни, що впали (нові — з квадратиком), і за чим стежу — з перемикачами */
-function AlertsRoot({ products }: P) {
+export function AlertsRoot({ products }: P) {
   return (
     <div className="omx-stack flex flex-col gap-4 px-4 pt-4">
       <div className="flex items-baseline justify-between">
@@ -533,7 +563,7 @@ function AlertsRoot({ products }: P) {
 }
 
 /** Профіль: акаунт, моє, налаштування, допомога, вихід */
-function ProfileRoot() {
+export function ProfileRoot() {
   return (
     <div className="omx-stack flex flex-col gap-4 px-4 pt-4">
       <h1 className="text-[26px] leading-none">Профіль</h1>
@@ -574,6 +604,11 @@ function ProfileRoot() {
   );
 }
 
+function DenseSwitch() {
+  const [dense, setDense] = useContext(DenseCtx);
+  return <Switch label="Щільний каталог" value={dense} onChange={setDense} />;
+}
+
 function Settings() {
   return (
     <div className="flex flex-col gap-4 px-4 pt-4">
@@ -592,9 +627,10 @@ function Settings() {
           <Row label="Ціна за л / кг" end={<Switch on label="Ціна за л / кг" />} />
         </Box>
       </Group>
-      <Group label="Вигляд">
+      <Group label="Вигляд" foot="Щільний каталог — список рядків: більше товарів на екрані, фото менші.">
         <Box>
-          <Row first label="Розмір тексту" value="Звичайний" />
+          <Row first label="Щільний каталог" end={<DenseSwitch />} />
+          <Row label="Розмір тексту" value="Звичайний" />
           <Row label="Тема" value="Як у системі" />
           <Row label="Мова" value="Українська" />
         </Box>
@@ -988,14 +1024,22 @@ function Lane({ title, sub, children }: { title: string; sub: string; children: 
 
 export function ScreensBoard({ products: all }: P) {
   const products = active(all);
+  const dense = useState(false);
   return (
     <Stage7>
+      <DenseCtx.Provider value={dense}>
       <style>{SCREEN_CSS}</style>
       <style>{TAB_CSS}</style>
       <div className="w-[4190px] space-y-16 bg-[#f4f4f4] p-10">
         <Lane title="Каталог і пошук" sub="Фігма: 02, Search, Catalog — filters row, category sheet">
-          <Phone title="Каталог" note="Фільтри одним рядком: категорія й мережа відкривають шторку, «У 2+ мережах» — перемикач, «Скинути» прибирає фільтри, але не запит." tab={1}>
+          <Phone title="Каталог · А — стрічка категорій" note="Як на головній (E3, обрано 09.12): нескінченна стрічка, вибрана посередині — тягніть або тисніть, картки їдуть у бік перемикання. У фільтрах лишаються мережа й «У 2+ мережах». Дві колонки карток." tab={1}>
             <CatalogRoot products={products} />
+          </Phone>
+          <Phone title="Каталог · Б — категорія у фільтрах" note="Як у Фігмі: категорія — перший фільтр, відкриває шторку зі списком і кількістю товарів. Місця на екрані більше, але категорію видно лише в кнопці." tab={1}>
+            <CatalogRoot products={products} cats="sheet" />
+          </Phone>
+          <Phone title="Каталог · щільний список" note="Коли в налаштуваннях увімкнено «Щільний каталог» (перемикач у «Налаштуваннях» нижче змінює й каталоги ліворуч)." tab={1}>
+            <CatalogRoot products={products} dense />
           </Phone>
           <Phone title="Каталог · шторка категорій" note="Шторка знизу з кількістю товарів; галочка — вибрана. Тап по рядку — вибір." tab={1}>
             <CatalogSheet products={products} />
@@ -1027,7 +1071,7 @@ export function ScreensBoard({ products: all }: P) {
           <Phone title="Профіль" tab={3}>
             <ProfileRoot />
           </Phone>
-          <Phone title="Налаштування" note="Перемикачі — квадратні, без таблеток; усе інше — рядки з шевроном." tab={3}>
+          <Phone title="Налаштування" note="Новий рядок «Щільний каталог» — перемикає каталоги вгорі наживо. Перемикачі поки старі: свої — у кадрі «Свої перемикачі»." tab={3}>
             <Settings />
           </Phone>
           <Phone title="Переглянуте" tab={3}>
@@ -1075,6 +1119,7 @@ export function ScreensBoard({ products: all }: P) {
           </Phone>
         </Lane>
       </div>
+      </DenseCtx.Provider>
     </Stage7>
   );
 }
