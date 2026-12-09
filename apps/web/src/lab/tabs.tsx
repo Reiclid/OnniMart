@@ -105,10 +105,12 @@ ${stagger('.omt[data-fx=tunnel] .omt-in .omx-stack>*', 0.12, 0.045)}
 .omt[data-fx=tf] .omt-out .omx-stack>*{animation:omt-tf-out calc(.34s*var(--slow)) cubic-bezier(.55,0,.8,.3) both}
 ${stagger('.omt[data-fx=tf] .omt-out .omx-stack>*', 0, 0.025)}
 @keyframes omt-tf-out{to{transform:translateZ(calc(var(--d)*360px));opacity:0;filter:blur(7px)}}
-.omt[data-fx=tf] .omt-in{background:transparent;animation:omt-hold calc(.75s*var(--slow)) both}
-.omt[data-fx=tf] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both}
+.omt[data-fx=tf] .omt-in{background:transparent;animation:omt-hold calc(1.15s*var(--slow)) both}
+.omt[data-fx=tf] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both,omt-tf-fx calc(.75s*var(--slow)) cubic-bezier(.2,.7,.3,1) both}
 ${stagger('.omt[data-fx=tf] .omt-in .omx-stack>*', 0.1, 0.04)}
-@keyframes omt-tf-in{0%{transform:translateZ(calc(var(--d)*-620px));opacity:0;filter:blur(10px) drop-shadow(0 36px 20px rgba(0,0,40,.32))}45%{opacity:1}80%{transform:translateZ(calc(var(--d)*10px));filter:blur(0) drop-shadow(0 6px 6px rgba(0,0,40,.16))}100%{transform:none;filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
+/* Тінь і різкість — окрема, довша анімація: тінь стискається плавно до нуля, а не обривається разом з рухом */
+@keyframes omt-tf-in{0%{transform:translateZ(calc(var(--d)*-620px));opacity:0}45%{opacity:1}80%{transform:translateZ(calc(var(--d)*10px))}100%{transform:none}}
+@keyframes omt-tf-fx{0%{filter:blur(10px) drop-shadow(0 36px 20px rgba(0,0,40,.32))}40%{filter:blur(0) drop-shadow(0 16px 12px rgba(0,0,40,.2));animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
 
 /* 4б · глибина, щодня: 3 швидше й тихіше — для частих перемикань; два кроки замість восьми, без перельоту */
 .omt[data-fx=calm] .omt-out{animation:omt-calm-out calc(.2s*var(--slow)) cubic-bezier(.4,0,1,1) both}
@@ -137,8 +139,8 @@ ${Array.from({ length: N }, (_, i) => `.omt[data-fx=vanish] .omt-in .omx-stack>:
 .omt[data-fx=layers] .omt-out .omx-stack>:first-child{animation:omt-l-out calc(.16s*var(--slow)) linear both}
 ${stagger('.omt[data-fx=layers] .omt-out .omx-stack>*', 0, 0.025)}
 @keyframes omt-l-out{to{opacity:0;transform:translateY(-6px)}}
-.omt[data-fx=layers] .omt-in{background:transparent;animation:omt-hold calc(.75s*var(--slow)) both}
-.omt[data-fx=layers] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both}
+.omt[data-fx=layers] .omt-in{background:transparent;animation:omt-hold calc(1.15s*var(--slow)) both}
+.omt[data-fx=layers] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both,omt-tf-fx calc(.75s*var(--slow)) cubic-bezier(.2,.7,.3,1) both}
 ${stagger('.omt[data-fx=layers] .omt-in .omx-stack>*', 0.08, 0.04)}
 .omt[data-fx=layers] .omt-in .omx-stack>:first-child{animation:omt-l-in calc(.24s*var(--slow)) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.12s*var(--slow))}
 @keyframes omt-l-in{from{opacity:0;transform:translateY(8px)}}
@@ -336,10 +338,10 @@ export function TabMotion3Board({ products }: { products: LabProduct[] }) {
 
 /** Коло 4: власник обрав 3, 3а, 3в і таб-бар Т1 (10.12) — поєднання й доведення */
 const ROUND4: FxSpec[] = [
-  { fx: 'tf', name: '4а · тунель + різкість', what: 'Напрям від 3в (уперед — повз камеру, назад — углиб) і наведення різкості з тінню від 3а; блоки сідають з ледь помітним перельотом. ~650 мс.', dur: 0.75 },
+  { fx: 'tf', name: '4а · тунель + різкість', what: 'Напрям від 3в (уперед — повз камеру, назад — углиб) і наведення різкості з тінню від 3а; блоки сідають з ледь помітним перельотом. ~650 мс.', dur: 1.15 },
   { fx: 'calm', name: '4б · глибина щодня', what: '3, але для частих перемикань: стара сторінка гасне за 200 мс, нова випливає з глибини двома кроками (заголовок, решта), без перельоту. ~480 мс.', dur: 0.48 },
   { fx: 'vanish', name: '4в · з вкладки', what: 'Точка сходу — натиснута вкладка: блоки виходять з неї вгору й углиб (нижні першими), стара сторінка втягується назад. Разом зі стрибком Т1 — одна дія. ~650 мс.', dur: 0.75 },
-  { fx: 'layers', name: '4г · шари', what: 'Заголовок лишається на місці й лише змінюється, глибиною рухається тільки вміст — як 4а, але орієнтир не губиться. ~650 мс.', dur: 0.75 },
+  { fx: 'layers', name: '4г · шари', what: 'Заголовок лишається на місці й лише змінюється, глибиною рухається тільки вміст — як 4а, але орієнтир не губиться. ~650 мс.', dur: 1.15 },
 ];
 
 export function TabMotion4Board({ products }: { products: LabProduct[] }) {
