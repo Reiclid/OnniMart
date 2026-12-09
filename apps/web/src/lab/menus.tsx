@@ -77,6 +77,8 @@ const CSS = `
 .om-reveal[data-on] { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns .32s ${EASE}, opacity .22s .1s; }
 .om-flip { transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,1.25,.5,1); }
 .om-face { backface-visibility: hidden; }
+/* Третє коло: нескінченна стрічка — усе їде разом, вибрана наливається */
+.om-loop { transition: transform .44s cubic-bezier(.3,1.08,.4,1), font-weight .34s ${EASE}, font-size .34s ${EASE}, color .2s, opacity .3s, filter .3s; }
 
 @media (prefers-reduced-motion: reduce) {
   .om-menus *, .om-menus *::before { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
@@ -661,7 +663,7 @@ function SwitchGrid({ cat, dir }: { cat: string; dir: number }) {
   );
 }
 
-type Switch = 'slide' | 'ink' | 'fill' | 'finder' | 'weight' | 'reveal' | 'flip';
+type Switch = 'slide' | 'ink' | 'fill' | 'finder' | 'finder2' | 'weight' | 'reveal' | 'flip';
 
 const count = (c: string) => GOODS[c].length * 32;
 
@@ -697,14 +699,18 @@ function Categories({ kind }: { kind: Switch }) {
         {kind === 'slide' && (
           <span aria-hidden className="om-slide absolute top-4 left-0 h-[calc(100%-1.25rem)] bg-[var(--acc,#111)]" style={{ translate: `${geo.l}px 0`, width: geo.w }} />
         )}
-        {kind === 'finder' && (
+        {(kind === 'finder' || kind === 'finder2') && (
           // Рамка видошукача, як у сканера: чотири кути перестрибують на нову категорію з перельотом і блимають
-          <span aria-hidden className="om-finder pointer-events-none absolute top-[11px] left-[-5px] h-[calc(100%-10px)]" style={{ translate: `${geo.l}px 0`, width: geo.w + 10 }}>
+          // finder2 — тісніша рамка: обіймає сам текст, кути менші (6 px)
+          <span
+            aria-hidden
+            className="om-finder pointer-events-none absolute"
+            style={kind === 'finder2' ? { top: 19, left: 6, height: 26, width: geo.w - 12, translate: `${geo.l}px 0` } : { top: 11, left: -5, height: 42, width: geo.w + 10, translate: `${geo.l}px 0` }}
+          >
             <span key={cur} className={cur ? 'om-finder-c absolute inset-0' : 'absolute inset-0'}>
-              <span className="absolute top-0 left-0 size-2.5 border-t-2 border-l-2 border-[var(--acc,#111)]" />
-              <span className="absolute top-0 right-0 size-2.5 border-t-2 border-r-2 border-[var(--acc,#111)]" />
-              <span className="absolute bottom-0 left-0 size-2.5 border-b-2 border-l-2 border-[var(--acc,#111)]" />
-              <span className="absolute right-0 bottom-0 size-2.5 border-r-2 border-b-2 border-[var(--acc,#111)]" />
+              {['top-0 left-0 border-t-2 border-l-2', 'top-0 right-0 border-t-2 border-r-2', 'bottom-0 left-0 border-b-2 border-l-2', 'right-0 bottom-0 border-r-2 border-b-2'].map((c) => (
+                <span key={c} className={`absolute ${kind === 'finder2' ? 'size-1.5' : 'size-2.5'} border-[var(--acc,#111)] ${c}`} />
+              ))}
             </span>
           </span>
         )}
@@ -728,7 +734,7 @@ function Categories({ kind }: { kind: Switch }) {
               aria-pressed={on}
               onPointerDown={(e) => choose(i, e)}
               className={`relative shrink-0 px-3 py-1.5 text-[14px] ${kind === 'flip' ? '[perspective:400px]' : 'overflow-hidden'} ${
-                kind === 'ink' || kind === 'finder' || kind === 'weight' || kind === 'flip'
+                kind === 'ink' || kind === 'finder' || kind === 'finder2' || kind === 'weight' || kind === 'flip'
                   ? 'border border-transparent'
                   : `border ${on && kind === 'slide' ? 'border-transparent' : on && kind !== 'reveal' ? 'border-[var(--acc,#111)]' : on ? 'border-[#111]' : 'border-[#cfcfcf]'}`
               }`}
@@ -764,14 +770,128 @@ function Categories({ kind }: { kind: Switch }) {
                   style={{ clipPath: on ? `circle(150% at ${tap.x}% ${tap.y}%)` : 'circle(0% at 50% 50%)' }}
                 />
               )}
-              {(kind === 'slide' || kind === 'ink' || kind === 'fill' || kind === 'finder') && (
+              {(kind === 'slide' || kind === 'ink' || kind === 'fill' || kind === 'finder' || kind === 'finder2') && (
                 <span
-                  className={`om-chip-text relative ${on ? (kind === 'ink' || kind === 'finder' ? 'font-semibold text-[var(--acc-text,#111)]' : 'text-[var(--on-acc,#fff)]') : 'text-[#333]'}`}
-                  style={{ transitionDelay: on && kind !== 'ink' && kind !== 'finder' ? '.08s' : '0s' }}
+                  className={`om-chip-text relative ${on ? (kind === 'ink' || kind === 'finder' || kind === 'finder2' ? 'font-semibold text-[var(--acc-text,#111)]' : 'text-[var(--on-acc,#fff)]') : 'text-[#333]'}`}
+                  style={{ transitionDelay: on && kind !== 'ink' && kind !== 'finder' && kind !== 'finder2' ? '.08s' : '0s' }}
                 >
                   {c}
                 </span>
               )}
+            </button>
+          );
+        })}
+      </div>
+      <SwitchGrid cat={CATS[cur]} dir={dir} />
+    </>
+  );
+}
+
+/**
+ * Нескінченна стрічка: вибрана категорія завжди посередині, решта йде по колу в обидва боки.
+ * arc — стрічка вигинається, як верх маленького кола: краї опускаються й повертаються;
+ * blur — стрічка рівна, краї розмиваються й тануть. Насиченість — як у E: вибрана 800, решта 400.
+ */
+function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
+  const n = CATS.length;
+  const [cur, setCur] = useState(0);
+  const [dir, setDir] = useState(1);
+  const meas = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState<{ norm: number[]; sel: number[] } | null>(null);
+  const [from, setFrom] = useState(0);
+  useLayoutEffect(() => {
+    const read = () => {
+      const el = meas.current;
+      if (!el) return;
+      const spans = [...el.children] as HTMLElement[];
+      setW({ norm: spans.slice(0, n).map((x) => x.offsetWidth), sel: spans.slice(n).map((x) => x.offsetWidth) });
+    };
+    read();
+    void document.fonts.ready.then(read);
+  }, [n]);
+  // Зсув кожної категорії від вибраної — найкоротшим шляхом по колу
+  const offsOf = (c: number) =>
+    CATS.map((_, i) => {
+      let k = (i - c + n) % n;
+      if (k > n / 2) k -= n;
+      return k;
+    });
+  const offs = offsOf(cur);
+  const before = offsOf(from);
+  const gap = 22;
+  const pos = (k: number) => {
+    if (!w) return 0;
+    const wid = (j: number) => (j === cur ? w.sel[j] : w.norm[j]);
+    let x = 0;
+    for (let s = 1; s <= Math.abs(k); s++) {
+      const a = (cur + (k > 0 ? s - 1 : -(s - 1)) + n) % n;
+      const b = (cur + (k > 0 ? s : -s) + n) % n;
+      x += wid(a) / 2 + gap + wid(b) / 2;
+    }
+    return k < 0 ? -x : x;
+  };
+  // Категорія, що перескочила з одного краю на інший, переїжджає без анімації — інакше пролетіла б через усю стрічку
+  const jumped = offs.map((k, i) => Math.abs(k - before[i]) !== Math.abs(offs[from]));
+  const go = (i: number) => {
+    if (i === cur) return;
+    setDir(offs[i] > 0 ? 1 : -1);
+    setFrom(cur);
+    setCur(i);
+  };
+  const R = 700;
+  return (
+    <>
+      <div
+        className="relative h-[64px] overflow-hidden"
+        style={mode === 'blur' ? { maskImage: 'linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent)' } : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') go((cur + 1) % n);
+          if (e.key === 'ArrowLeft') go((cur - 1 + n) % n);
+        }}
+      >
+        <div ref={meas} aria-hidden className="invisible absolute top-0 left-0 flex whitespace-nowrap">
+          {CATS.map((c) => (
+            <span key={c} style={{ fontSize: 14, fontWeight: 400 }}>
+              {c}
+            </span>
+          ))}
+          {CATS.map((c) => (
+            <span key={'s' + c} style={{ fontSize: 16, fontWeight: 800 }}>
+              {c}
+            </span>
+          ))}
+        </div>
+        {/* Позначка середини — маленька риска акценту під вибраною */}
+        <span aria-hidden className="absolute bottom-1.5 left-1/2 h-[3px] w-4 -translate-x-1/2 bg-[var(--acc,#111)]" />
+        {CATS.map((c, i) => {
+          const k = offs[i];
+          const on = k === 0;
+          const x = pos(k);
+          const t = Math.max(-1, Math.min(1, x / R));
+          const y = mode === 'arc' ? R - Math.sqrt(R * R - (t * R) ** 2) : 0;
+          const rot = mode === 'arc' ? (Math.asin(t) * 180) / Math.PI : 0;
+          const far = Math.min(1, Math.abs(x) / 190);
+          return (
+            <button
+              key={c}
+              type="button"
+              data-no-pan
+              aria-pressed={on}
+              onClick={() => go(i)}
+              className="om-loop absolute top-3 left-1/2 whitespace-nowrap"
+              style={{
+                transform: `translate(calc(${x}px - 50%), ${y}px) rotate(${rot}deg)`,
+                transformOrigin: '50% 100%',
+                fontWeight: on ? 800 : 400,
+                fontSize: on ? 16 : 14,
+                color: on ? 'var(--acc-text,#111)' : '#555',
+                opacity: mode === 'arc' ? 1 - far * 0.55 : 1,
+                filter: mode === 'blur' && !on ? `blur(${(far * 2.4).toFixed(2)}px)` : 'none',
+                transition: jumped[i] ? 'none' : undefined,
+                visibility: w ? 'visible' : 'hidden',
+              }}
+            >
+              {c}
             </button>
           );
         })}
@@ -822,6 +942,24 @@ export function MenusBoard() {
       <Section title="Пошук — підказки" sub="Клацніть у поле й друкуйте: «кола», «мол», «ка». Порожнє поле — нещодавні запити; ↑↓ — вибір, Esc — закрити.">
         <SearchAttached />
         <SearchFull />
+      </Section>
+
+      <Section title="Перемикання категорій — коло 3" sub="Тисніть категорії (або ←→ після кліку). D — тісніша рамка; E — стрічка по колу без кінця, вибрана завжди посередині.">
+        <Phone name="D2 · Видошукач, тісний" how="Рамка обіймає сам текст, кути вдвічі менші (6 px); стрибок і блимання ті самі.">
+          <Header />
+          <SearchBox />
+          <Categories kind="finder2" />
+        </Phone>
+        <Phone name="E2 · Насиченість, дуга" how="Стрічка без кінця, вибрана посередині. Вигинається, як верх маленького кола: краї опускаються, повертаються й блякнуть.">
+          <Header />
+          <SearchBox />
+          <LoopCats mode="arc" />
+        </Phone>
+        <Phone name="E3 · Насиченість, розмиття" how="Та сама нескінченна стрічка, але рівна: що далі від середини, то сильніше розмита й прозора.">
+          <Header />
+          <SearchBox />
+          <LoopCats mode="blur" />
+        </Phone>
       </Section>
 
       <Section title="Перемикання категорій — коло 2" sub="Тисніть категорії. Сітка товарів так само їде в бік перемикання, лічильник котиться; змінюється лише сама стрічка.">
