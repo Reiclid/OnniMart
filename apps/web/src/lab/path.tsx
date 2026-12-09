@@ -40,9 +40,10 @@ const NODES: Node[] = [
   { id: 'type', open: 'type', title: 'Шрифт · пари', sub: 'ближча «Етикетка», але не те', status: 'partial', x: 2970, y: 40 },
   { id: 'type2', open: 'type-2', title: 'Шрифт · пари 2', sub: 'не те; ролі змішані', status: 'dead', x: 3300, y: 40 },
   { id: 'roles', open: 'roles', title: 'Шрифт · ролі', sub: 'Rubik + Unbounded, але «о» не кругле', status: 'partial', x: 3630, y: 40 },
-  { id: 'roles2', open: 'roles-2', title: 'Шрифт · ролі 2', sub: 'геометричні: «о» — коло', status: 'alive', x: 3960, y: 40 },
+  { id: 'roles2', open: 'roles-2', title: 'Шрифт · ролі 2', sub: 'геометричні; обрано Medeo', status: 'partial', x: 3960, y: 40 },
+  { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'одна гарнітура, дві ролі', status: 'alive', x: 4290, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
-  { id: 'next', open: 'roles-2', title: 'далі', sub: 'вибрати два шрифти; фото', planned: true, x: 4290, y: 200 },
+  { id: 'next', open: 'medeo', title: 'далі', sub: 'налаштування Medeo; фото', planned: true, x: 4620, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -70,7 +71,8 @@ const EDGES: Edge[] = [
   { from: 'type', to: 'type2', label: '+ навколо «Етикетки»' },
   { from: 'type2', to: 'roles', label: '+ окремо за ролями' },
   { from: 'roles', to: 'roles2', label: '+ кругле «о»' },
-  { from: 'roles2', to: 'next' },
+  { from: 'roles2', to: 'medeo', label: '+ Medeo' },
+  { from: 'medeo', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 

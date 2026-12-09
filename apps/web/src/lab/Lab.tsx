@@ -11,7 +11,7 @@ import { IconSet } from './icons';
 import { PaletteBoard } from './accent';
 import { WheelBoard } from './wheel';
 import { GlyphsBoard, PAIRS_2, TypePairsBoard } from './type';
-import { ACCENT_2, RolesBoard, WORK_2 } from './roles';
+import { ACCENT_2, MedeoBoard, RolesBoard, WORK_2 } from './roles';
 import { PathMap, StatusChip } from './path';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
@@ -85,7 +85,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   // Гілки кольору після «4»: океан ланцюжком (5 → 6 → 7) прямо, небо — окремо праворуч
   const B = { o5: M[3] + 1300, o6: M[3] + 2600, c7: M[3] + 3900, s5: M[3] + 5200, s6: M[3] + 6500 };
   const Y = { path: -12000, hm: -10300, pm: -8150, hd: -5100, pd: -2850 };
-  const P = { icons: 4000, icons2: 5700, palette: 7400, palette2: 9200, wheel: 11000, type: 12800, type2: 15700, roles: 19100, roles2: 21500, glyphs: 23900 };
+  const P = { icons: 4000, icons2: 5700, palette: 7400, palette2: 9200, wheel: 11000, type: 12800, type2: 15700, roles: 19100, roles2: 21500, medeo: 23900, glyphs: 26300 };
   const S = STAGES;
   const base = 'Лише чорний, білий і сірі: розмітка блоків без стилю. Пояснення — у легенді праворуч.';
   const motionNote = 'Поверх розмітки — рух з Liquid Glass UI: лінза у фасуванні, смаках і періоді історії, барабани порогу ціни, цифри ціни котяться.';
@@ -106,7 +106,8 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'type', title: 'Шрифт · пари', x: P.type, y: Y.path, status: 'partial', note: 'Жодна не сподобалась; найближча — «Етикетка» (гострий заголовок, моноширинні ціни), з неї друге коло. Чотири пари: перший шрифт — характер (заголовки, ціни, капітелі), другий — текст. Ті самі тексти, ціни й мережі, що на вітрині; кольори — з кола.', node: <TypePairsBoard /> },
     { id: 'type-2', title: 'Шрифт · пари 2 — навколо «Етикетки»', x: P.type2, y: Y.path, from: 'type', change: '+ навколо «Етикетки»', status: 'dead', note: 'Тупик (09.12): жодна не сподобалась, і ролі були змішані — характерний шрифт писав і ціни. Кістяк «Етикетки» — гострий заголовок і ціна, як надрукована на ціннику, — з іншими шрифтами: важча Geologica з вузькими моноцифрами, IBM Plex Mono, зрізані кути Tektur, високі цифри цінника Sofia Sans, крапкова матриця чека Handjet.', node: <TypePairsBoard pairs={PAIRS_2} title="Шрифт · пари 2" sub="кістяк «Етикетки»: гострий заголовок + ціна як на ціннику · інші шрифти для обох ролей" /> },
     { id: 'roles', title: 'Шрифт · ролі — робочий і акцентний', x: P.roles, y: Y.path, from: 'type-2', change: '+ окремо за ролями', status: 'partial', note: 'Найближче — Rubik + Unbounded, але «о» в Rubik квадратувате, в Unbounded сплюснуте; закресленого нуля нема в жодному. Два шрифти з різними ролями: робочий пише всю інформацію, ціни й пояснення; акцентний — лише заголовки, бейджі й візуал. Клацніть плитку в кожному ряду — згори видно, як обрані працюють разом.', node: <RolesBoard /> },
-    { id: 'roles-2', title: 'Шрифт · ролі 2 — кругле «о»', x: P.roles2, y: Y.path, from: 'roles', change: '+ геометричні: «о» — коло', status: 'alive', note: 'Що подобається власнику: кругле «о», закреслений нуль, 6 і 9 з прямими хвостиками. На кожній плитці — «0 О о 6 9» (нуль закреслений, якщо шрифт уміє) і виміряна округлість «о»: ширина до висоти, 1 — коло. Rubik і Unbounded — для порівняння.', node: <RolesBoard work={WORK_2} accent={ACCENT_2} title="Шрифт · ролі 2" /> },
+    { id: 'roles-2', title: 'Шрифт · ролі 2 — кругле «о»', x: P.roles2, y: Y.path, from: 'roles', change: '+ геометричні: «о» — коло', status: 'partial', note: 'Власник обрав Medeo замість усіх (09.12). Що подобається власнику: кругле «о», закреслений нуль, 6 і 9 з прямими хвостиками. На кожній плитці — «0 О о 6 9» (нуль закреслений, якщо шрифт уміє) і виміряна округлість «о»: ширина до висоти, 1 — коло. Rubik і Unbounded — для порівняння.', node: <RolesBoard work={WORK_2} accent={ACCENT_2} title="Шрифт · ролі 2" /> },
+    { id: 'medeo', title: 'Шрифт · Medeo — одна гарнітура на дві ролі', x: P.medeo, y: Y.path, from: 'roles-2', change: '+ Medeo, акцент — налаштуваннями', status: 'alive', note: 'Medeo (DNF Studio, OFL; на основі Geist та Inter) — і робочий, і акцентний. Робочий — Sans у текстових насиченостях; акцентний — той самий шрифт з іншими налаштуваннями: насиченість, оптичний розмір, трекінг, капітель, Mono чи Pixel. Стилістичні набори вмикаються галочками; за замовчуванням ті, що власник обрав на сайті шрифту (ss03–ss06, ss09 — нуль із рискою).', node: <MedeoBoard /> },
     { id: 'glyphs', title: 'Шрифт · свої літери', x: P.glyphs, y: Y.path, from: 'type', change: '+ свої літери', status: 'old', note: 'Відкладено (09.12): повернемось після вибору шрифту. Варіації поверх пари без правки шрифту: знак OnniMart, квадратна крапка над «і» та «ї», своя гривня, ціна як на ціннику, капітелі. Пару перемикайте вгорі фрейму.', node: <GlyphsBoard /> },
     { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
     { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
