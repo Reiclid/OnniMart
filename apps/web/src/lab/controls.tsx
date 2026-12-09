@@ -67,6 +67,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.omc-t,.omc-t *,.omc-tr{transition:none!important}.omc-squash,.omc-stamp,.omc-draw,.omc-jelly,.omc-stamp3,.omc-ink,.omc-wave,.omc-popup{animation:none!important;stroke-dashoffset:0}.omc-stamp3{display:none}}
 `;
 
+/** Стилі елементів вибору — для інших кадрів, де вони вже стоять у сторінках */
+export const CONTROLS_CSS = CSS;
+
 /* ——— Перемикачі ——— */
 
 type Ctl = { on: boolean; set: (v: boolean) => void; label: string };
@@ -111,7 +114,7 @@ function SwRocker(p: Ctl) {
 }
 
 /** S3 · плаский, з характером: повзунок розтягується в русі й сплющується, заливка біжить за ним */
-function SwSquash(p: Ctl) {
+export function SwSquash(p: Ctl) {
   const [n, setN] = useState(0);
   return (
     <Hit {...p} set={(v) => (p.set(v), setN(n + 1))} className="h-7 w-[54px] overflow-hidden border-[1.5px] border-[var(--acc,#000)] bg-white">
@@ -158,7 +161,7 @@ function CkCube(p: Ctl) {
 }
 
 /** C2 · штамп: заливка падає зверху й пружинить, галочка домальовується */
-function CkStamp(p: Ctl) {
+export function CkStamp(p: Ctl) {
   return (
     <Hit {...p} role="checkbox" className="h-[22px] w-[22px] border-[1.5px] border-[#9a9a9a]">
       {p.on && (

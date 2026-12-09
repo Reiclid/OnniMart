@@ -5,6 +5,7 @@ import type { LabProduct } from './card';
 import type { IconName } from './icons';
 import { Btn, Card, fmt, G, Head, Img, Stage7, Track } from './wireframe';
 import { LoopCats, MENUS_CSS } from './menus';
+import { CkStamp, CONTROLS_CSS, SwSquash } from './controls';
 
 /**
  * Решта сторінок вітрини на телефоні — з Фігми (сторінка Screens, секції Catalog, Product, Scan, Alerts,
@@ -22,71 +23,84 @@ export const active = (list: LabProduct[]) => list.map((p, i) => ({ ...p, chain:
 /* ——— Дрібні елементи ——— */
 
 /** Перемикач — квадратний, без таблетки: повзунок їде, заливка — акцентом */
+/**
+ * Елементи вибору, обрані власником 10.12: перемикач S3 «гумовий», галочка C2 «штамп», круглий вибір R3 «крапля»
+ * (кадри «Свої перемикачі»).
+ */
 function Switch({ on: start = false, label, value, onChange }: { on?: boolean; label: string; value?: boolean; onChange?: (v: boolean) => void }) {
   const [own, setOwn] = useState(start);
   const on = value ?? own;
-  const set = (v: boolean) => (onChange ? onChange(v) : setOwn(v));
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      data-no-pan
-      onClick={() => set(!on)}
-      className={`relative h-6 w-11 shrink-0 border-[1.5px] transition-colors duration-200 ${on ? 'border-[var(--acc,#000)] bg-[var(--acc,#000)]' : 'border-[#9a9a9a] bg-white'}`}
-    >
-      <span className={`absolute top-[3px] left-[3px] h-[15px] w-[15px] transition-transform duration-200 ease-[cubic-bezier(.3,1.4,.5,1)] ${on ? 'translate-x-[20px] bg-[var(--on-acc,#fff)]' : 'bg-[#9a9a9a]'}`} />
-    </button>
-  );
+  return <SwSquash on={on} set={(v) => (onChange ? onChange(v) : setOwn(v))} label={label} />;
 }
 
 function Radio({ on }: { on: boolean }) {
-  return <span className={`h-[18px] w-[18px] shrink-0 rounded-full transition-[border-width] duration-150 ${on ? 'border-[5.5px] border-[var(--acc-text,#111)]' : 'border-[1.5px] border-[#9a9a9a]'}`} />;
+  return <span className={`h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] transition-colors duration-300 ${on ? 'border-[var(--acc,#000)]' : 'border-[#9a9a9a]'}`} />;
 }
 
 function Tick({ on }: { on: boolean }) {
   return <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center text-[var(--acc-text,#111)] transition-opacity ${on ? 'opacity-100' : 'opacity-0'}`}>{<G name="check" size={18} />}</span>;
 }
 
-/** Один вибір зі списку: рядки з радіо або галочкою справа */
+/** Один вибір зі списку: рядки з радіо (крапля R3 перетікає між колами) або галочкою справа */
 function Pick({ items, start = 0, mark = 'radio' }: { items: { label: string; sub?: string; value?: string }[]; start?: number; mark?: 'radio' | 'tick' }) {
-  const [v, set] = useState(start);
+  const [{ v, prev }, setV] = useState({ v: start, prev: start });
+  const set = (i: number) => setV((x) => ({ v: i, prev: x.v }));
+  const H = items.some((it) => it.sub) ? 60 : 48;
+  const down = v >= prev;
+  const top = v * H + H / 2 - 5;
   return (
     <Box>
-      {items.map((it, i) => (
-        <button key={it.label} type="button" data-no-pan onClick={() => set(i)} className={`flex w-full items-center gap-3 px-3 py-3 text-left text-[14px] ${i ? `border-t ${LINE}` : ''} ${i === v ? 'bg-[var(--acc-tint,#f5f5f5)]' : ''}`}>
-          {mark === 'radio' && <Radio on={i === v} />}
-          <span className="flex-1">
-            <span className={i === v ? 'font-semibold' : ''}>{it.label}</span>
-            {it.sub && <span className="block text-[12px] text-[#8a8a8a]">{it.sub}</span>}
-          </span>
-          {it.value && <span className="text-[13px] text-[#767676] tabular-nums">{it.value}</span>}
-          {mark === 'tick' && <Tick on={i === v} />}
-        </button>
-      ))}
+      <div className="relative">
+        {mark === 'radio' && v >= 0 && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-4 z-[1] w-2.5 rounded-full bg-[var(--acc,#000)]"
+            style={{
+              top,
+              bottom: items.length * H - top - 10,
+              // Униз — спершу тягнеться нижній край, верхній наздоганяє; угору — навпаки
+              transition: `top .28s cubic-bezier(.4,0,.2,1) ${down ? '.12s' : '0s'}, bottom .28s cubic-bezier(.4,0,.2,1) ${down ? '0s' : '.12s'}`,
+            }}
+          />
+        )}
+        {items.map((it, i) => (
+          <button
+            key={it.label}
+            type="button"
+            role={mark === 'radio' ? 'radio' : undefined}
+            aria-checked={mark === 'radio' ? i === v : undefined}
+            data-no-pan
+            onClick={() => set(i)}
+            style={{ height: H }}
+            className={`flex w-full items-center gap-3 px-3 text-left text-[14px] transition-colors ${i ? `border-t ${LINE}` : ''} ${i === v ? 'bg-[var(--acc-tint,#f5f5f5)]' : ''}`}
+          >
+            {mark === 'radio' && <Radio on={i === v} />}
+            <span className="flex-1">
+              <span className={i === v ? 'font-semibold' : ''}>{it.label}</span>
+              {it.sub && <span className="block text-[12px] text-[#8a8a8a]">{it.sub}</span>}
+            </span>
+            {it.value && <span className="text-[13px] text-[#767676] tabular-nums">{it.value}</span>}
+            {mark === 'tick' && <Tick on={i === v} />}
+          </button>
+        ))}
+      </div>
     </Box>
   );
 }
 
-/** Кілька виборів: рядки з галочками */
+/** Кілька виборів: рядки з галочкою-штампом C2 */
 function Checks({ items, start }: { items: string[]; start: number[] }) {
   const [on, set] = useState(new Set(start));
+  const flip = (i: number) => set((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set([...s, i])));
   return (
     <Box>
       {items.map((t, i) => (
-        <button
-          key={t}
-          type="button"
-          data-no-pan
-          onClick={() => set((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set([...s, i])))}
-          className={`flex w-full items-center gap-3 px-3 py-3 text-left text-[14px] ${i ? `border-t ${LINE}` : ''}`}
-        >
-          <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center border-[1.5px] ${on.has(i) ? 'border-[var(--acc,#000)] bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'border-[#9a9a9a]'}`}>
-            {on.has(i) && <G name="check" size={14} />}
+        <div key={t} className={`flex w-full items-center gap-3 px-3 py-3 text-left text-[14px] ${i ? `border-t ${LINE}` : ''}`}>
+          <CkStamp on={on.has(i)} set={() => flip(i)} label={t} />
+          <span data-no-pan className="flex-1 cursor-pointer" onClick={() => flip(i)}>
+            {t}
           </span>
-          <span className="flex-1">{t}</span>
-        </button>
+        </div>
       ))}
     </Box>
   );
@@ -1030,6 +1044,7 @@ export function ScreensBoard({ products: all }: P) {
       <DenseCtx.Provider value={dense}>
       <style>{SCREEN_CSS}</style>
       <style>{TAB_CSS}</style>
+      <style>{CONTROLS_CSS}</style>
       <div className="w-[4190px] space-y-16 bg-[#f4f4f4] p-10">
         <Lane title="Каталог і пошук" sub="Фігма: 02, Search, Catalog — filters row, category sheet">
           <Phone title="Каталог · А — стрічка категорій" note="Як на головній (E3, обрано 09.12): нескінченна стрічка, вибрана посередині — тягніть або тисніть, картки їдуть у бік перемикання. У фільтрах лишаються мережа й «У 2+ мережах». Дві колонки карток." tab={1}>
@@ -1071,7 +1086,7 @@ export function ScreensBoard({ products: all }: P) {
           <Phone title="Профіль" tab={3}>
             <ProfileRoot />
           </Phone>
-          <Phone title="Налаштування" note="Новий рядок «Щільний каталог» — перемикає каталоги вгорі наживо. Перемикачі поки старі: свої — у кадрі «Свої перемикачі»." tab={3}>
+          <Phone title="Налаштування" note="Новий рядок «Щільний каталог» — перемикає каталоги вгорі наживо. Перемикачі — S3 «гумовий» (обрано 10.12)." tab={3}>
             <Settings />
           </Phone>
           <Phone title="Переглянуте" tab={3}>
@@ -1221,6 +1236,7 @@ export function TabMotionBoard({ products: all }: P) {
     <Stage7>
       <style>{SCREEN_CSS}</style>
       <style>{TAB_CSS}</style>
+      <style>{CONTROLS_CSS}</style>
       <div className="w-[1980px] space-y-6 bg-[#f4f4f4] p-10">
         <div className="flex items-center gap-4">
           <span className="text-[14px] text-[#555]">Тисніть вкладки внизу кожного телефона.</span>
