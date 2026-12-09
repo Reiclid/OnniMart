@@ -81,24 +81,32 @@ const CHECK_LONG: Line = { x: 14.25, y: 12, a: 90 + 43.53, l: Math.hypot(9.5, 10
 const CHECK_SHORT: Line = { x: 7.25, y: 14.75, a: 45, l: Math.hypot(4.5, 4.5) };
 
 /**
- * Плюс → галочка у дві дії. 1) Горизонталь коротшає на місці до довжини короткого плеча.
- * 2) Вертикаль нахиляється; горизонталь прикріплена до неї: точка кріплення лежить на вертикалі й
- * сповзає до її нижнього кінця, кут між паличками сталий — при повороті вона не відстає й не зсувається вбік.
+ * Плюс → галочка у три дії (як на ескізі власника):
+ * 1) горизонталь втягується справа — лишається хвостик ліворуч, що тримається правим кінцем за середину вертикалі;
+ * 2) вертикаль разом із хвостиком повертається за годинниковою стрілкою (~44°) — хвостик дивиться вгору-ліворуч;
+ * 3) хвостик сповзає вздовж довгої лінії до її нижнього кінця — виходить галочка.
+ * Від другої дії хвостик прикріплений: його правий кінець завжди на довгій лінії, кут між ними сталий.
  */
 export function plusCheck(t: number): Line[] {
-  const p1 = easeInOut(clamp01(t / 0.4));
-  const p2 = easeInOut(clamp01((t - 0.4) / 0.6));
+  const p1 = easeInOut(clamp01(t / 0.3));
+  const p2 = easeInOut(clamp01((t - 0.3) / 0.35));
+  const p3 = easeInOut(clamp01((t - 0.65) / 0.35));
+  const short = CHECK_SHORT.l;
+  if (p2 === 0) {
+    // 1) правий кінець 19 → 12 (середина вертикалі), лівий 5 → 12 − довжина короткого плеча
+    const right = lerp(19, 12, p1);
+    const left = lerp(5, 12 - short, p1);
+    return [PLUS_V, { x: (left + right) / 2, y: 12, a: 0, l: right - left }];
+  }
+  // 2–3) довга лінія повертається й стає на місце; точка кріплення сповзає від її середини до нижнього кінця
   const v = mixLine(PLUS_V, CHECK_LONG, p2);
   const [dx, dy] = unit(v.a);
-  const slide = (v.l / 2) * p2;
+  const slide = (v.l / 2) * p3;
   const jx = v.x + dx * slide;
   const jy = v.y + dy * slide;
   const a = v.a + lerp(-90, CHECK_SHORT.a - CHECK_LONG.a, p2);
-  const l = lerp(PLUS_V.l, CHECK_SHORT.l, p1);
   const [ex, ey] = unit(a);
-  // Спершу горизонталь перетинає вертикаль серединою, наприкінці кріпиться своїм кінцем
-  const off = (l / 2) * p2;
-  return [v, { x: jx - ex * off, y: jy - ey * off, a, l }];
+  return [v, { x: jx - (ex * short) / 2, y: jy - (ey * short) / 2, a, l: short }];
 }
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
@@ -367,18 +375,18 @@ function MorphLines({ k, n, shape }: { k: State; n: number; shape: (t: number) =
       k === 'tap'
         ? [
             [0, t0],
-            [650, 1],
-            [1150, 1],
-            [1800, 0],
+            [900, 1],
+            [1400, 1],
+            [2300, 0],
           ]
         : k === 'hold'
           ? [
               [0, t0],
-              [650 * (1 - t0), 1],
+              [900 * (1 - t0), 1],
             ]
           : [
               [0, t0],
-              [650 * t0, 0],
+              [900 * t0, 0],
             ];
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cur.current = k === 'hold' ? 1 : 0;

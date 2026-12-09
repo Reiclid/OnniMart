@@ -36,25 +36,28 @@ describe('плюс → галочка', () => {
     has(h1, [5, 12.5], [9.5, 17]);
   });
 
-  test('спершу коротшає лише горизонталь, вертикаль не рухається', () => {
-    const [v, h] = plusCheck(0.4);
+  test('1) горизонталь втягується справа: хвостик ліворуч тримається за середину вертикалі', () => {
+    const [v, h] = plusCheck(0.3);
     has(v, [12, 5], [12, 19]);
-    expect(h.a).toBeCloseTo(0, 5);
-    expect(h.l).toBeCloseTo(Math.hypot(4.5, 4.5), 5);
+    has(h, [12 - Math.hypot(4.5, 4.5), 12], [12, 12]);
   });
 
-  test('горизонталь прикріплена до вертикалі: точка кріплення завжди на ній, кут між ними сталий', () => {
-    for (let t = 0; t <= 1.0001; t += 0.05) {
+  test('2) повертаються разом: хвостик лишається на середині довгої лінії й дивиться вгору-ліворуч', () => {
+    const [v, h] = plusCheck(0.65);
+    const [, inner] = ends(h);
+    near(inner, [v.x, v.y]);
+    const [outer] = ends(h);
+    expect(outer[0]).toBeLessThan(inner[0]);
+    expect(outer[1]).toBeLessThan(inner[1]);
+  });
+
+  test('від другої дії хвостик прикріплений: правий кінець на довгій лінії, кут сталий', () => {
+    for (let t = 0.3; t <= 1.0001; t += 0.05) {
       const [v, h] = plusCheck(t);
-      const p2 = Math.min(1, Math.max(0, (t - 0.4) / 0.6));
+      const [, inner] = ends(h);
       const ux = Math.cos((v.a * Math.PI) / 180);
       const uy = Math.sin((v.a * Math.PI) / 180);
-      // Точка кріплення лежить на вертикалі: центр горизонталі відстоїть від неї рівно на свій зсув
-      // уздовж себе (від середини на початку до половини довжини наприкінці)
-      const dist = Math.abs((h.x - v.x) * uy - (h.y - v.y) * ux);
-      const rel = ((h.a - v.a) * Math.PI) / 180;
-      const eased = p2 < 0.5 ? 4 * p2 ** 3 : 1 - (-2 * p2 + 2) ** 3 / 2;
-      expect(dist).toBeCloseTo((h.l / 2) * eased * Math.abs(Math.sin(rel)), 6);
+      expect(Math.abs((inner[0] - v.x) * uy - (inner[1] - v.y) * ux)).toBeLessThan(1e-9);
       expect(h.a - v.a).toBeGreaterThan(-90.001);
       expect(h.a - v.a).toBeLessThan(-88.4);
     }
