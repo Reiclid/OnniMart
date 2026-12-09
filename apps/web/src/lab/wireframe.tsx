@@ -4,14 +4,17 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { LabProduct } from './card';
 import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
+import { accentVars, type PaletteName } from './accent';
 
 /** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
-export type Stage = { motion: boolean; icons: boolean; live: boolean };
+export type Stage = { motion: boolean; icons: boolean; live: boolean; palette?: PaletteName };
 export const STAGES = {
   base: { motion: false, icons: false, live: false },
   motion: { motion: true, icons: false, live: false },
   icons: { motion: true, icons: true, live: false },
   live: { motion: true, icons: true, live: true },
+  ocean: { motion: true, icons: true, live: true, palette: 'ocean' },
+  sky: { motion: true, icons: true, live: true, palette: 'sky' },
 } satisfies Record<string, Stage>;
 const StageCtx = createContext<Stage>(STAGES.live);
 const useStage = () => useContext(StageCtx);
@@ -91,7 +94,7 @@ function Title({ children, action }: { children: ReactNode; action?: string }) {
 function TitleAction({ children }: { children: ReactNode }) {
   const { icons } = useStage();
   return icons ? (
-    <span className="flex items-center gap-0.5 text-[13px] font-semibold text-[#111]">
+    <span className="flex items-center gap-0.5 text-[13px] font-semibold text-[var(--acc-text,#111)]">
       {children}
       <G name="next" size={14} />
     </span>
@@ -102,16 +105,16 @@ function TitleAction({ children }: { children: ReactNode }) {
 
 function Chip({ children, active, sub }: { children: ReactNode; active?: boolean; sub?: string }) {
   return (
-    <span className={`flex shrink-0 flex-col items-center justify-center border px-3 py-1.5 text-[13px] ${active ? 'border-black bg-black text-white' : 'border-[#cfcfcf] bg-white text-[#333]'}`}>
+    <span className={`flex shrink-0 flex-col items-center justify-center border px-3 py-1.5 text-[13px] ${active ? 'border-[var(--acc,#000)] bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'border-[#cfcfcf] bg-white text-[#333]'}`}>
       <span className="font-medium whitespace-nowrap">{children}</span>
-      {sub && <span className={`text-[11px] tabular-nums ${active ? 'text-[#cfcfcf]' : 'text-[#8a8a8a]'}`}>{sub}</span>}
+      {sub && <span className={`text-[11px] tabular-nums ${active ? 'text-[var(--on-acc,#fff)] opacity-70' : 'text-[#8a8a8a]'}`}>{sub}</span>}
     </span>
   );
 }
 
 function Btn({ children, primary, wide }: { children: ReactNode; primary?: boolean; wide?: boolean }) {
   return (
-    <span className={`flex h-11 items-center justify-center px-5 text-[14px] font-semibold ${wide ? 'w-full' : ''} ${primary ? 'bg-black text-white' : 'border border-black text-black'}`}>
+    <span className={`flex h-11 items-center justify-center px-5 text-[14px] font-semibold ${wide ? 'w-full' : ''} ${primary ? 'bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'border border-[var(--acc-text,#111)] text-[var(--acc-text,#111)]'}`}>
       {children}
     </span>
   );
@@ -167,7 +170,7 @@ function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
 function Page({ width, legend, stage, children }: { width: number; legend: string[]; stage: Stage; children: ReactNode }) {
   return (
     <StageCtx.Provider value={stage}>
-    <div className="flex items-start gap-8">
+    <div className="flex items-start gap-8" style={accentVars(stage.palette)}>
       <div className="bg-white font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]" style={{ width }}>
         {children}
       </div>
@@ -200,7 +203,7 @@ function TabBar() {
   return (
     <div className="grid grid-cols-4 border-t border-[#cfcfcf] bg-white">
       {TABS.map(([t, g], i) => (
-        <span key={t} data-press data-no-pan className={`flex select-none flex-col items-center gap-1 py-2 text-[11px] ${i === 0 ? 'font-semibold text-black' : 'text-[#8a8a8a]'}`}>
+        <span key={t} data-press data-no-pan className={`flex select-none flex-col items-center gap-1 py-2 text-[11px] ${i === 0 ? 'font-semibold text-[var(--acc-text,#111)]' : 'text-[#8a8a8a]'}`}>
           {icons ? <G name={g} size={22} /> : <span className={`h-5 w-5 ${i === 0 ? 'bg-black' : 'border border-[#9a9a9a]'}`} />}
           {t}
         </span>
@@ -221,7 +224,7 @@ function Trust({ children }: { children: ReactNode }) {
 
 /** Кнопка сканера біля пошуку */
 function ScanButton() {
-  return <span className="flex h-11 w-11 items-center justify-center bg-black text-[13px] text-white">{useStage().icons ? <G name="scan" size={22} /> : '▥'}</span>;
+  return <span className="flex h-11 w-11 items-center justify-center bg-[var(--acc,#000)] text-[13px] text-[var(--on-acc,#fff)]">{useStage().icons ? <G name="scan" size={22} /> : '▥'}</span>;
 }
 
 /** Заголовок блоку; на етапі іконок — з іконкою зліва */
@@ -314,7 +317,7 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
             </Chip>
           ))}
         </Block>
-        <Block n={4} className="flex items-center gap-2 bg-[#f5f5f5] px-3 py-2.5 text-[12px] text-[#555]">
+        <Block n={4} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-3 py-2.5 text-[12px] text-[#555]">
           <Trust>Ціни 14 мереж · оновлено сьогодні о 08:40</Trust>
         </Block>
         <Block n={5} className="space-y-3">
@@ -385,7 +388,7 @@ export function HomeDesktop({ products, stage = STAGES.icons }: { products: LabP
             </Chip>
           ))}
         </Block>
-        <Block n={3} className="flex items-center gap-2 bg-[#f5f5f5] px-4 py-3 text-[13px] text-[#555]">
+        <Block n={3} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-4 py-3 text-[13px] text-[#555]">
           <Trust>Ціни 14 мереж України й Німеччини · оновлено сьогодні о 08:40</Trust>
         </Block>
         <Block n={4} className="space-y-3">
@@ -518,7 +521,7 @@ function ChainRows({ p, k }: { p: LabProduct; k: number }) {
   return (
     <div>
       {offers(p, k).map((o, i) => (
-        <div key={o.chain} className={`flex items-center gap-3 border-b border-[#e5e5e5] px-2 py-3 ${i === 0 ? 'bg-[#f5f5f5]' : ''}`}>
+        <div key={o.chain} className={`flex items-center gap-3 border-b border-[#e5e5e5] px-2 py-3 ${i === 0 ? 'bg-[var(--acc-tint,#f5f5f5)]' : ''}`}>
           <Img className="h-9 w-9" />
           <div className="flex-1">
             <div className="text-[14px] font-semibold">{o.chain}</div>
@@ -552,7 +555,7 @@ function History({ h = 150 }: { h?: number }) {
         ) : (
           <div className="flex border border-[#cfcfcf] text-[12px]">
             {RANGES.map((t, i) => (
-              <span key={t.label} className={`px-2.5 py-1 ${i === 0 ? 'bg-black text-white' : 'text-[#555]'}`}>
+              <span key={t.label} className={`px-2.5 py-1 ${i === 0 ? 'bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'text-[#555]'}`}>
                 {t.label}
               </span>
             ))}
@@ -565,11 +568,11 @@ function History({ h = 150 }: { h?: number }) {
         ))}
         <path d={line(2, 0.4)} fill="none" stroke="#cfcfcf" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         <path d={line(1, 0.7)} fill="none" stroke="#9a9a9a" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-        <path d={line(0, 0.5)} fill="none" stroke="#111" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+        <path d={line(0, 0.5)} fill="none" style={{ stroke: 'var(--acc-text,#111)' }} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="flex gap-4 text-[12px] text-[#555]">
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-black" />
+          <span className="h-0.5 w-4 bg-[var(--acc-text,#111)]" />
           найдешевша мережа
         </span>
         <span className="flex items-center gap-1.5">
@@ -592,7 +595,7 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
   const { motion, icons } = useStage();
   const radio = (on: boolean, label: string, pick: () => void) => (
     <button type="button" role="radio" aria-checked={on} onClick={pick} className="flex items-center gap-2 text-left">
-      <span className={`h-4 w-4 shrink-0 rounded-full ${on ? 'border-[5px] border-black' : 'border border-[#9a9a9a]'}`} />
+      <span className={`h-4 w-4 shrink-0 rounded-full ${on ? 'border-[5px] border-[var(--acc-text,#111)]' : 'border border-[#9a9a9a]'}`} />
       {label}
     </button>
   );
@@ -602,7 +605,7 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
       {!motion ? (
         <div className="space-y-2 text-[14px]">
           <div className="flex items-center gap-2">
-            <span className="h-4 w-4 rounded-full border-[5px] border-black" />
+            <span className="h-4 w-4 rounded-full border-[5px] border-[var(--acc-text,#111)]" />
             Будь-яка знижка
           </div>
           <div className="flex items-center gap-2">
@@ -670,7 +673,7 @@ export function ProductMobile({ products, stage = STAGES.icons }: { products: La
         </span>
         <span className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
           {[0, 1, 2].map((i) => (
-            <span key={i} className={`h-1.5 w-1.5 rounded-full ${i === 0 ? 'bg-black' : 'bg-[#bdbdbd]'}`} />
+            <span key={i} className={`h-1.5 w-1.5 rounded-full ${i === 0 ? 'bg-[var(--acc-text,#111)]' : 'bg-[#bdbdbd]'}`} />
           ))}
         </span>
       </Block>

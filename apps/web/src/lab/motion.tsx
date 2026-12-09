@@ -94,8 +94,8 @@ export function LensTabs({ items, value, onChange, label, size = 'md', stretch }
   const row = (inverted: boolean) =>
     items.map((it, i) => (
       <span key={it.label} className={`flex flex-col items-center justify-center ${pad} ${stretch ? 'flex-1' : ''}`}>
-        <span className={`font-medium whitespace-nowrap ${inverted ? 'text-white' : 'text-[#333]'}`}>{it.label}</span>
-        {it.sub && <span className={`text-[11px] whitespace-nowrap tabular-nums ${inverted ? 'text-[#cfcfcf]' : 'text-[#8a8a8a]'}`}>{it.sub}</span>}
+        <span className={`font-medium whitespace-nowrap ${inverted ? 'text-[var(--on-acc,#fff)]' : 'text-[#333]'}`}>{it.label}</span>
+        {it.sub && <span className={`text-[11px] whitespace-nowrap tabular-nums ${inverted ? 'text-[var(--on-acc,#fff)] opacity-70' : 'text-[#8a8a8a]'}`}>{it.sub}</span>}
         <span className="sr-only">{i === value ? ' (вибрано)' : ''}</span>
       </span>
     ));
@@ -130,7 +130,7 @@ export function LensTabs({ items, value, onChange, label, size = 'md', stretch }
           {it.sub && <span className="text-[11px] whitespace-nowrap text-[#8a8a8a] tabular-nums">{it.sub}</span>}
         </button>
       ))}
-      <div ref={lens} aria-hidden className="pointer-events-none absolute top-0 bottom-0 left-0 overflow-hidden bg-black" style={{ width: 0 }}>
+      <div ref={lens} aria-hidden className="pointer-events-none absolute top-0 bottom-0 left-0 overflow-hidden bg-[var(--acc,#000)]" style={{ width: 0 }}>
         <div ref={strip} className="absolute top-0 bottom-0 flex">
           {row(true)}
         </div>
@@ -148,7 +148,7 @@ export function ReelGroup({ reels, label, row = 32, rows = 7, suffix }: { reels:
   const H = row * rows;
   return (
     <div role="group" aria-label={label} className="relative inline-flex items-stretch" style={{ height: H }}>
-      <div aria-hidden className="absolute inset-x-0 bg-[#ececec]" style={{ top: (H - row) / 2, height: row }} />
+      <div aria-hidden className="absolute inset-x-0 bg-[var(--acc-soft,#ececec)]" style={{ top: (H - row) / 2, height: row }} />
       {reels.map((r, i) => (
         <Reel key={r.label} {...r} row={row} rows={rows} index={i} />
       ))}
