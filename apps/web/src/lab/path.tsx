@@ -43,7 +43,7 @@ const NODES: Node[] = [
   { id: 'roles2', open: 'roles-2', title: 'Шрифт · ролі 2', sub: 'геометричні; обрано Medeo', status: 'partial', x: 3960, y: 40 },
   { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'Sans 400 + Sans 800 дисплейний', status: 'alive', x: 4290, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
-  { id: 'menus', open: 'menus', title: 'Рух · списки', sub: 'випадні списки, пошук, категорії', status: 'alive', x: 4620, y: 40 },
+  { id: 'menus', open: 'menus', title: 'Рух · списки', sub: 'список C, пошук B; категорії — коло 2', status: 'alive', x: 4620, y: 40 },
   { id: 'next', open: 'menus', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 4950, y: 200 },
 ];
 
