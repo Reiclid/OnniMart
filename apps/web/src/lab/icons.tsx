@@ -76,6 +76,8 @@ type Def = {
   parts: Part[];
   /** свій рух від початку до кінця — без загального підстрибу після відпускання */
   noPop?: boolean;
+  /** уся іконка кольором вкраплення (без змінних — звичайний колір лінії) */
+  tint?: Tint;
   /** лінії перетікають у іншу фігуру (плюс → галочка): форма на поступі 0…1, рахується покадрово */
   morph?: (t: number) => Line[];
 };
@@ -206,6 +208,7 @@ const ICONS = {
   close: {
     label: 'Закрити',
     use: 'Діалоги, очистити пошук',
+    tint: 'warm',
     parts: [
       { d: 'M6 6l12 12', tap: 'snip-a .45s', hold: 'snip-a .6s infinite' },
       { d: 'M18 6 6 18', tap: 'snip-b .45s', hold: 'snip-b .6s infinite' },
@@ -235,7 +238,7 @@ const ICONS = {
     use: 'Бейдж знижки, «Гарячі знижки»',
     o: '7.5px 7.5px',
     g: { tap: 'wiggle .6s', hold: 'wiggle .8s infinite', idle: 'wiggle-idle 5s 1.5s infinite' },
-    parts: [{ d: 'M3 3h8.5l9.5 9.5-8.5 8.5L3 11.5V3Z' }, { d: ring(7.5, 7.5, 1.5) }],
+    parts: [{ d: 'M3 3h8.5l9.5 9.5-8.5 8.5L3 11.5V3Z' }, { d: ring(7.5, 7.5, 1.5), tint: 'warm', fill: true }],
   },
   store: {
     label: 'Мережа',
@@ -248,7 +251,7 @@ const ICONS = {
     o: '12px 20.5px',
     parts: [
       { d: 'M12 20.5s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z', tap: 'land .6s', hold: 'hop-land .8s infinite' },
-      { d: ring(12, 9.5, 2), tint: 'cool', fill: true, tap: 'land .6s', hold: 'hop-land .8s infinite' },
+      { d: ring(12, 9.5, 2), tint: 'warm', fill: true, tap: 'land .6s', hold: 'hop-land .8s infinite' },
       { d: 'M9.5 22.75h5', o: '12px 22.75px', hide: true, tap: 'ripple .6s', hold: 'ripple-loop .8s infinite' },
     ],
   },
@@ -294,9 +297,8 @@ const ICONS = {
   plus: {
     label: 'Додати',
     use: 'Кількість, порівняння',
-    // Додано: плюс стягується в точку, з неї малюється галочка, підстрибує й перетікає назад у плюс;
-    // затиснутий — галочка тримається, поки не відпустиш
     // Ті самі дві лінії перетікають у галочку й назад; затиснутий — галочка, поки тримаєш
+    tint: 'acc',
     noPop: true,
     morph: plusCheck,
     parts: [],
@@ -573,7 +575,7 @@ export function Glyph({ name, size = 24, className = '', v = 2, live = false, id
           {MOTION_CSS}
         </style>
       )}
-      <svg ref={ref} {...svgProps(size, `om-live ${className}`)} data-s={s.k} style={pop ? { animation: 'om-pop .42s ease-out' } : undefined}>
+      <svg ref={ref} {...svgProps(size, `om-live ${className}`)} data-s={s.k} style={{ ...(pop ? { animation: 'om-pop .42s ease-out' } : {}), ...(def.tint ? { stroke: `var(--tint-${def.tint}, currentColor)` } : {}) }}>
         {def.morph && <MorphLines k={s.k} n={s.n} shape={def.morph} />}
         <g key={s.n} style={motion(phase && def.g?.[phase], def.o)}>
           {def.parts.map((p, i) => (
