@@ -181,7 +181,6 @@ const ICONS = {
     use: 'Шапка, таб-бар, «Стежити»',
     o: '12px 3.5px',
     parts: [
-      { d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17Z', spot: 'sun', tap: 'swing .7s', hold: 'swing .7s infinite', idle: 'ring 6s 1s infinite' },
       { d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17Z', tap: 'swing .7s', hold: 'swing .7s infinite', idle: 'ring 6s 1s infinite' },
       { d: 'M10.5 21.75h3', tap: 'swing .7s .07s', hold: 'swing .7s .07s infinite', idle: 'ring 6s 1.07s infinite' },
     ],
