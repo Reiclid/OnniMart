@@ -48,8 +48,8 @@ const ICONS_V1 = {
  * tap — після короткого натискання, hold — поки затиснуто, idle — у спокої (лише в деяких).
  * Значення — CSS animation без префікса: 'swing .7s' → 'om-swing .7s'.
  */
-type Part = { d: string; o?: string; tap?: string; hold?: string; idle?: string; hide?: boolean; draw?: boolean; fill?: boolean; dx?: number; dy?: number };
-type Def = { label: string; use: string; o?: string; g?: { tap?: string; hold?: string; idle?: string }; parts: Part[] };
+type Part = { d: string; o?: string; tap?: string; hold?: string; release?: string; idle?: string; hide?: boolean; draw?: boolean; fill?: boolean; dx?: number; dy?: number };
+type Def = { label: string; use: string; o?: string; g?: { tap?: string; hold?: string; release?: string; idle?: string }; parts: Part[]; /** свій рух від початку до кінця — без загального підстрибу після відпускання */ noPop?: boolean };
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
 const HEART = 'M12 20 4.5 12.5a4.2 4.2 0 0 1 6-6L12 8l1.5-1.5a4.2 4.2 0 0 1 6 6L12 20Z';
@@ -69,11 +69,10 @@ const flagFrames = (name: string, frames: [string, number, number][]) =>
 const Q = Math.PI / 2;
 
 /** Плюс і галочка з однаковою будовою (дві лінії), щоб одне перетікало в інше */
-const PLUS_D = 'M12 5L12 19M5 12L19 12';
-const plusFrames = (name: string, frames: [string, string][]) => `@keyframes om-${name}{${frames.map(([at, d]) => `${at}{d:path("${d}")}`).join('')}}`;
-const DOT = 'M9.5 15L9.5 15M9.5 15L9.5 15';
-const ARM = 'M5 12.5L9.5 17M9.5 17L9.5 17';
-const CHECK = 'M5 12.5L9.5 17M9.5 17L19 7';
+/** Криві згасання: розгін, гальмування, гальмування з легким перельотом */
+const EASE_IN = 'cubic-bezier(.55,0,.75,.2)';
+const EASE_OUT = 'cubic-bezier(.2,.7,.25,1)';
+const SETTLE = 'cubic-bezier(.25,1.35,.4,1)';
 
 const TILES: [number, number, number, number][] = [
   [4, 4, -1, -1],
@@ -216,7 +215,13 @@ const ICONS = {
     use: 'Кількість, порівняння',
     // Додано: плюс стягується в точку, з неї малюється галочка, підстрибує й перетікає назад у плюс;
     // затиснутий — галочка тримається, поки не відпустиш
-    parts: [{ d: PLUS_D, tap: 'plus-check 1.5s ease-in-out, check-pop 1.5s', hold: 'to-check .55s ease-in-out forwards' }],
+    // Плюс і галочка — окремі лінії, без перетікання форми: плюс повертається й стискається в точку,
+    // галочка плавно малюється, тримається, стирається вздовж себе, а плюс виростає назад з легким перельотом
+    noPop: true,
+    parts: [
+      { d: 'M12 5v14M5 12h14', tap: 'plus-away 1.8s linear', hold: 'plus-out .35s linear forwards', release: 'plus-back .55s linear' },
+      { d: 'M5 12.5 9.5 17 19 7', draw: true, hide: true, tap: 'check-cycle 1.8s linear', hold: 'check-draw .45s linear .15s both', release: 'check-erase .4s linear' },
+    ],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
   info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
@@ -285,9 +290,12 @@ ${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], [
 ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
 @keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
 @keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
-${plusFrames('plus-check', [['0%', PLUS_D], ['14%', DOT], ['26%', ARM], ['40%', CHECK], ['74%', CHECK], ['90%', PLUS_D], ['100%', PLUS_D]])}
-${plusFrames('to-check', [['0%', PLUS_D], ['30%', DOT], ['55%', ARM], ['100%', CHECK]])}
-@keyframes om-check-pop{0%,40%,58%,100%{scale:1}48%{scale:1.18}}
+@keyframes om-plus-away{0%{rotate:0deg;scale:1;animation-timing-function:${EASE_IN}}20%{rotate:90deg;scale:0}74%{rotate:-90deg;scale:0;animation-timing-function:${SETTLE}}100%{rotate:0deg;scale:1}}
+@keyframes om-check-cycle{0%,14%{opacity:1;stroke-dashoffset:1;scale:1;animation-timing-function:${EASE_OUT}}40%{opacity:1;stroke-dashoffset:0;scale:1;animation-timing-function:${EASE_OUT}}48%{scale:1.12;animation-timing-function:ease-in-out}58%{scale:1}68%{opacity:1;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.5,0,.3,1)}84%{opacity:1;stroke-dashoffset:-1}100%{opacity:0;stroke-dashoffset:-1}}
+@keyframes om-plus-out{0%{rotate:0deg;scale:1;animation-timing-function:${EASE_IN}}100%{rotate:90deg;scale:0}}
+@keyframes om-plus-back{0%{rotate:-90deg;scale:0;animation-timing-function:${SETTLE}}100%{rotate:0deg;scale:1}}
+@keyframes om-check-draw{0%{opacity:1;stroke-dashoffset:1;animation-timing-function:${EASE_OUT}}100%{opacity:1;stroke-dashoffset:0}}
+@keyframes om-check-erase{0%{opacity:1;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.5,0,.3,1)}100%{opacity:1;stroke-dashoffset:-1}}
 @keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 @keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
 @keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
@@ -398,8 +406,8 @@ export function Glyph({ name, size = 24, className = '', v = 2, live = false, id
     const old = ICONS_V1[name as keyof typeof ICONS_V1] ?? ICONS_V1.search;
     return <svg {...svgProps(size, className)}>{old.d}</svg>;
   }
-  const phase = s.k === 'tap' ? 'tap' : s.k === 'hold' ? 'hold' : s.k === 'rest' && idle ? 'idle' : undefined;
-  const pop = s.k === 'tap' || s.k === 'release';
+  const phase = s.k === 'tap' ? 'tap' : s.k === 'hold' ? 'hold' : s.k === 'release' ? 'release' : s.k === 'rest' && idle ? 'idle' : undefined;
+  const pop = !def.noPop && (s.k === 'tap' || s.k === 'release');
   return (
     <>
       {(live || idle) && (
