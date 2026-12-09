@@ -57,30 +57,49 @@ type Def = {
   parts: Part[];
   /** свій рух від початку до кінця — без загального підстрибу після відпускання */
   noPop?: boolean;
-  /** лінії перетікають у іншу фігуру (плюс → галочка), рахуються покадрово */
-  morph?: [Line[], Line[]];
+  /** лінії перетікають у іншу фігуру (плюс → галочка): форма на поступі 0…1, рахується покадрово */
+  morph?: (t: number) => Line[];
 };
 
 /** Лінія як центр, кут і довжина: так при перетіканні вона повертається, а не ковзає кінцями навскіс */
-type Line = { x: number; y: number; a: number; l: number };
+export type Line = { x: number; y: number; a: number; l: number };
 const lineD = ({ x, y, a, l }: Line) => {
   const r = (a * Math.PI) / 180;
   const dx = (Math.cos(r) * l) / 2;
   const dy = (Math.sin(r) * l) / 2;
   return `M${(x - dx).toFixed(3)} ${(y - dy).toFixed(3)}L${(x + dx).toFixed(3)} ${(y + dy).toFixed(3)}`;
 };
-const mixLine = (p: Line, q: Line, t: number): Line => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, a: p.a + (q.a - p.a) * t, l: p.l + (q.l - p.l) * t });
-/** Плюс → галочка: вертикаль нахиляється на ~44° і стає довгим плечем (9,5 17 → 19 7); горизонталь
- *  повертається разом із нею, коротшає й з'їжджає вниз-ліворуч — коротке плече (5 12,5 → 9,5 17) */
-const PLUS_LINES: Line[] = [
-  { x: 12, y: 12, a: 90, l: 14 },
-  { x: 12, y: 12, a: 0, l: 14 },
-];
-const CHECK_LINES: Line[] = [
-  { x: 14.25, y: 12, a: 90 + 43.53, l: Math.hypot(9.5, 10) },
-  { x: 7.25, y: 14.75, a: 45, l: Math.hypot(4.5, 4.5) },
-];
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const mixLine = (p: Line, q: Line, t: number): Line => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), a: lerp(p.a, q.a, t), l: lerp(p.l, q.l, t) });
+const unit = (a: number) => [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)] as const;
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** Вертикаль плюса → довге плече галочки (9,5 17 → 19 7); коротке плече — 5 12,5 → 9,5 17 */
+const PLUS_V: Line = { x: 12, y: 12, a: 90, l: 14 };
+const CHECK_LONG: Line = { x: 14.25, y: 12, a: 90 + 43.53, l: Math.hypot(9.5, 10) };
+const CHECK_SHORT: Line = { x: 7.25, y: 14.75, a: 45, l: Math.hypot(4.5, 4.5) };
+
+/**
+ * Плюс → галочка у дві дії. 1) Горизонталь коротшає на місці до довжини короткого плеча.
+ * 2) Вертикаль нахиляється; горизонталь прикріплена до неї: точка кріплення лежить на вертикалі й
+ * сповзає до її нижнього кінця, кут між паличками сталий — при повороті вона не відстає й не зсувається вбік.
+ */
+export function plusCheck(t: number): Line[] {
+  const p1 = easeInOut(clamp01(t / 0.4));
+  const p2 = easeInOut(clamp01((t - 0.4) / 0.6));
+  const v = mixLine(PLUS_V, CHECK_LONG, p2);
+  const [dx, dy] = unit(v.a);
+  const slide = (v.l / 2) * p2;
+  const jx = v.x + dx * slide;
+  const jy = v.y + dy * slide;
+  const a = v.a + lerp(-90, CHECK_SHORT.a - CHECK_LONG.a, p2);
+  const l = lerp(PLUS_V.l, CHECK_SHORT.l, p1);
+  const [ex, ey] = unit(a);
+  // Спершу горизонталь перетинає вертикаль серединою, наприкінці кріпиться своїм кінцем
+  const off = (l / 2) * p2;
+  return [v, { x: jx - ex * off, y: jy - ey * off, a, l }];
+}
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
 const HEART = 'M12 20 4.5 12.5a4.2 4.2 0 0 1 6-6L12 8l1.5-1.5a4.2 4.2 0 0 1 6 6L12 20Z';
@@ -245,7 +264,7 @@ const ICONS = {
     // затиснутий — галочка тримається, поки не відпустиш
     // Ті самі дві лінії перетікають у галочку й назад; затиснутий — галочка, поки тримаєш
     noPop: true,
-    morph: [PLUS_LINES, CHECK_LINES],
+    morph: plusCheck,
     parts: [],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
@@ -335,7 +354,7 @@ const HOLD_MS = 420;
 
 /** Перетікання ліній за станом натискання: тап — туди, пауза, назад; затиснув — туди; відпустив — назад.
  *  Анімація не обривається, коли натискання повертається в спокій: її скасовує лише новий жест. */
-function MorphLines({ k, n, from, to }: { k: State; n: number; from: Line[]; to: Line[] }) {
+function MorphLines({ k, n, shape }: { k: State; n: number; shape: (t: number) => Line[] }) {
   const [t, setT] = useState(0);
   const cur = useRef(0);
   const raf = useRef(0);
@@ -348,18 +367,18 @@ function MorphLines({ k, n, from, to }: { k: State; n: number; from: Line[]; to:
       k === 'tap'
         ? [
             [0, t0],
-            [460, 1],
-            [1000, 1],
-            [1520, 0],
+            [650, 1],
+            [1150, 1],
+            [1800, 0],
           ]
         : k === 'hold'
           ? [
               [0, t0],
-              [460, 1],
+              [650 * (1 - t0), 1],
             ]
           : [
               [0, t0],
-              [520, 0],
+              [650 * t0, 0],
             ];
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cur.current = k === 'hold' ? 1 : 0;
@@ -375,7 +394,8 @@ function MorphLines({ k, n, from, to }: { k: State; n: number; from: Line[]; to:
         if (e < keys[i][0]) {
           const [a, va] = keys[i - 1];
           const [b, vb] = keys[i];
-          v = va + (vb - va) * easeInOut((e - a) / (b - a));
+          // Поступ лінійний: згасання — усередині кожної дії форми
+          v = va + (vb - va) * ((e - a) / (b - a));
           break;
         }
       }
@@ -387,8 +407,8 @@ function MorphLines({ k, n, from, to }: { k: State; n: number; from: Line[]; to:
   }, [k, n]);
   return (
     <>
-      {from.map((p, i) => (
-        <path key={i} d={lineD(mixLine(p, to[i], t))} />
+      {shape(t).map((p, i) => (
+        <path key={i} d={lineD(p)} />
       ))}
     </>
   );
@@ -496,7 +516,7 @@ export function Glyph({ name, size = 24, className = '', v = 2, live = false, id
         </style>
       )}
       <svg ref={ref} {...svgProps(size, `om-live ${className}`)} data-s={s.k} style={pop ? { animation: 'om-pop .42s ease-out' } : undefined}>
-        {def.morph && <MorphLines k={s.k} n={s.n} from={def.morph[0]} to={def.morph[1]} />}
+        {def.morph && <MorphLines k={s.k} n={s.n} shape={def.morph} />}
         <g key={s.n} style={motion(phase && def.g?.[phase], def.o)}>
           {def.parts.map((p, i) => (
             <path
