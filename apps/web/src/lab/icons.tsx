@@ -53,6 +53,21 @@ type Def = { label: string; use: string; o?: string; g?: { tap?: string; hold?: 
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
 const HEART = 'M12 20 4.5 12.5a4.2 4.2 0 0 1 6-6L12 8l1.5-1.5a4.2 4.2 0 0 1 6 6L12 20Z';
+/** Полотнище прапора: хвиля сильніша до вільного краю; amp 0 — рівне */
+const FLAG_X = [8, 10.875, 13.75, 16.625, 19.5];
+const flagD = (phase: number, amp: number) => {
+  const y = (x: number, base: number) => {
+    const t = (x - 8) / 11.5;
+    return +(base + amp * t * Math.sin(phase - t * Math.PI * 1.5)).toFixed(2);
+  };
+  const top = FLAG_X.map((x) => `${x} ${y(x, 4)}`);
+  const bottom = [...FLAG_X].reverse().map((x) => `${x} ${y(x, 13)}`);
+  return `M${top.join('L')}L${bottom.join('L')}Z`;
+};
+const flagFrames = (name: string, frames: [string, number, number][]) =>
+  `@keyframes om-${name}{${frames.map(([at, ph, amp]) => `${at}{d:path("${flagD(ph, amp)}")}`).join('')}}`;
+const Q = Math.PI / 2;
+
 const TILES: [number, number, number, number][] = [
   [4, 4, -1, -1],
   [14, 4, 1, -1],
@@ -101,7 +116,14 @@ const ICONS = {
   back: { label: 'Назад', use: 'Шапка сторінки', parts: [{ d: 'M15 5l-7 7 7 7', tap: 'left .4s', hold: 'left .7s infinite' }] },
   next: { label: 'Далі', use: 'Рядки списків, «Усі»', parts: [{ d: 'M9 5l7 7-7 7', tap: 'right .4s', hold: 'right .7s infinite' }] },
   down: { label: 'Розгорнути', use: 'Вибір країни, меню', parts: [{ d: 'M5 9l7 7 7-7', tap: 'down .4s', hold: 'down .7s infinite' }] },
-  close: { label: 'Закрити', use: 'Діалоги, очистити пошук', parts: [{ d: 'M6 6l12 12M18 6 6 18', tap: 'quarter .4s', hold: 'spin 1.2s linear infinite' }] },
+  close: {
+    label: 'Закрити',
+    use: 'Діалоги, очистити пошук',
+    parts: [
+      { d: 'M6 6l12 12', tap: 'snip-a .45s', hold: 'snip-a .6s infinite' },
+      { d: 'M18 6 6 18', tap: 'snip-b .45s', hold: 'snip-b .6s infinite' },
+    ],
+  },
   menu: {
     label: 'Меню',
     use: 'Адмінка, вузький десктоп',
@@ -136,16 +158,34 @@ const ICONS = {
   pin: {
     label: 'Магазини поруч',
     use: 'Мапа магазинів (заплановано)',
-    g: { tap: 'drop-in .55s', hold: 'bounce .7s infinite' },
-    parts: [{ d: 'M12 21s-7-6.5-7-11.5a7 7 0 0 1 14 0C19 14.5 12 21 12 21Z' }, { d: ring(12, 9.5, 2) }],
+    o: '12px 20.5px',
+    parts: [
+      { d: 'M12 20.5s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z', tap: 'land .6s', hold: 'hop-land .8s infinite' },
+      { d: ring(12, 9.5, 2), tap: 'land .6s', hold: 'hop-land .8s infinite' },
+      { d: 'M9.5 22.75h5', o: '12px 22.75px', hide: true, tap: 'ripple .6s', hold: 'ripple-loop .8s infinite' },
+    ],
   },
   chart: { label: 'Історія ціни', use: 'Сторінка товару', parts: [{ d: 'M3 3v18h18' }, { d: 'M7.5 14.5l3.5-3.5 3 3 5.5-5.5', draw: true, tap: 'draw .6s ease-out', hold: 'draw 1.2s ease-in-out infinite' }] },
-  drop: { label: 'Ціна впала', use: 'Сповіщення, рядки мереж', g: { tap: 'fall .45s', hold: 'fall .8s infinite', idle: 'fall-idle 4s 1s infinite' }, parts: [{ d: 'M4 7l6 6 4-4 6 6' }, { d: 'M20 10v5h-5' }] },
-  rise: { label: 'Ціна зросла', use: 'Сповіщення, рядки мереж', g: { tap: 'climb .45s', hold: 'climb .8s infinite' }, parts: [{ d: 'M4 17l6-6 4 4 6-6' }, { d: 'M20 14V9h-5' }] },
+  drop: {
+    label: 'Ціна впала',
+    use: 'Сповіщення, рядки мереж',
+    parts: [
+      { d: 'M4 7l6 6 4-4 6 6', draw: true, tap: 'trace .6s ease-out', hold: 'trace 1.1s ease-in-out infinite', idle: 'trace-idle 5s ease-in-out 1s infinite' },
+      { d: 'M20 10v5h-5', o: '20px 15px', tap: 'head .6s', hold: 'head 1.1s infinite', idle: 'head-idle 5s 1s infinite' },
+    ],
+  },
+  rise: {
+    label: 'Ціна зросла',
+    use: 'Сповіщення, рядки мереж',
+    parts: [
+      { d: 'M4 17l6-6 4 4 6-6', draw: true, tap: 'trace .6s ease-out', hold: 'trace 1.1s ease-in-out infinite' },
+      { d: 'M20 14V9h-5', o: '20px 9px', tap: 'head .6s', hold: 'head 1.1s infinite' },
+    ],
+  },
   flag: {
     label: 'Країна',
     use: 'Шапка: де шукаємо ціни',
-    parts: [{ d: 'M5 21V3' }, { d: 'M8 4h11l-2.5 4.5L19 13H8V4Z', o: '8px 8.5px', tap: 'wave .6s', hold: 'wave .9s infinite', idle: 'wave-idle 4s 1s infinite' }],
+    parts: [{ d: 'M5 21V3' }, { d: flagD(0, 0), tap: 'hoist .7s ease-out, wave-once 1s linear', hold: 'flutter .9s linear infinite', idle: 'flutter-idle 5s linear 1s infinite' }],
   },
   currency: {
     label: 'Валюта',
@@ -159,10 +199,19 @@ const ICONS = {
       { d: ring(12, 12, 9) },
       { d: 'M12 7v5', tap: 'spin .6s ease-in-out', hold: 'spin .8s linear infinite', idle: 'spin 12s steps(12) infinite' },
       { d: 'M12 12l3 3', hold: 'spin 9.6s linear infinite' },
+      // Втулка: стрілки сходяться в круглому центрі, а не квадратними кінцями
+      { d: ring(12, 12, 0.45), fill: true },
     ],
   },
   check: { label: 'Готово', use: 'Вибір, «Ви стежите»', parts: [{ d: 'M5 12.5 9.5 17 19 7', draw: true, tap: 'draw .4s ease-out', hold: 'beat .9s infinite' }] },
-  plus: { label: 'Додати', use: 'Кількість, порівняння', parts: [{ d: 'M12 5v14M5 12h14', tap: 'quarter .4s', hold: 'grow .8s infinite' }] },
+  plus: {
+    label: 'Додати',
+    use: 'Кількість, порівняння',
+    parts: [
+      { d: 'M12 5v14', tap: 'stretch-y .5s', hold: 'breathe-y 1s ease-in-out infinite' },
+      { d: 'M5 12h14', tap: 'stretch-x .5s .06s backwards', hold: 'breathe-x 1s ease-in-out .5s infinite' },
+    ],
+  },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
   info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
   alert: {
@@ -214,11 +263,7 @@ const MOTION_CSS = `
 @keyframes om-nod{0%,100%{translate:0 0}35%{translate:0 1.5px}}
 @keyframes om-out{0%,100%{translate:0 0}45%{translate:var(--dx) var(--dy)}}
 @keyframes om-slide{0%,100%{translate:0 0}45%{translate:var(--dx) 0}}
-@keyframes om-fall{0%,100%{translate:0 0}40%{translate:2px 2px}}
-@keyframes om-climb{0%,100%{translate:0 0}40%{translate:2px -2px}}
-@keyframes om-fall-idle{0%,20%,100%{translate:0 0}8%{translate:2px 2px}}
 @keyframes om-spin{to{rotate:360deg}}
-@keyframes om-quarter{to{rotate:90deg}}
 @keyframes om-beat{0%,60%,100%{scale:1}15%{scale:1.2}30%{scale:.96}45%{scale:1.1}}
 @keyframes om-grow{0%,100%{scale:1}50%{scale:1.2}}
 @keyframes om-scalex{0%,100%{scale:1 1}50%{scale:.55 1}}
@@ -228,14 +273,28 @@ const MOTION_CSS = `
 @keyframes om-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes om-scan{0%{translate:0 -6px;opacity:0}15%,85%{opacity:1}100%{translate:0 6px;opacity:0}}
 @keyframes om-scan-idle{0%{translate:0 -6px;opacity:0}4%,26%{opacity:1}30%,100%{translate:0 6px;opacity:0}}
-@keyframes om-wave{0%,100%{transform:skewY(0)}25%{transform:skewY(-8deg)}75%{transform:skewY(6deg)}}
-@keyframes om-wave-idle{0%,30%,100%{transform:skewY(0)}8%{transform:skewY(-6deg)}22%{transform:skewY(4deg)}}
+@keyframes om-hoist{0%{translate:0 7px}70%{translate:0 -.6px}100%{translate:0 0}}
+${flagFrames('flutter', [['0%', 0, 1.6], ['25%', Q, 1.6], ['50%', 2 * Q, 1.6], ['75%', 3 * Q, 1.6], ['100%', 4 * Q, 1.6]])}
+${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], ['60%', 3 * Q, 1.1], ['80%', 4 * Q, 0.5], ['100%', 5 * Q, 0]])}
+${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
+@keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
+@keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
+@keyframes om-stretch-y{0%{scale:1 0}55%{scale:1 1.25}80%{scale:1 .95}100%{scale:1 1}}
+@keyframes om-stretch-x{0%{scale:0 1}55%{scale:1.25 1}80%{scale:.95 1}100%{scale:1 1}}
+@keyframes om-breathe-y{0%,100%{scale:1 1}50%{scale:1 1.25}}
+@keyframes om-breathe-x{0%,100%{scale:1 1}50%{scale:1.25 1}}
+@keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+@keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
+@keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
+@keyframes om-head-idle{0%{scale:1}1%,8%{scale:0}12%{scale:1.3}15%,100%{scale:1}}
+@keyframes om-land{0%{translate:0 -5px;scale:1}40%{translate:0 0;scale:1}55%{scale:1.12 .84}75%{scale:.95 1.05}100%{translate:0 0;scale:1}}
+@keyframes om-hop-land{0%,100%{translate:0 0;scale:1}12%{scale:1.1 .86}45%{translate:0 -4px;scale:.96 1.04}75%{translate:0 0;scale:1}85%{scale:1.06 .9}}
+@keyframes om-ripple{0%,40%{opacity:0;scale:.3 1}55%{opacity:1;scale:1 1}100%{opacity:0;scale:1.5 1}}
+@keyframes om-ripple-loop{0%,75%{opacity:0;scale:.3 1}85%{opacity:1;scale:1 1}100%{opacity:0;scale:1.4 1}}
 @keyframes om-wiggle{0%,100%{rotate:0deg}25%{rotate:-10deg}55%{rotate:7deg}80%{rotate:-3deg}}
 @keyframes om-wiggle-idle{0%,14%,100%{rotate:0deg}3.5%{rotate:-10deg}7%{rotate:7deg}10.5%{rotate:-3deg}}
 @keyframes om-lid{0%,100%{rotate:0deg;translate:0 0}40%{rotate:16deg;translate:0 -2px}}
 @keyframes om-lid-open{to{rotate:16deg;translate:0 -2px}}
-@keyframes om-drop-in{0%{translate:0 -5px}55%{translate:0 0}75%{translate:0 -1.5px}100%{translate:0 0}}
-@keyframes om-bounce{0%,100%{translate:0 0}50%{translate:0 -3px}}
 @media (prefers-reduced-motion:reduce){.om-live,.om-live *{animation:none!important;transition:none!important}}
 `;
 
@@ -301,7 +360,10 @@ function usePress(on: boolean) {
 const motion = (a: string | undefined, o = '12px 12px'): CSSProperties => ({
   transformOrigin: o,
   transformBox: 'view-box',
-  animation: a?.replace(/^(\S+)/, 'om-$1'),
+  animation: a
+    ?.split(',')
+    .map((x) => x.trim().replace(/^(\S+)/, 'om-$1'))
+    .join(', '),
 });
 
 const svgProps = (size: number, className: string) => ({
@@ -313,6 +375,8 @@ const svgProps = (size: number, className: string) => ({
   strokeWidth: 1.75,
   strokeLinecap: 'square' as const,
   strokeLinejoin: 'miter' as const,
+  // Рух може виходити за 24 px (стрибок, підйом) — не обрізаємо
+  overflow: 'visible',
   className: `shrink-0 ${className}`,
   'aria-hidden': true,
 });
