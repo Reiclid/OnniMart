@@ -49,7 +49,38 @@ const ICONS_V1 = {
  * Значення — CSS animation без префікса: 'swing .7s' → 'om-swing .7s'.
  */
 type Part = { d: string; o?: string; tap?: string; hold?: string; release?: string; idle?: string; hide?: boolean; draw?: boolean; fill?: boolean; dx?: number; dy?: number };
-type Def = { label: string; use: string; o?: string; g?: { tap?: string; hold?: string; release?: string; idle?: string }; parts: Part[]; /** свій рух від початку до кінця — без загального підстрибу після відпускання */ noPop?: boolean };
+type Def = {
+  label: string;
+  use: string;
+  o?: string;
+  g?: { tap?: string; hold?: string; release?: string; idle?: string };
+  parts: Part[];
+  /** свій рух від початку до кінця — без загального підстрибу після відпускання */
+  noPop?: boolean;
+  /** лінії перетікають у іншу фігуру (плюс → галочка), рахуються покадрово */
+  morph?: [Line[], Line[]];
+};
+
+/** Лінія як центр, кут і довжина: так при перетіканні вона повертається, а не ковзає кінцями навскіс */
+type Line = { x: number; y: number; a: number; l: number };
+const lineD = ({ x, y, a, l }: Line) => {
+  const r = (a * Math.PI) / 180;
+  const dx = (Math.cos(r) * l) / 2;
+  const dy = (Math.sin(r) * l) / 2;
+  return `M${(x - dx).toFixed(3)} ${(y - dy).toFixed(3)}L${(x + dx).toFixed(3)} ${(y + dy).toFixed(3)}`;
+};
+const mixLine = (p: Line, q: Line, t: number): Line => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, a: p.a + (q.a - p.a) * t, l: p.l + (q.l - p.l) * t });
+/** Плюс → галочка: вертикаль нахиляється на ~44° і стає довгим плечем (9,5 17 → 19 7); горизонталь
+ *  повертається разом із нею, коротшає й з'їжджає вниз-ліворуч — коротке плече (5 12,5 → 9,5 17) */
+const PLUS_LINES: Line[] = [
+  { x: 12, y: 12, a: 90, l: 14 },
+  { x: 12, y: 12, a: 0, l: 14 },
+];
+const CHECK_LINES: Line[] = [
+  { x: 14.25, y: 12, a: 90 + 43.53, l: Math.hypot(9.5, 10) },
+  { x: 7.25, y: 14.75, a: 45, l: Math.hypot(4.5, 4.5) },
+];
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
 const HEART = 'M12 20 4.5 12.5a4.2 4.2 0 0 1 6-6L12 8l1.5-1.5a4.2 4.2 0 0 1 6 6L12 20Z';
@@ -69,10 +100,7 @@ const flagFrames = (name: string, frames: [string, number, number][]) =>
 const Q = Math.PI / 2;
 
 /** Плюс і галочка з однаковою будовою (дві лінії), щоб одне перетікало в інше */
-/** Криві згасання: розгін, гальмування, гальмування з легким перельотом */
-const EASE_IN = 'cubic-bezier(.55,0,.75,.2)';
-const EASE_OUT = 'cubic-bezier(.2,.7,.25,1)';
-const SETTLE = 'cubic-bezier(.25,1.35,.4,1)';
+
 
 const TILES: [number, number, number, number][] = [
   [4, 4, -1, -1],
@@ -215,13 +243,10 @@ const ICONS = {
     use: 'Кількість, порівняння',
     // Додано: плюс стягується в точку, з неї малюється галочка, підстрибує й перетікає назад у плюс;
     // затиснутий — галочка тримається, поки не відпустиш
-    // Плюс і галочка — окремі лінії, без перетікання форми: плюс повертається й стискається в точку,
-    // галочка плавно малюється, тримається, стирається вздовж себе, а плюс виростає назад з легким перельотом
+    // Ті самі дві лінії перетікають у галочку й назад; затиснутий — галочка, поки тримаєш
     noPop: true,
-    parts: [
-      { d: 'M12 5v14M5 12h14', tap: 'plus-away 1.8s linear', hold: 'plus-out .35s linear forwards', release: 'plus-back .55s linear' },
-      { d: 'M5 12.5 9.5 17 19 7', draw: true, hide: true, tap: 'check-cycle 1.8s linear', hold: 'check-draw .45s linear .15s both', release: 'check-erase .4s linear' },
-    ],
+    morph: [PLUS_LINES, CHECK_LINES],
+    parts: [],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
   info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
@@ -290,12 +315,6 @@ ${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], [
 ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
 @keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
 @keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
-@keyframes om-plus-away{0%{rotate:0deg;scale:1;animation-timing-function:${EASE_IN}}20%{rotate:90deg;scale:0}74%{rotate:-90deg;scale:0;animation-timing-function:${SETTLE}}100%{rotate:0deg;scale:1}}
-@keyframes om-check-cycle{0%,14%{opacity:1;stroke-dashoffset:1;scale:1;animation-timing-function:${EASE_OUT}}40%{opacity:1;stroke-dashoffset:0;scale:1;animation-timing-function:${EASE_OUT}}48%{scale:1.12;animation-timing-function:ease-in-out}58%{scale:1}68%{opacity:1;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.5,0,.3,1)}84%{opacity:1;stroke-dashoffset:-1}100%{opacity:0;stroke-dashoffset:-1}}
-@keyframes om-plus-out{0%{rotate:0deg;scale:1;animation-timing-function:${EASE_IN}}100%{rotate:90deg;scale:0}}
-@keyframes om-plus-back{0%{rotate:-90deg;scale:0;animation-timing-function:${SETTLE}}100%{rotate:0deg;scale:1}}
-@keyframes om-check-draw{0%{opacity:1;stroke-dashoffset:1;animation-timing-function:${EASE_OUT}}100%{opacity:1;stroke-dashoffset:0}}
-@keyframes om-check-erase{0%{opacity:1;stroke-dashoffset:0;animation-timing-function:cubic-bezier(.5,0,.3,1)}100%{opacity:1;stroke-dashoffset:-1}}
 @keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 @keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
 @keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
@@ -313,6 +332,67 @@ ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2],
 
 type State = 'rest' | 'down' | 'hold' | 'tap' | 'release';
 const HOLD_MS = 420;
+
+/** Перетікання ліній за станом натискання: тап — туди, пауза, назад; затиснув — туди; відпустив — назад.
+ *  Анімація не обривається, коли натискання повертається в спокій: її скасовує лише новий жест. */
+function MorphLines({ k, n, from, to }: { k: State; n: number; from: Line[]; to: Line[] }) {
+  const [t, setT] = useState(0);
+  const cur = useRef(0);
+  const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => {
+    if (k !== 'tap' && k !== 'hold' && k !== 'release') return;
+    cancelAnimationFrame(raf.current);
+    const t0 = cur.current;
+    const keys: [number, number][] =
+      k === 'tap'
+        ? [
+            [0, t0],
+            [460, 1],
+            [1000, 1],
+            [1520, 0],
+          ]
+        : k === 'hold'
+          ? [
+              [0, t0],
+              [460, 1],
+            ]
+          : [
+              [0, t0],
+              [520, 0],
+            ];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cur.current = k === 'hold' ? 1 : 0;
+      raf.current = requestAnimationFrame(() => setT(cur.current));
+      return;
+    }
+    const start = performance.now();
+    const end = keys[keys.length - 1][0];
+    const tick = (now: number) => {
+      const e = now - start;
+      let v = keys[keys.length - 1][1];
+      for (let i = 1; i < keys.length; i++) {
+        if (e < keys[i][0]) {
+          const [a, va] = keys[i - 1];
+          const [b, vb] = keys[i];
+          v = va + (vb - va) * easeInOut((e - a) / (b - a));
+          break;
+        }
+      }
+      cur.current = v;
+      setT(v);
+      if (e < end) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  }, [k, n]);
+  return (
+    <>
+      {from.map((p, i) => (
+        <path key={i} d={lineD(mixLine(p, to[i], t))} />
+      ))}
+    </>
+  );
+}
 
 /** Стан натискання: слухає найближчу кнопку (або батька) — тиснуть зазвичай не саму іконку */
 function usePress(on: boolean) {
@@ -416,6 +496,7 @@ export function Glyph({ name, size = 24, className = '', v = 2, live = false, id
         </style>
       )}
       <svg ref={ref} {...svgProps(size, `om-live ${className}`)} data-s={s.k} style={pop ? { animation: 'om-pop .42s ease-out' } : undefined}>
+        {def.morph && <MorphLines k={s.k} n={s.n} from={def.morph[0]} to={def.morph[1]} />}
         <g key={s.n} style={motion(phase && def.g?.[phase], def.o)}>
           {def.parts.map((p, i) => (
             <path
