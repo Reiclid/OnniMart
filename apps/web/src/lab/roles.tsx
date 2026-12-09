@@ -299,7 +299,7 @@ const SETS_ON = ['ss03', 'ss04', 'ss05', 'ss06', 'ss09'];
 
 const SANS = 'var(--f-medeo)';
 const MEDEO_WORK: Font[] = [
-  { id: 'm-400', name: 'Sans 400', note: 'звичайний текст; ціни жирніші', family: SANS, weight: 400 },
+  { id: 'm-400', name: 'Sans 400', note: 'обрано (09.12): текст 400, ціни жирніші, tabular-nums', family: SANS, weight: 400 },
   { id: 'm-450', name: 'Sans 450', note: 'трохи щільніший — краще тримається на світлому фоні', family: SANS, weight: 450 },
   { id: 'm-opsz14', name: 'Sans 400, текстовий оптичний', note: 'opsz 14 і в заголовках — ширший трекінг, спокійніше', family: SANS, weight: 400, vars: "'opsz' 14" },
   { id: 'm-mono', name: 'Mono 400', note: 'моноширинний — цифри цін рівно під цифрами', family: 'var(--f-medeo-mono)', weight: 400 },
