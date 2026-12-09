@@ -63,13 +63,10 @@ type Colors = { edge: string; ink: string; hot: string };
 const ON_BLUE: Colors = { edge: GROUND, ink: INK, hot: HOT };
 const ON_WHITE: Colors = { edge: '#ffffff', ink: GROUND, hot: HOT };
 const PaintCtx = createContext<Colors>(ON_BLUE);
-/** Товщина ліній у px сцени: зменшена сцена товщає лінії, щоб на екрані лишалось 1,5 px */
-const StrokeCtx = createContext(1.5);
 const usePaint = () => {
   const c = useContext(PaintCtx);
-  const sw = useContext(StrokeCtx);
   return (look: Look, hot?: boolean): CSSProperties =>
-    look === 'fill' ? { background: hot ? c.hot : c.ink, border: `${sw}px solid ${c.edge}`, color: c.edge } : { background: 'transparent', border: `${sw}px solid ${hot ? c.hot : c.ink}`, color: c.ink };
+    look === 'fill' ? { background: hot ? c.hot : c.ink, border: `1.5px solid ${c.edge}`, color: c.edge } : { background: 'transparent', border: `1.5px solid ${hot ? c.hot : c.ink}`, color: c.ink };
 };
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,7 +84,7 @@ function N({ t, className = '', style, children }: { t?: string; className?: str
 function Stage({ x = '50%', y, k = 1, view, children }: { x?: number | string; y: number; k?: number; view: string; children: ReactNode }) {
   return (
     <N style={{ left: x, top: y }} t={`scale3d(${k}, ${k}, ${k}) ${view}`}>
-      <StrokeCtx.Provider value={1.5 / Math.min(1, k)}>{children}</StrokeCtx.Provider>
+      {children}
     </N>
   );
 }
@@ -121,7 +118,6 @@ function Box({ w, h = w, d = w, look, hot, open, front }: { w: number; h?: numbe
 /** Правильна n-кутна піраміда: основа з апотемою r на висоті 0, верхівка на h вище */
 function Cone({ n = 4, r, h, look, hot }: { n?: number; r: number; h: number; look: Look; hot?: boolean }) {
   const c = useContext(PaintCtx);
-  const sw = useContext(StrokeCtx);
   const side = 2 * r * Math.tan(Math.PI / n);
   const l = Math.hypot(h, r);
   const tilt = (Math.atan2(r, h) * 180) / Math.PI;
@@ -142,11 +138,11 @@ function Cone({ n = 4, r, h, look, hot }: { n?: number; r: number; h: number; lo
           height={l}
           style={{ left: -side / 2, top: -l, transformOrigin: '50% 100%', transform: `rotateY(${(i * 360) / n}deg) translateZ(${r}px) rotateX(${tilt}deg)` }}
         >
-          <polygon points={`${side / 2},${sw / 2} ${side - sw / 2},${l - sw / 2} ${sw / 2},${l - sw / 2}`} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
+          <polygon points={`${side / 2},0.75 ${side - 0.75},${l - 0.75} 0.75,${l - 0.75}`} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />
         </svg>
       ))}
       <svg className="absolute overflow-visible" width={2 * R} height={2 * R} style={{ left: -R, top: -R, transform: 'rotateX(90deg)' }}>
-        <polygon points={base} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
+        <polygon points={base} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -247,7 +243,6 @@ function Steps({ prices, labels = true }: { prices: number[]; labels?: boolean }
 function Roller({ onRoll }: { onRoll: () => void }) {
   const look = useLook('line');
   const c = useContext(PaintCtx);
-  const sw = useContext(StrokeCtx);
   return (
     <N className="om3-belt">
       <div
@@ -258,7 +253,7 @@ function Roller({ onRoll }: { onRoll: () => void }) {
           width: 8 * ROLL,
           height: ROLL,
           transform: 'rotateX(90deg)',
-          backgroundImage: `repeating-linear-gradient(90deg, ${c.ink} 0 ${sw}px, transparent ${sw}px ${ROLL}px)`,
+          backgroundImage: `repeating-linear-gradient(90deg, ${c.ink} 0 1.5px, transparent 1.5px ${ROLL}px)`,
           maskImage: 'linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent)',
           opacity: 0.55,
         }}
@@ -455,7 +450,7 @@ function ToastBars() {
 /*
  * Дзига — важка симетрична дзига з нерухомим вістрям (дзига Лагранжа), кути Ейлера φ (прецесія), θ (нахил), ψ (власне обертання).
  * Ціле: I₁θ̈ = I₁φ̇²·sinθ·cosθ − I₃ω₃φ̇·sinθ + Mgl·sinθ, φ̇ = (p_φ − I₃ω₃·cosθ) / (I₁·sin²θ).
- * Тертя у вістрі повільно забирає ω₃ і p_φ. Поки ω₃² > 4MglI₁/I₃², дзига стійка й «спить»; нижче — нутація росте,
+ * Тертя у вістрі повільно забирає ω₃ і p_φ. Поки ω₃² > 4MglI₁/I₃², дзига стійка й «спить»; нижче — нутація росте (опір повітря малий),
  * і вона падає, доки обідок не торкнеться підлоги (θ = 90° − atan(R/H)). Далі котиться по обідку без ковзання
  * (ψ̇ = −φ̇/cosθ), гальмує й зупиняється. Тінь — проєкція вершин на підлогу від світла згори-збоку.
  */
@@ -465,7 +460,8 @@ const I3 = 0.3 * TOP_R * TOP_R;
 const I1 = 0.6 * ((TOP_R * TOP_R) / 4 + TOP_H * TOP_H);
 const ARM = 0.75 * TOP_H;
 const GRAV = 1500;
-const WEAR = 0.12;
+/** Тертя у вістрі, 1/с: з 150 рад/с дзига стає нестійкою приблизно за 4 с і падає на ~5-й секунді */
+const WEAR = 0.25;
 const SPIN0 = 150;
 const TILT0 = 0.1;
 const TH_C = Math.PI / 2 - Math.atan(TOP_R / TOP_H);
@@ -527,7 +523,7 @@ function stepTop(s: TopState, dt: number) {
     const sn = Math.sin(s.th);
     const cs = Math.cos(s.th);
     s.fd = (s.pf - I3 * s.w3 * cs) / (I1 * sn * sn);
-    const thdd = (I1 * s.fd * s.fd * sn * cs - I3 * s.w3 * s.fd * sn + GRAV * ARM * sn) / I1 - 0.3 * s.thd;
+    const thdd = (I1 * s.fd * s.fd * sn * cs - I3 * s.w3 * s.fd * sn + GRAV * ARM * sn) / I1 - 0.05 * s.thd;
     s.thd += thdd * dt;
     s.th += s.thd * dt;
     if (s.th < 0.01) {
@@ -627,7 +623,8 @@ function SpinTop({ hit }: { hit: RefObject<HTMLButtonElement | null> }) {
     let id = 0;
     let last = 0;
     const tick = (now: number) => {
-      const dt = last ? Math.min(1 / 30, (now - last) / 1000) : 1 / 60;
+      // Справжній час, навіть коли кадрів мало: довгий проміжок ділимо на кроки по 1/240 с
+      const dt = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60;
       last = now;
       const n = Math.max(1, Math.round(dt * 240));
       for (let i = 0; i < n; i++) stepTop(st.current, dt / n);
