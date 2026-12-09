@@ -68,6 +68,13 @@ const flagFrames = (name: string, frames: [string, number, number][]) =>
   `@keyframes om-${name}{${frames.map(([at, ph, amp]) => `${at}{d:path("${flagD(ph, amp)}")}`).join('')}}`;
 const Q = Math.PI / 2;
 
+const CLOSE_ARMS: [number, number][] = [
+  [-6, -6],
+  [6, -6],
+  [6, 6],
+  [-6, 6],
+];
+
 const TILES: [number, number, number, number][] = [
   [4, 4, -1, -1],
   [14, 4, 1, -1],
@@ -119,10 +126,10 @@ const ICONS = {
   close: {
     label: 'Закрити',
     use: 'Діалоги, очистити пошук',
-    parts: [
-      { d: 'M6 6l12 12', tap: 'snip-a .45s', hold: 'snip-a .6s infinite' },
-      { d: 'M18 6 6 18', tap: 'snip-b .45s', hold: 'snip-b .6s infinite' },
-    ],
+    // Вихор: хрестик крутиться на пів оберту, стягуючись у точку, і розкривається з пружиною;
+    // затиснутий — вертушка, промені по черзі вдихають
+    g: { tap: 'twirl .65s cubic-bezier(.34,1.56,.64,1)', hold: 'spin 1.4s linear infinite' },
+    parts: CLOSE_ARMS.map(([dx, dy], i) => ({ d: `M12 12l${dx} ${dy}`, tap: 'retract .65s', hold: `flex .7s ease-in-out ${i * 0.175}s infinite` })),
   },
   menu: {
     label: 'Меню',
@@ -207,9 +214,11 @@ const ICONS = {
   plus: {
     label: 'Додати',
     use: 'Кількість, порівняння',
+    // «+1»: плюс клацає, а його маленька копія злітає вгору-вправо й тане; затиснутий — копії летять чергою
     parts: [
-      { d: 'M12 5v14', tap: 'stretch-y .5s', hold: 'breathe-y 1s ease-in-out infinite' },
-      { d: 'M5 12h14', tap: 'stretch-x .5s .06s backwards', hold: 'breathe-x 1s ease-in-out .5s infinite' },
+      { d: 'M12 5v14M5 12h14', tap: 'click .5s', hold: 'click .5s infinite' },
+      { d: 'M12 5v14M5 12h14', hide: true, tap: 'ghost .7s ease-out', hold: 'ghost .5s ease-out infinite' },
+      { d: 'M12 5v14M5 12h14', hide: true, hold: 'ghost .5s ease-out .25s infinite' },
     ],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
@@ -277,12 +286,11 @@ const MOTION_CSS = `
 ${flagFrames('flutter', [['0%', 0, 1.6], ['25%', Q, 1.6], ['50%', 2 * Q, 1.6], ['75%', 3 * Q, 1.6], ['100%', 4 * Q, 1.6]])}
 ${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], ['60%', 3 * Q, 1.1], ['80%', 4 * Q, 0.5], ['100%', 5 * Q, 0]])}
 ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
-@keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
-@keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
-@keyframes om-stretch-y{0%{scale:1 0}55%{scale:1 1.25}80%{scale:1 .95}100%{scale:1 1}}
-@keyframes om-stretch-x{0%{scale:0 1}55%{scale:1.25 1}80%{scale:.95 1}100%{scale:1 1}}
-@keyframes om-breathe-y{0%,100%{scale:1 1}50%{scale:1 1.25}}
-@keyframes om-breathe-x{0%,100%{scale:1 1}50%{scale:1.25 1}}
+@keyframes om-twirl{from{rotate:0deg}to{rotate:180deg}}
+@keyframes om-retract{0%,100%{scale:1}45%{scale:.12}}
+@keyframes om-flex{0%,100%{scale:1}50%{scale:.55}}
+@keyframes om-click{0%,100%{scale:1}25%{scale:.72}60%{scale:1.15}}
+@keyframes om-ghost{0%{opacity:0;translate:0 0;scale:.9}15%{opacity:.9}100%{opacity:0;translate:7px -10px;scale:.35}}
 @keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 @keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
 @keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
@@ -361,7 +369,8 @@ const motion = (a: string | undefined, o = '12px 12px'): CSSProperties => ({
   transformOrigin: o,
   transformBox: 'view-box',
   animation: a
-    ?.split(',')
+    // кома всередині cubic-bezier(…) не розділяє анімації
+    ?.split(/,(?![^(]*\))/)
     .map((x) => x.trim().replace(/^(\S+)/, 'om-$1'))
     .join(', '),
 });
