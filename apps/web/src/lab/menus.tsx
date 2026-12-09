@@ -11,7 +11,7 @@ import { customVars, useAccent } from './wheel';
  */
 
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
-const CSS = `
+export const MENUS_CSS = `
 .om-menus, .om-menus .font-sans { font-family: var(--f-medeo), system-ui, sans-serif; font-feature-settings: 'ss03', 'ss04', 'ss05', 'ss06'; }
 .om-menus [data-accent] { font-weight: 800; font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; }
 .om-menus .om-noscroll { scrollbar-width: none; }
@@ -89,12 +89,12 @@ const G = ({ name, size = 18, className = '' }: { name: IconName; size?: number;
 const ru = (v: number) => `${v.toFixed(2).replace('.', ',')} ₴`;
 
 type Opt = { id: string; label: string; short: string; note?: string; off?: boolean };
-const COUNTRIES: Opt[] = [
+export const COUNTRIES: Opt[] = [
   { id: 'UA', label: 'Україна', short: 'UA', note: '9 мереж' },
   { id: 'DE', label: 'Німеччина', short: 'DE', note: '5 мереж' },
   { id: 'PL', label: 'Польща', short: 'PL', note: 'скоро', off: true },
 ];
-const CURRENCIES: Opt[] = [
+export const CURRENCIES: Opt[] = [
   { id: 'UAH', label: 'Гривня', short: '₴', note: 'UAH' },
   { id: 'EUR', label: 'Євро', short: '€', note: 'EUR' },
 ];
@@ -161,7 +161,7 @@ function OptionRows({ opts, value, pick, kind }: { opts: Opt[]; value: string; p
 }
 
 /** Кнопка-перемикач у шапці з випадним списком одного з трьох видів */
-function Select({ kind, icon, title, opts, sheetHost }: { kind: Kind; icon: IconName; title: string; opts: Opt[]; sheetHost?: boolean }) {
+export function Select({ kind, icon, title, opts, sheetHost, small }: { kind: Kind; icon: IconName; title: string; opts: Opt[]; sheetHost?: boolean; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(opts[0].id);
   const close = () => setOpen(false);
@@ -179,15 +179,15 @@ function Select({ kind, icon, title, opts, sheetHost }: { kind: Kind; icon: Icon
       aria-haspopup="listbox"
       title={title}
       onClick={() => setOpen((v) => !v)}
-      className={`relative z-20 flex h-9 items-center gap-1.5 border bg-white px-2.5 text-[14px] transition-colors ${open ? 'border-[var(--acc,#111)]' : 'border-[#cfcfcf]'}`}
+      className={`relative z-20 flex items-center gap-1.5 border bg-white transition-colors ${small ? 'h-8 px-2 text-[12px]' : 'h-9 px-2.5 text-[14px]'} ${open ? 'border-[var(--acc,#111)]' : 'border-[#cfcfcf]'}`}
     >
-      <G name={icon} size={16} />
+      <G name={icon} size={small ? 14 : 16} />
       <span className="inline-block min-w-[1.4em] overflow-hidden text-center">
         <span key={value} className="om-roll">
           {cur.short}
         </span>
       </span>
-      <G name="down" size={14} className="om-chev" />
+      <G name="down" size={small ? 12 : 14} className="om-chev" />
     </button>
   );
   if (kind === 'sheet')
@@ -503,7 +503,12 @@ function SearchAttached() {
 }
 
 /** B — на весь екран: шапка й категорії згортаються, поле піднімається, сканер поступається «Скасувати» */
-function SearchFull() {
+/**
+ * Пошук «на весь екран» (обрано 09.12): шапка згортається, поле стає вгору, сканер поступається «Скасувати»,
+ * а замість сторінки — підказки. header — що згортати, children — що підказки заступають.
+ * bleed — коли обгортка вже має відступи 16 px: підказки тоді виходять на всю ширину.
+ */
+export function SearchShell({ header, children, bleed }: { header: ReactNode; children: ReactNode; bleed?: boolean }) {
   const { q, set, open, setOpen, active, setActive, input, onKey, choose } = useSearch();
   const host = useRef<HTMLDivElement>(null);
   const cancel = () => {
@@ -512,13 +517,11 @@ function SearchFull() {
     input.current?.blur();
   };
   return (
-    <Phone chosen name="B · На весь екран" how="Шапка й категорії згортаються (0,28 с), поле стає вгору; сканер поступається «Скасувати»; підказки займають екран.">
+    <>
       <div className="om-collapse" data-shut={open || undefined}>
-        <div>
-          <Header />
-        </div>
+        <div>{header}</div>
       </div>
-      <div className={`flex gap-2 px-4 transition-[padding] duration-300 ${open ? 'pt-4' : ''}`}>
+      <div className={`flex gap-2 transition-[padding] duration-300 ${bleed ? '' : 'px-4'} ${open ? 'pt-4' : ''}`}>
         <div className={`flex h-11 flex-1 items-center gap-2 border px-3 transition-colors ${open ? 'border-[var(--acc,#111)]' : 'border-[#9a9a9a]'}`}>
           <G name="search" size={18} />
           <input
@@ -540,15 +543,23 @@ function SearchFull() {
         </button>
       </div>
       {open ? (
-        <div ref={host} className="om-rise">
+        <div ref={host} className={`om-rise min-h-[480px] ${bleed ? '-mx-4' : ''}`}>
           <Suggest q={q} active={active} setActive={setActive} choose={choose} />
         </div>
       ) : (
-        <>
-          <StaticChips />
-          <Grid items={GOODS['Усе']} />
-        </>
+        children
       )}
+    </>
+  );
+}
+
+function SearchFull() {
+  return (
+    <Phone chosen name="B · На весь екран" how="Шапка й категорії згортаються (0,28 с), поле стає вгору; сканер поступається «Скасувати»; підказки займають екран.">
+      <SearchShell header={<Header />}>
+        <StaticChips />
+        <Grid items={GOODS['Усе']} />
+      </SearchShell>
     </Phone>
   );
 }
@@ -793,13 +804,26 @@ function Categories({ kind }: { kind: Switch }) {
  * blur — стрічка рівна, краї розмиваються й тануть. Насиченість — як у E: вибрана 800, решта 400.
  * Перетягування пальцем: стрічка їде за пальцем, категорія, що опинилась посередині, наливається одразу.
  */
-function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
-  const n = CATS.length;
-  const [cur, setCur] = useState(0);
+export function LoopCats({
+  mode,
+  cats = CATS,
+  onPick,
+  grid = true,
+  initial = 0,
+}: {
+  mode: 'arc' | 'blur';
+  cats?: string[];
+  onPick?: (cat: string, dir: number) => void;
+  grid?: boolean;
+  /** з якої категорії почати — щоб стрічка пам'ятала вибір, коли її знову показують */
+  initial?: number;
+}) {
+  const n = cats.length;
+  const [cur, setCur] = useState(initial);
   const [dir, setDir] = useState(1);
   const meas = useRef<HTMLDivElement>(null);
   const [w, setW] = useState<{ norm: number[]; sel: number[] } | null>(null);
-  const [from, setFrom] = useState(0);
+  const [from, setFrom] = useState(initial);
   // Перетягування: зсув стрічки від пальця; null — не тягнуть
   const [drag, setDrag] = useState<number | null>(null);
   const grab = useRef<{ x0: number; base: number; id: number; moved: boolean; scale: number } | null>(null);
@@ -815,7 +839,7 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
   }, [n]);
   // Зсув кожної категорії від вибраної — найкоротшим шляхом по колу
   const offsOf = (c: number) =>
-    CATS.map((_, i) => {
+    cats.map((_, i) => {
       let k = (i - c + n) % n;
       if (k > n / 2) k -= n;
       return k;
@@ -838,9 +862,11 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
   const jumped = offs.map((k, i) => Math.abs(k - before[i]) !== Math.abs(offs[from]));
   const go = (i: number) => {
     if (i === cur) return;
-    setDir(offs[i] > 0 ? 1 : -1);
+    const d = offs[i] > 0 ? 1 : -1;
+    setDir(d);
     setFrom(cur);
     setCur(i);
+    onPick?.(cats[i], d);
   };
   const dx = drag ?? 0;
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -904,12 +930,12 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
         }}
       >
         <div ref={meas} aria-hidden className="invisible absolute top-0 left-0 flex whitespace-nowrap">
-          {CATS.map((c) => (
+          {cats.map((c) => (
             <span key={c} style={{ fontSize: 14, fontWeight: 400 }}>
               {c}
             </span>
           ))}
-          {CATS.map((c) => (
+          {cats.map((c) => (
             <span key={'s' + c} style={{ fontSize: 16, fontWeight: 800 }}>
               {c}
             </span>
@@ -917,7 +943,7 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
         </div>
         {/* Позначка середини — маленька риска акценту під вибраною */}
         <span aria-hidden className="absolute bottom-1 left-1/2 h-[3px] w-4 -translate-x-1/2 bg-[var(--acc,#111)]" />
-        {CATS.map((c, i) => {
+        {cats.map((c, i) => {
           const k = offs[i];
           const on = k === 0;
           const x = pos(k) + dx;
@@ -951,7 +977,7 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
           );
         })}
       </div>
-      <SwitchGrid cat={CATS[cur]} dir={dir} />
+      {grid && <SwitchGrid cat={cats[cur]} dir={dir} />}
     </>
   );
 }
@@ -972,7 +998,7 @@ export function MenusBoard() {
   const vars = customVars(useAccent());
   return (
     <div className={`${medeoSans.variable} om-menus w-[1760px] space-y-14 bg-[#f7f7f5] p-8 font-sans text-[#111]`} style={vars}>
-      <style>{CSS}</style>
+      <style>{MENUS_CSS}</style>
       <Section title="Список вибору — країна й валюта" sub="Тисніть «UA» або «₴» у шапці. Значення на кнопці котиться вгору, як цифри ціни; стрілка обертається.">
         <Phone name="A · Шторка" how="Розгортається з-під кнопки згори вниз (0,24 с), рядки доїжджають по черзі; кнопка й панель — одна рамка в колір акценту.">
           <Header kind="curtain" />
