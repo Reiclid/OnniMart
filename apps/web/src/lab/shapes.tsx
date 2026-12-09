@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { medeoSans } from './fonts';
 
 /**
@@ -16,7 +16,6 @@ const HOT = '#ff5b1f';
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)';
 const ROLL = 56;
-const GAP = 84;
 
 const CSS = `
 .om-shapes { font-family: var(--f-medeo), system-ui, sans-serif; font-feature-settings: 'ss03', 'ss04', 'ss05', 'ss06'; }
@@ -40,17 +39,6 @@ const CSS = `
   78% { transform: translateY(-14px) rotateY(190deg); animation-timing-function: ease-in; }
   100% { transform: translateY(0) rotateY(210deg); }
 }
-.om3-fall { animation: om3-fall .8s .15s both; }
-@keyframes om3-fall {
-  0% { transform: translateY(-${GAP}px); animation-timing-function: cubic-bezier(.5,0,1,1); }
-  55% { transform: translateY(0); animation-timing-function: ease-out; }
-  72% { transform: translateY(-12px); animation-timing-function: ease-in; }
-  100% { transform: translateY(0); }
-}
-.om3-door-l { animation: om3-door-l 1.3s both; }
-.om3-door-r { animation: om3-door-r 1.3s both; }
-@keyframes om3-door-l { 0% { transform: rotateZ(0); } 14%, 55% { transform: rotateZ(80deg); } 100% { transform: rotateZ(0); } }
-@keyframes om3-door-r { 0% { transform: rotateZ(0); } 14%, 55% { transform: rotateZ(-80deg); } 100% { transform: rotateZ(0); } }
 .om3-pop { animation: om3-pop .4s .55s ${SPRING} both; }
 @keyframes om3-pop { from { opacity: 0; transform: translateY(6px) scale(.9); } }
 .om3-toast { animation: om3-toast 3.6s ${EASE} both; }
@@ -75,10 +63,13 @@ type Colors = { edge: string; ink: string; hot: string };
 const ON_BLUE: Colors = { edge: GROUND, ink: INK, hot: HOT };
 const ON_WHITE: Colors = { edge: '#ffffff', ink: GROUND, hot: HOT };
 const PaintCtx = createContext<Colors>(ON_BLUE);
+/** Товщина ліній у px сцени: зменшена сцена товщає лінії, щоб на екрані лишалось 1,5 px */
+const StrokeCtx = createContext(1.5);
 const usePaint = () => {
   const c = useContext(PaintCtx);
+  const sw = useContext(StrokeCtx);
   return (look: Look, hot?: boolean): CSSProperties =>
-    look === 'fill' ? { background: hot ? c.hot : c.ink, border: `1.5px solid ${c.edge}`, color: c.edge } : { background: 'transparent', border: `1.5px solid ${hot ? c.hot : c.ink}`, color: c.ink };
+    look === 'fill' ? { background: hot ? c.hot : c.ink, border: `${sw}px solid ${c.edge}`, color: c.edge } : { background: 'transparent', border: `${sw}px solid ${hot ? c.hot : c.ink}`, color: c.ink };
 };
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -96,7 +87,7 @@ function N({ t, className = '', style, children }: { t?: string; className?: str
 function Stage({ x = '50%', y, k = 1, view, children }: { x?: number | string; y: number; k?: number; view: string; children: ReactNode }) {
   return (
     <N style={{ left: x, top: y }} t={`scale3d(${k}, ${k}, ${k}) ${view}`}>
-      {children}
+      <StrokeCtx.Provider value={1.5 / Math.min(1, k)}>{children}</StrokeCtx.Provider>
     </N>
   );
 }
@@ -130,6 +121,7 @@ function Box({ w, h = w, d = w, look, hot, open, front }: { w: number; h?: numbe
 /** Правильна n-кутна піраміда: основа з апотемою r на висоті 0, верхівка на h вище */
 function Cone({ n = 4, r, h, look, hot }: { n?: number; r: number; h: number; look: Look; hot?: boolean }) {
   const c = useContext(PaintCtx);
+  const sw = useContext(StrokeCtx);
   const side = 2 * r * Math.tan(Math.PI / n);
   const l = Math.hypot(h, r);
   const tilt = (Math.atan2(r, h) * 180) / Math.PI;
@@ -150,11 +142,11 @@ function Cone({ n = 4, r, h, look, hot }: { n?: number; r: number; h: number; lo
           height={l}
           style={{ left: -side / 2, top: -l, transformOrigin: '50% 100%', transform: `rotateY(${(i * 360) / n}deg) translateZ(${r}px) rotateX(${tilt}deg)` }}
         >
-          <polygon points={`${side / 2},0.75 ${side - 0.75},${l - 0.75} 0.75,${l - 0.75}`} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />
+          <polygon points={`${side / 2},${sw / 2} ${side - sw / 2},${l - sw / 2} ${sw / 2},${l - sw / 2}`} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
         </svg>
       ))}
       <svg className="absolute overflow-visible" width={2 * R} height={2 * R} style={{ left: -R, top: -R, transform: 'rotateX(90deg)' }}>
-        <polygon points={base} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />
+        <polygon points={base} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -255,6 +247,7 @@ function Steps({ prices, labels = true }: { prices: number[]; labels?: boolean }
 function Roller({ onRoll }: { onRoll: () => void }) {
   const look = useLook('line');
   const c = useContext(PaintCtx);
+  const sw = useContext(StrokeCtx);
   return (
     <N className="om3-belt">
       <div
@@ -265,7 +258,7 @@ function Roller({ onRoll }: { onRoll: () => void }) {
           width: 8 * ROLL,
           height: ROLL,
           transform: 'rotateX(90deg)',
-          backgroundImage: `repeating-linear-gradient(90deg, ${c.ink} 0 1.5px, transparent 1.5px ${ROLL}px)`,
+          backgroundImage: `repeating-linear-gradient(90deg, ${c.ink} 0 ${sw}px, transparent ${sw}px ${ROLL}px)`,
           maskImage: 'linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent)',
           opacity: 0.55,
         }}
@@ -378,45 +371,70 @@ function useCarton() {
   return { count, closed, add };
 }
 
-const PW = 130;
-const PD = 80;
-/** Ціна провалюється: кубик стоїть на «полиці» старої ціни, люк відчиняється — і він падає на нову */
-function Trapdoor({ fallen, n, labels = true }: { fallen: boolean; n: number; labels?: boolean }) {
-  const look = useLook('fill');
+const HIST = [47.9, 49.9, 48.5, 49.9, 49.9];
+const NOW = 43.9;
+const BW = 24;
+const BG = 14;
+const barH = (p: number) => (p - 30) * 5;
+/**
+ * Стовпчики історії ціни: кожен — ціна за день, останній — сьогодні (зафарбований).
+ * Ціна впала — останній просідає нижче за всі попередні, а контур старої висоти лишається.
+ */
+function Bars({ fallen, labels = true, mini }: { fallen: boolean; labels?: boolean; mini?: boolean }) {
   const line = useLook('line');
+  const fill = useLook('fill');
   const c = useContext(PaintCtx);
-  const C = 36;
+  // Мала версія (значок): лише «учора» й «сьогодні», товсті стовпчики, без підлоги й контуру старої висоти
+  const hist = mini ? HIST.slice(-2) : HIST;
+  const bw = mini ? 44 : BW;
+  const bg = mini ? 12 : BG;
+  const H0 = barH(hist[hist.length - 1]);
+  const span = hist.length * bw + (hist.length - 1) * bg;
+  const x = (i: number) => -span / 2 + bw / 2 + i * (bw + bg);
+  const lastX = x(hist.length - 1);
   return (
     <>
-      <Face w={PW} h={PD} t="rotateX(90deg)" look={line} />
-      <N t={`translate3d(${-PW / 2}px, ${-GAP}px, 0)`}>
-        <N key={`l${n}`} className={fallen ? 'om3-door-l' : ''}>
-          <Face w={PW / 2} h={PD} t={`translateX(${PW / 4}px) rotateX(90deg)`} look={line} />
-        </N>
-      </N>
-      <N t={`translate3d(${PW / 2}px, ${-GAP}px, 0)`}>
-        <N key={`r${n}`} className={fallen ? 'om3-door-r' : ''}>
-          <Face w={PW / 2} h={PD} t={`translateX(${-PW / 4}px) rotateX(90deg)`} look={line} />
-        </N>
-      </N>
-      <N key={`c${n}`} className={fallen ? 'om3-fall' : ''} t={fallen ? undefined : `translateY(${-GAP}px)`}>
-        <N t={`translateY(${-C / 2}px)`}>
-          <Box w={C} look={look} hot={fallen} front={<span className="text-[15px] font-bold">₴</span>} />
-        </N>
-      </N>
+      {!mini && <Face w={span + 36} h={BW + 30} t="rotateX(90deg)" look={line} />}
+      {hist.map((p, i) => {
+        const last = i === hist.length - 1;
+        const h = last && fallen ? barH(NOW) : barH(p);
+        return (
+          <N key={i} t={`translateX(${x(i)}px)`}>
+            {last && fallen && !mini && (
+              <N t={`translateY(${-H0 / 2}px)`}>
+                <Box w={BW + 4} h={H0} d={BW + 4} look="line" />
+              </N>
+            )}
+            <N t={`scaleY(${h / H0})`} style={{ transition: last ? 'transform .8s cubic-bezier(.4,1.7,.5,1)' : undefined }}>
+              <N t={`translateY(${-H0 / 2}px)`}>
+                <Box w={bw} h={H0} d={bw} look={last ? fill : line} hot={last && fallen} />
+              </N>
+            </N>
+          </N>
+        );
+      })}
       {labels && (
         <>
-          <N t={`translate3d(${PW / 2 + 14}px, ${-GAP}px, 0)`}>
+          <N t={`translate3d(${lastX + BW / 2 + 12}px, ${-H0}px, 0)`}>
             <div className="absolute -translate-y-1/2 text-[14px] whitespace-nowrap tabular-nums transition-opacity" style={{ color: c.ink, opacity: fallen ? 0.55 : 1, textDecoration: fallen ? 'line-through' : undefined }}>
-              49,90 ₴
+              {ua(HIST[HIST.length - 1])} ₴
             </div>
           </N>
-          <N t={`translate3d(${PW / 2 + 14}px, 0, 0)`}>
-            {fallen && (
-              <div key={n} className="om3-pop absolute -translate-y-1/2 text-[14px] font-bold whitespace-nowrap tabular-nums" style={{ color: c.hot }}>
-                43,90 ₴
+          {fallen && (
+            <N t={`translate3d(${lastX + BW / 2 + 12}px, ${-barH(NOW)}px, 0)`}>
+              <div className="om3-pop absolute -translate-y-1/2 text-[15px] font-bold whitespace-nowrap tabular-nums" style={{ color: c.hot }}>
+                {ua(NOW)} ₴ · −12 %
               </div>
-            )}
+            </N>
+          )}
+          <N t={`translate3d(${-span / 2}px, 22px, ${BW / 2 + 16}px)`}>
+            <div className="absolute flex text-[11px] whitespace-nowrap opacity-70" style={{ color: c.ink, gap: BG, width: span }}>
+              {['пн', 'вт', 'ср', 'чт', 'сьогодні'].map((d, i) => (
+                <span key={d} className="text-center" style={{ width: i === HIST.length - 1 ? undefined : BW }}>
+                  {d}
+                </span>
+              ))}
+            </div>
           </N>
         </>
       )}
@@ -424,40 +442,196 @@ function Trapdoor({ fallen, n, labels = true }: { fallen: boolean; n: number; la
   );
 }
 
-/** Дзига: крутиться, сповільнюється, хитається дедалі ширше й падає; kick — закрутити знову */
-function SpinTop({ kick }: { kick: number }) {
+/** Маленькі стовпчики в значку сповіщення: просідають за мить після появи */
+function ToastBars() {
+  const [fallen, setFallen] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setFallen(true), 500);
+    return () => clearTimeout(id);
+  }, []);
+  return <Bars fallen={fallen} labels={false} mini />;
+}
+
+/*
+ * Дзига — важка симетрична дзига з нерухомим вістрям (дзига Лагранжа), кути Ейлера φ (прецесія), θ (нахил), ψ (власне обертання).
+ * Ціле: I₁θ̈ = I₁φ̇²·sinθ·cosθ − I₃ω₃φ̇·sinθ + Mgl·sinθ, φ̇ = (p_φ − I₃ω₃·cosθ) / (I₁·sin²θ).
+ * Тертя у вістрі повільно забирає ω₃ і p_φ. Поки ω₃² > 4MglI₁/I₃², дзига стійка й «спить»; нижче — нутація росте,
+ * і вона падає, доки обідок не торкнеться підлоги (θ = 90° − atan(R/H)). Далі котиться по обідку без ковзання
+ * (ψ̇ = −φ̇/cosθ), гальмує й зупиняється. Тінь — проєкція вершин на підлогу від світла згори-збоку.
+ */
+const TOP_R = 40;
+const TOP_H = 64;
+const I3 = 0.3 * TOP_R * TOP_R;
+const I1 = 0.6 * ((TOP_R * TOP_R) / 4 + TOP_H * TOP_H);
+const ARM = 0.75 * TOP_H;
+const GRAV = 1500;
+const WEAR = 0.12;
+const SPIN0 = 150;
+const TILT0 = 0.1;
+const TH_C = Math.PI / 2 - Math.atan(TOP_R / TOP_H);
+/** Видиме власне обертання повільніше за справжнє: 24 кадри на секунду справжнє не покажуть, буде стробоскоп */
+const SHOW_SPIN = 0.05;
+const LIGHT = { x: 0.45, z: 0.3 };
+type V3 = [number, number, number];
+const TOP_PTS: V3[] = [
+  [0, 0, 0],
+  ...Array.from({ length: 8 }, (_, k): V3 => {
+    const a = Math.PI / 8 + (k * Math.PI) / 4;
+    const r = TOP_R / Math.cos(Math.PI / 8);
+    return [r * Math.cos(a), -TOP_H, r * Math.sin(a)];
+  }),
+  [0, -TOP_H - 16, 0],
+  ...([-4.5, 4.5] as const).flatMap((x) => ([-4.5, 4.5] as const).map((z): V3 => [x, -114, z])),
+];
+const rotY = (a: number, [x, y, z]: V3): V3 => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+const rotZ = (a: number, [x, y, z]: V3): V3 => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
+/** Опукла оболонка точок (монотонний ланцюг) */
+function hull(pts: [number, number][]) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list: [number, number][]) => {
+    const out: [number, number][] = [];
+    for (const q of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+      out.push(q);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(p), ...half([...p].reverse())];
+}
+
+type TopState = { mode: 'spin' | 'lie' | 'rest' | 'lift'; th: number; thd: number; w3: number; pf: number; fd: number; phi: number; psi: number; t: number; th0: number; boost: number };
+/** Найбільше власне обертання, рад/с: удари не розкручують дзигу безмежно */
+const SPIN_MAX = 320;
+/** Як швидко удар передає обертання, рад/с²: розгін за ~0,1 с, без ривка */
+const WHIP_RATE = 800;
+function spinUp(s: TopState) {
+  s.mode = 'spin';
+  s.th = TILT0;
+  s.thd = 0;
+  s.w3 = SPIN0;
+  // Повільна прецесія стійкої дзиги: Ω = Mgl / (I₃ω₃)
+  s.fd = (GRAV * ARM) / (I3 * SPIN0);
+  s.pf = I1 * s.fd * Math.sin(s.th) ** 2 + I3 * s.w3 * Math.cos(s.th);
+}
+function stepTop(s: TopState, dt: number) {
+  if (s.mode === 'spin') {
+    if (s.boost > 0) {
+      // Удар по дзизі — момент сили вздовж осі: росте ω₃, а з ним вертикальна складова моменту імпульсу
+      const dw = Math.min(s.boost, WHIP_RATE * dt, SPIN_MAX - s.w3);
+      s.w3 += Math.max(0, dw);
+      s.pf += I3 * Math.max(0, dw) * Math.cos(s.th);
+      s.boost = dw > 0 ? s.boost - dw : 0;
+    }
+    const sn = Math.sin(s.th);
+    const cs = Math.cos(s.th);
+    s.fd = (s.pf - I3 * s.w3 * cs) / (I1 * sn * sn);
+    const thdd = (I1 * s.fd * s.fd * sn * cs - I3 * s.w3 * s.fd * sn + GRAV * ARM * sn) / I1 - 0.3 * s.thd;
+    s.thd += thdd * dt;
+    s.th += s.thd * dt;
+    if (s.th < 0.01) {
+      s.th = 0.01;
+      s.thd = Math.abs(s.thd);
+    }
+    const wear = Math.exp(-WEAR * dt);
+    s.w3 *= wear;
+    s.pf *= wear;
+    s.phi += s.fd * dt;
+    s.psi += (s.w3 - s.fd * cs) * dt * SHOW_SPIN;
+    if (s.th >= TH_C) {
+      s.th = TH_C;
+      if (s.thd > 0.35) s.thd *= -0.35;
+      else {
+        // Ліг на обідок: частина обертання йде в кочення, решта — в удар
+        s.mode = 'lie';
+        s.thd = 0;
+        s.fd *= 0.5;
+      }
+    }
+  } else if (s.mode === 'lie') {
+    const brake = 1.1 * dt;
+    s.fd = Math.abs(s.fd) <= brake ? 0 : s.fd - Math.sign(s.fd) * brake;
+    s.phi += s.fd * dt;
+    s.psi += (-s.fd / Math.cos(TH_C)) * dt;
+    if (s.fd === 0) {
+      s.mode = 'rest';
+      s.t = 0;
+    }
+  } else if (s.mode === 'rest') {
+    s.t += dt;
+    if (s.t > 1.6) {
+      s.mode = 'lift';
+      s.t = 0;
+      s.th0 = s.th;
+    }
+  } else {
+    s.t += dt;
+    const u = Math.min(1, s.t / 0.6);
+    s.th = s.th0 + (TILT0 - s.th0) * (1 - (1 - u) ** 3);
+    if (u >= 1) spinUp(s);
+  }
+}
+
+/** Тап по дзизі: крутиться — розганяється; лежить — піднімається й закручується знову */
+function whip(s: TopState) {
+  if (s.mode === 'lie' || s.mode === 'rest') {
+    s.mode = 'lift';
+    s.t = 0;
+    s.th0 = s.th;
+  } else s.boost = Math.min(s.boost + 70, SPIN_MAX);
+}
+
+/**
+ * Дзига: фізика вище. hit — кнопка поверх сцени; її натискання ловимо напряму, без стану React,
+ * щоб розгін почався в тому самому кадрі й нічого не перемальовувалось.
+ */
+function SpinTop({ hit }: { hit: RefObject<HTMLButtonElement | null> }) {
   const look = useLook('fill');
   const el = useRef<HTMLDivElement>(null);
-  const st = useRef({ w: 24, s: 0, p: 0, pv: 1.5, tilt: 4, rest: 0 });
+  const shade = useRef<SVGPolygonElement>(null);
+  const st = useRef<TopState>({ mode: 'spin', th: TILT0, thd: 0, w3: 0, pf: 0, fd: 0, phi: 0, psi: 0, t: 0, th0: 0, boost: 0 });
   useEffect(() => {
-    const t = st.current;
-    t.w = 24;
-    t.pv = 1.5;
-    t.rest = 0;
-  }, [kick]);
+    spinUp(st.current);
+    const btn = hit.current;
+    if (!btn) return;
+    const onDown = () => whip(st.current);
+    // Клавіатура: Enter і пробіл дають click без вказівника
+    const onKey = (e: MouseEvent) => {
+      if (e.detail === 0) whip(st.current);
+    };
+    btn.addEventListener('pointerdown', onDown);
+    btn.addEventListener('click', onKey);
+    return () => {
+      btn.removeEventListener('pointerdown', onDown);
+      btn.removeEventListener('click', onKey);
+    };
+  }, [hit]);
   useEffect(() => {
     const node = el.current;
-    if (!node) return;
+    const poly = shade.current;
+    if (!node || !poly) return;
+    const draw = () => {
+      const s = st.current;
+      node.style.transform = `rotateY(${s.phi}rad) rotateZ(${s.th}rad) rotateY(${s.psi}rad)`;
+      const flat = TOP_PTS.map((p): [number, number] => {
+        const [x, y, z] = rotY(s.phi, rotZ(s.th, rotY(s.psi, p)));
+        return [x - y * LIGHT.x, z - y * LIGHT.z];
+      });
+      poly.setAttribute('points', hull(flat).map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' '));
+    };
     if (reduced()) {
-      node.style.transform = 'rotateZ(8deg)';
+      draw();
       return;
     }
     let id = 0;
-    const tick = () => {
-      const t = st.current;
-      const up = t.w > 3;
-      t.w *= up ? 0.9965 : 0.93;
-      const slow = Math.min(1, 1 - t.w / 24);
-      t.pv = up ? 1.5 + slow * 7 : t.pv * 0.975;
-      t.s += t.w;
-      t.p += t.pv;
-      t.tilt += ((up ? 4 + slow * slow * 24 : 74) - t.tilt) * (up ? 0.04 : 0.08);
-      if (!up && t.pv < 0.05 && ++t.rest > 150) {
-        t.w = 24;
-        t.pv = 1.5;
-        t.rest = 0;
-      }
-      node.style.transform = `rotateY(${t.p}deg) rotateZ(${t.tilt}deg) rotateY(${t.s - t.p}deg)`;
+    let last = 0;
+    const tick = (now: number) => {
+      const dt = last ? Math.min(1 / 30, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const n = Math.max(1, Math.round(dt * 240));
+      for (let i = 0; i < n; i++) stepTop(st.current, dt / n);
+      draw();
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
@@ -465,7 +639,9 @@ function SpinTop({ kick }: { kick: number }) {
   }, []);
   return (
     <>
-      <div className="f3 rounded-full" style={{ left: -46, top: -46, width: 92, height: 92, background: 'rgba(0,0,40,.16)', transform: 'rotateX(90deg)' }} />
+      <svg className="absolute overflow-visible" width={1} height={1} style={{ left: 0, top: 0, transform: 'rotateX(90deg)', filter: 'blur(1.5px)' }} aria-hidden>
+        <polygon ref={shade} fill="rgba(0,0,40,.2)" />
+      </svg>
       <div ref={el} className="p3">
         <N t="translateY(-64px) rotateX(180deg)">
           <Cone n={8} r={40} h={64} look={look} />
@@ -511,12 +687,21 @@ function Floaters({ y, x = '50%' }: { y: number; x?: string }) {
 
 // ——— Плитки на кобальті ———
 
-function Tile({ n, name, what, children, onPointerMove }: { n: number; name: string; what: string; children: ReactNode; onPointerMove?: (e: ReactPointerEvent<HTMLDivElement>) => void }) {
+/** Вердикт власника 09.12: yes — подобається, redo — подобається, але переробити (коло 3), no — не підійшло */
+type Verdict = 'yes' | 'redo' | 'no';
+const VERDICT: Record<Verdict, { label: string; cls: string }> = {
+  yes: { label: 'подобається', cls: 'bg-[#111] text-white' },
+  redo: { label: 'коло 3', cls: 'bg-[#0a4bff] text-white' },
+  no: { label: 'не підійшло', cls: 'bg-[#e4e4e4] text-[#555]' },
+};
+
+function Tile({ n, name, what, verdict, children, onPointerMove }: { n: number; name: string; what: string; verdict: Verdict; children: ReactNode; onPointerMove?: (e: ReactPointerEvent<HTMLDivElement>) => void }) {
   return (
-    <div className="w-[400px] space-y-2">
+    <div className={`w-[400px] space-y-2 ${verdict === 'no' ? 'opacity-50' : ''}`}>
       <div className="flex items-baseline gap-2 text-[15px] font-semibold">
         <span className="text-[#767676] tabular-nums">{n}</span>
         {name}
+        <span className={`px-1.5 text-[11px] font-normal ${VERDICT[verdict].cls}`}>{VERDICT[verdict].label}</span>
       </div>
       <div className="h-10 text-[12px] leading-snug text-[#767676]">{what}</div>
       <div className="relative h-[400px] overflow-hidden select-none" style={{ background: GROUND, color: INK, perspective: '900px' }} onPointerMove={onPointerMove}>
@@ -533,7 +718,7 @@ function VariantsTile() {
   const [sel, setSel] = useState(1);
   const p = PACKS[sel];
   return (
-    <Tile n={1} name="Картка товару · варіанти" what="Стопка кубів: розмір — об'єм. Вибраний піднімається, щоб було видно: більше пакування — дешевше за літр.">
+    <Tile n={1} verdict="yes" name="Картка товару · варіанти" what="Стопка кубів: розмір — об'єм. Вибраний піднімається, щоб було видно: більше пакування — дешевше за літр.">
       <Stage y={210} view="rotateX(-18deg) rotateY(-26deg)">
         <Packs sel={sel} />
       </Stage>
@@ -561,7 +746,7 @@ function VariantsTile() {
 function PodiumTile() {
   const [prices, setPrices] = useState([49.9, 47.5, 45.9]);
   return (
-    <Tile n={2} name="Порівняння цін у мережах" what="Пірамідка зі сходинок. Найдешевша мережа вистрибує на верхівку, решта осідає нижче.">
+    <Tile n={2} verdict="no" name="Порівняння цін у мережах" what="Пірамідка зі сходинок. Найдешевша мережа вистрибує на верхівку, решта осідає нижче.">
       <Stage y={236} view="rotateX(-20deg) rotateY(-24deg)">
         <Steps prices={prices} />
       </Stage>
@@ -589,7 +774,7 @@ function RollingTile() {
   const [n, setN] = useState(0);
   const done = n % 4;
   return (
-    <Tile n={3} name="Завантаження й оновлення цін" what="Куб перекочується з грані на грань. Кожен перекат — одна мережа оновилась: видно, що не зависло.">
+    <Tile n={3} verdict="yes" name="Завантаження й оновлення цін" what="Куб перекочується з грані на грань. Кожен перекат — одна мережа оновилась: видно, що не зависло.">
       <Stage y={200} view="rotateX(-24deg) rotateY(-34deg)">
         <Roller onRoll={() => setN((v) => v + 1)} />
       </Stage>
@@ -614,6 +799,7 @@ function UnfoldTile() {
   return (
     <Tile
       n={4}
+      verdict="yes"
       name="Порожній пошук"
       what="Куб розкладається в плоску розгортку й складається назад: «коробки немає». Нахиляється за курсором."
       onPointerMove={(e) => {
@@ -640,7 +826,7 @@ function UnfoldTile() {
 function CartonTile() {
   const { count, closed, add } = useCarton();
   return (
-    <Tile n={5} name="Порожнє «Збережене»" what="Картонна коробка з клапанами, що ледь дихають. Після ♡ товар падає всередину, клапани складаються й знову відкриваються.">
+    <Tile n={5} verdict="yes" name="Порожнє «Збережене»" what="Картонна коробка з клапанами, що ледь дихають. Після ♡ товар падає всередину, клапани складаються й знову відкриваються.">
       <Stage y={250} view="rotateX(-26deg) rotateY(-32deg)">
         <Carton count={count} closed={closed} />
       </Stage>
@@ -657,34 +843,29 @@ function CartonTile() {
   );
 }
 
-/** Люк: fallen — кубик провалився; replay — ще раз із самого верху */
+/** Ціна впала: fallen — останній стовпчик уже просів; play — показати ще раз із самого початку */
 function useDrop() {
-  const [state, setState] = useState({ fallen: false, n: 0 });
+  const [fallen, setFallen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const play = () => {
     clearTimeout(timer.current);
-    if (!state.fallen) return setState((s) => ({ fallen: true, n: s.n + 1 }));
-    setState((s) => ({ ...s, fallen: false }));
-    timer.current = setTimeout(() => setState((s) => ({ fallen: true, n: s.n + 1 })), 450);
+    if (!fallen) return setFallen(true);
+    setFallen(false);
+    timer.current = setTimeout(() => setFallen(true), 900);
   };
-  return { ...state, play };
+  return { fallen, play };
 }
 
 function DropTile() {
-  const { fallen, n, play } = useDrop();
+  const { fallen, play } = useDrop();
   return (
-    <Tile n={6} name="Сповіщення про знижку" what="Кубик стоїть на «полиці» старої ціни. Ціна впала — полиця відчиняється, і він провалюється на нову, нижчу.">
-      <Stage x="44%" y={226} view="rotateX(-20deg) rotateY(-28deg)">
-        <Trapdoor fallen={fallen} n={n} />
+    <Tile n={6} verdict="redo" name="Сповіщення про знижку · стовпчики" what="Історія ціни стовпчиками за п'ять днів. Ціна впала — сьогоднішній стовпчик просідає нижче за всі попередні, контур старої висоти лишається.">
+      <Stage x="38%" y={232} view="rotateX(-16deg) rotateY(-24deg)">
+        <Bars fallen={fallen} />
       </Stage>
       <div className="absolute inset-x-0 bottom-0 space-y-3 p-5">
-        <div className="flex justify-between text-[13px]">
-          <span>METRO · Coca-Cola 1 л</span>
-          <span className="tabular-nums transition-opacity" style={{ opacity: fallen ? 1 : 0 }}>
-            −12 %
-          </span>
-        </div>
+        <div className="text-[13px]">METRO · Coca-Cola 1 л</div>
         <button type="button" data-no-pan onClick={play} className="h-9 w-full text-[14px] font-semibold" style={btn(false)}>
           {fallen ? 'Ще раз' : 'Ціна впала'}
         </button>
@@ -696,7 +877,7 @@ function DropTile() {
 function DepthTile() {
   const [y, setY] = useState(0);
   return (
-    <Tile n={7} name="Головна на десктопі · тло" what="Куб, піраміда, октаедр і стовпчик на різній глибині ледь пливуть при прокрутці. Прокрутіть плитку колесом.">
+    <Tile n={7} verdict="no" name="Головна на десктопі · тло" what="Куб, піраміда, октаедр і стовпчик на різній глибині ледь пливуть при прокрутці. Прокрутіть плитку колесом.">
       <div className="pointer-events-none absolute inset-0 opacity-70">
         <Floaters y={y} />
       </div>
@@ -719,9 +900,9 @@ function DepthTile() {
 }
 
 function TopTile() {
-  const [kick, setKick] = useState(0);
+  const hit = useRef<HTMLButtonElement>(null);
   return (
-    <Tile n={8} name="Сторінка 404 · дзига" what="Дзига крутиться, сповільнюється, хитається дедалі ширше й падає. Клацніть — закрутиться знову.">
+    <Tile n={8} verdict="redo" name="Сторінка 404 · дзига" what="Справжня фізика: поки крутиться швидко — стоїть і повільно прецесує; сповільнилась — хитається й падає на обідок, котиться й зупиняється. Тінь — від світла згори. Тап розкручує її швидше; лежачу — піднімає й закручує.">
       <div className="absolute inset-x-5 top-5 space-y-1">
         <div className="text-[44px] leading-none tabular-nums" data-accent>
           404
@@ -729,9 +910,9 @@ function TopTile() {
         <div className="text-[13px] opacity-80">Такої сторінки немає — а дзига ще крутиться.</div>
       </div>
       <Stage y={318} view="rotateX(-14deg)">
-        <SpinTop kick={kick} />
+        <SpinTop hit={hit} />
       </Stage>
-      <button type="button" data-no-pan aria-label="Закрутити дзигу" onClick={() => setKick((v) => v + 1)} className="absolute inset-x-0 top-[110px] bottom-0 cursor-pointer" />
+      <button ref={hit} type="button" data-no-pan aria-label="Розкрутити дзигу" className="absolute inset-x-0 top-[110px] bottom-0 cursor-pointer touch-manipulation" />
     </Tile>
   );
 }
@@ -766,7 +947,7 @@ function MockProduct() {
   const [sel, setSel] = useState(1);
   const [prices, setPrices] = useState([49.9, 47.5, 45.9]);
   return (
-    <Mock title="Картка товару" where="Куби — над вибором об'єму, близько 60 px заввишки; рухаються лише при перемиканні. Сходинки — ліворуч від списку цін у мережах; при оновленні цін лідер перестрибує.">
+    <Mock title="Картка товару" where="Куби — над вибором об'єму, близько 60 px заввишки; рухаються лише при перемиканні. Сходинки біля цін у мережах не підійшли — там звичайний список.">
       <div className="flex h-12 items-center justify-between border-b border-[#e6e6e6] px-4 text-[18px]">
         <span>←</span>
         <span>♡</span>
@@ -799,20 +980,13 @@ function MockProduct() {
             оновити ↻
           </button>
         </div>
-        <div className="flex gap-3">
-          <D3 h={110} className="w-[130px] shrink-0">
-            <Stage y={100} k={0.5} view="rotateX(-20deg) rotateY(-24deg)">
-              <Steps prices={prices} labels={false} />
-            </Stage>
-          </D3>
-          <div className="flex-1 space-y-1.5 pt-2 text-[13px]">
-            {rankOf(prices).map((c, r) => (
-              <div key={CHAINS[c]} className="flex justify-between">
-                <span className={r === 0 ? 'font-semibold' : ''}>{CHAINS[c]}</span>
-                <span className={`tabular-nums ${r === 0 ? 'font-semibold text-[#ff5b1f]' : ''}`}>{ua(prices[c])} ₴</span>
-              </div>
-            ))}
-          </div>
+        <div className="space-y-1.5 text-[13px]">
+          {rankOf(prices).map((c, r) => (
+            <div key={CHAINS[c]} className="flex justify-between">
+              <span className={r === 0 ? 'font-semibold' : ''}>{CHAINS[c]}</span>
+              <span className={`tabular-nums ${r === 0 ? 'font-semibold text-[#ff5b1f]' : ''}`}>{ua(prices[c])} ₴</span>
+            </div>
+          ))}
         </div>
       </div>
     </Mock>
@@ -829,7 +1003,7 @@ function MockHome() {
   }, []);
   const done = n % 4;
   return (
-    <Mock title="Головна" where="Кубик 14 px замість годинника в рядку оновлення: котиться, поки приходять ціни. Знижка — сповіщення згори: у значку кубик провалюється крізь стару ціну (кожні 6 с для показу).">
+    <Mock title="Головна" where="Кубик 14 px замість годинника в рядку оновлення: котиться, поки приходять ціни. Знижка — сповіщення згори: у значку сьогоднішній стовпчик просідає нижче за попередні дні (кожні 6 с для показу).">
       <div className="flex h-12 items-center justify-between px-4">
         <Logo />
         <span className="flex gap-2">
@@ -862,9 +1036,9 @@ function MockHome() {
       </div>
       {toast > 0 && (
         <div key={toast} className="om3-toast absolute inset-x-3 top-3 flex items-center gap-3 bg-white p-2 shadow-[0_6px_24px_rgba(0,0,0,.16)]">
-          <D3 h={52} className="w-[56px] shrink-0 overflow-hidden bg-[#f3f4f7]">
-            <Stage x={24} y={44} k={0.26} view="rotateX(-20deg) rotateY(-28deg)">
-              <Trapdoor fallen n={toast} labels={false} />
+          <D3 h={56} className="w-[60px] shrink-0 overflow-hidden bg-[#f3f4f7]">
+            <Stage x={30} y={46} k={0.34} view="rotateX(-16deg) rotateY(-28deg)">
+              <ToastBars />
             </Stage>
           </D3>
           <div className="min-w-0 text-[13px] leading-tight">
@@ -941,9 +1115,9 @@ function MockSaved() {
 }
 
 function Mock404() {
-  const [kick, setKick] = useState(0);
+  const hit = useRef<HTMLButtonElement>(null);
   return (
-    <Mock title="404 і «немає зв'язку»" where="Дзига на весь перший екран — єдине місце, де 3D велике. Крутиться, падає, клацання закручує знову. Той самий екран — коли зник інтернет.">
+    <Mock title="404 і «немає зв'язку»" where="Дзига на весь перший екран — єдине місце, де 3D велике. Крутиться, падає; тап розкручує швидше, лежачу — піднімає. Той самий екран — коли зник інтернет.">
       <div className="flex h-12 items-center px-4">
         <Logo />
       </div>
@@ -955,57 +1129,12 @@ function Mock404() {
       </div>
       <D3 h={330}>
         <Stage y={270} k={1.1} view="rotateX(-14deg)">
-          <SpinTop kick={kick} />
+          <SpinTop hit={hit} />
         </Stage>
-        <button type="button" data-no-pan aria-label="Закрутити дзигу" onClick={() => setKick((v) => v + 1)} className="absolute inset-0 cursor-pointer" />
+        <button ref={hit} type="button" data-no-pan aria-label="Розкрутити дзигу" className="absolute inset-0 cursor-pointer touch-manipulation" />
       </D3>
       <div className="px-4">
         <div className="grid h-11 place-items-center bg-[#0a4bff] text-[14px] font-semibold text-white">На головну</div>
-      </div>
-    </Mock>
-  );
-}
-
-function MockDesktop() {
-  const [y, setY] = useState(0);
-  return (
-    <Mock
-      wide
-      title="Головна на десктопі"
-      where="Тіла лише контуром, тонко, праворуч за верхнім блоком; ледь пливуть при прокрутці й повільно обертаються. Нічого не заступають і не реагують на клік. На телефоні їх немає. Прокрутіть сторінку колесом."
-    >
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-[460px]" style={{ perspective: '900px' }}>
-        <Floaters y={y} />
-      </div>
-      <div className="om-noscroll absolute inset-0 overflow-y-auto" data-wheel data-no-pan onScroll={(e) => setY(e.currentTarget.scrollTop)}>
-        <div className="flex h-14 items-center justify-between border-b border-[#e6e6e6] px-8">
-          <Logo />
-          <span className="flex gap-2">
-            <Ph h={30} className="w-16" />
-            <Ph h={30} className="w-14" />
-          </span>
-        </div>
-        <div className="max-w-[520px] space-y-4 px-8 pt-12 pb-10">
-          <div className="text-[40px] leading-[1.05]" data-accent>
-            Ціни 14 мереж в одному місці
-          </div>
-          <div className="text-[15px] text-[#767676]">Один товар — усі пакування, усі мережі, дві країни.</div>
-          <div className="flex h-12 items-center border border-[#9a9a9a] px-4 text-[15px] text-[#8a8a8a]">Пошук товару або бренду</div>
-        </div>
-        <div className="space-y-4 px-8 pb-10">
-          <div className="text-[22px]" data-accent>
-            Найвигідніше в кількох мережах
-          </div>
-          <div className="grid grid-cols-4 gap-4">
-            {Array.from({ length: 12 }, (_, i) => (
-              <div key={i} className="space-y-2 bg-white/80">
-                <Ph h={150} />
-                <Ph h={10} className="w-3/4" />
-                <div className="text-[14px] font-semibold tabular-nums">{ua(29.9 + i * 7.5)} ₴</div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </Mock>
   );
@@ -1045,7 +1174,7 @@ export function ShapesBoard() {
             Куди це стає в інтерфейсі
           </div>
           <div className="max-w-[900px] text-[14px] leading-snug text-[#555]">
-            Ті самі тіла в каркасах екранів етапу 7. На білому тлі вони фарбуються кобальтом, акцент — помаранчевий. Розмір — від 14 до 120 px: 3D лише підказує, що відбувається, і ніколи не заступає ціни. На весь екран — тільки 404.
+            Ті самі тіла в каркасах екранів етапу 7. На білому тлі вони фарбуються кобальтом, акцент — помаранчевий. Розмір — від 14 до 120 px: 3D лише підказує, що відбувається, і ніколи не заступає ціни. На весь екран — тільки 404. Сходинки (2) і тло десктопа (7) не підійшли, їх тут немає.
           </div>
         </div>
         <div className="flex gap-[60px]">
@@ -1055,7 +1184,6 @@ export function ShapesBoard() {
           <MockSaved />
           <Mock404 />
         </div>
-        <MockDesktop />
       </ModeCtx.Provider>
     </div>
   );
