@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /**
  * Іконки застосунку: сітка 24 px, лінія 1,75 з прямими кінцями й кутами (як прямокутні кнопки, без
  * округлостей), колір — від тексту (`currentColor`). Малюнки наші, не з бібліотек.
  */
-const ICONS = {
+/** Набір 1 — лишається як попередня версія на полотні */
+const ICONS_V1 = {
   search: { label: 'Пошук', use: 'Поле пошуку, шапка', d: <path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15 15l5 5" /> },
   scan: { label: 'Сканер штрихкоду', use: 'Біля пошуку', d: <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8" /> },
   bell: { label: 'Сповіщення', use: 'Шапка, таб-бар, «Стежити»', d: <path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17ZM10 21.5h4" /> },
@@ -40,51 +41,370 @@ const ICONS = {
   external: { label: 'На сайт мережі', use: 'Рядок мережі', d: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /> },
 } satisfies Record<string, { label: string; use: string; d: ReactNode }>;
 
-export type IconName = keyof typeof ICONS;
 
-export function Glyph({ name, size = 24, className = '' }: { name: IconName; size?: number; className?: string }) {
+/**
+ * Частина іконки. Частини не торкаються одна одної: між ними щонайменше ~1 px зазору навіть з
+ * квадратними кінцями лінії, тож на 16 px іконка не злипається в пляму.
+ * tap — після короткого натискання, hold — поки затиснуто, idle — у спокої (лише в деяких).
+ * Значення — CSS animation без префікса: 'swing .7s' → 'om-swing .7s'.
+ */
+type Part = { d: string; o?: string; tap?: string; hold?: string; idle?: string; hide?: boolean; draw?: boolean; fill?: boolean; dx?: number; dy?: number };
+type Def = { label: string; use: string; o?: string; g?: { tap?: string; hold?: string; idle?: string }; parts: Part[] };
+
+const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
+const HEART = 'M12 20 4.5 12.5a4.2 4.2 0 0 1 6-6L12 8l1.5-1.5a4.2 4.2 0 0 1 6 6L12 20Z';
+const TILES: [number, number, number, number][] = [
+  [4, 4, -1, -1],
+  [14, 4, 1, -1],
+  [4, 14, -1, 1],
+  [14, 14, 1, 1],
+];
+
+/** Набір 2: частини розділені, кожна іконка відгукується на натискання й затискання */
+const ICONS = {
+  search: { label: 'Пошук', use: 'Поле пошуку, шапка', o: '10.5px 10.5px', g: { tap: 'tilt .45s', hold: 'orbit .9s linear infinite' }, parts: [{ d: ring(10.5, 10.5, 6) }, { d: 'M17 17l3.5 3.5' }] },
+  scan: {
+    label: 'Сканер штрихкоду',
+    use: 'Біля пошуку',
+    g: { tap: 'pulse .4s' },
+    parts: [
+      { d: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5' },
+      { d: 'M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8' },
+      { d: 'M5 12h14', hide: true, tap: 'scan .6s ease-in-out', hold: 'scan 1s ease-in-out infinite', idle: 'scan-idle 4s ease-in-out 1s infinite' },
+    ],
+  },
+  bell: {
+    label: 'Сповіщення',
+    use: 'Шапка, таб-бар, «Стежити»',
+    o: '12px 3.5px',
+    parts: [
+      { d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17Z', tap: 'swing .7s', hold: 'swing .7s infinite', idle: 'ring 6s 1s infinite' },
+      { d: 'M10.5 21.75h3', tap: 'swing .7s .07s', hold: 'swing .7s .07s infinite', idle: 'ring 6s 1.07s infinite' },
+    ],
+  },
+  heart: { label: 'В обране', use: 'Картка, сторінка товару', o: '12px 13px', parts: [{ d: HEART, tap: 'beat .6s', hold: 'beat .9s infinite' }] },
+  heartOn: { label: 'В обраному', use: 'Те саме, вибрано', o: '12px 13px', parts: [{ d: HEART, fill: true, tap: 'beat .6s', hold: 'beat .9s infinite' }] },
+  home: {
+    label: 'Головна',
+    use: 'Таб-бар',
+    parts: [
+      { d: 'M3 11.5 12 4l9 7.5', o: '12px 4px', tap: 'hop .45s', hold: 'hop .8s infinite' },
+      { d: 'M6 13.5v7h4M14 20.5h4v-7', o: '12px 20.5px', tap: 'pulse .45s' },
+    ],
+  },
+  catalog: { label: 'Каталог', use: 'Таб-бар', parts: TILES.map(([x, y, dx, dy]) => ({ d: `M${x} ${y}h6v6h-6Z`, dx: dx * 1.5, dy: dy * 1.5, tap: 'out .45s', hold: 'out .9s ease-in-out infinite' })) },
+  user: {
+    label: 'Профіль',
+    use: 'Таб-бар, вхід',
+    parts: [{ d: ring(12, 7.5, 3.5), tap: 'nod .45s', hold: 'nod .8s infinite' }, { d: 'M5 21a7 7 0 0 1 14 0' }],
+  },
+  back: { label: 'Назад', use: 'Шапка сторінки', parts: [{ d: 'M15 5l-7 7 7 7', tap: 'left .4s', hold: 'left .7s infinite' }] },
+  next: { label: 'Далі', use: 'Рядки списків, «Усі»', parts: [{ d: 'M9 5l7 7-7 7', tap: 'right .4s', hold: 'right .7s infinite' }] },
+  down: { label: 'Розгорнути', use: 'Вибір країни, меню', parts: [{ d: 'M5 9l7 7 7-7', tap: 'down .4s', hold: 'down .7s infinite' }] },
+  close: { label: 'Закрити', use: 'Діалоги, очистити пошук', parts: [{ d: 'M6 6l12 12M18 6 6 18', tap: 'quarter .4s', hold: 'spin 1.2s linear infinite' }] },
+  menu: {
+    label: 'Меню',
+    use: 'Адмінка, вузький десктоп',
+    parts: [7, 12, 17].map((y, i) => ({ d: `M4 ${y}h16`, o: `4px ${y}px`, tap: `scalex .4s ${i * 0.06}s`, hold: `scalex .9s ${i * 0.12}s infinite` })),
+  },
+  filter: {
+    label: 'Фільтри',
+    use: 'Каталог, пошук',
+    parts: ['M4 6h16', 'M7 12h10', 'M10 18h4'].map((d, i) => ({ d, o: `12px ${6 + i * 6}px`, tap: `scalex .4s ${i * 0.06}s`, hold: `scalex .9s ${i * 0.12}s infinite` })),
+  },
+  sort: {
+    label: 'Сортування',
+    use: 'Каталог, пошук',
+    parts: [
+      { d: 'M8 4v16M4 8l4-4 4 4', tap: 'up .4s', hold: 'up .8s infinite' },
+      { d: 'M16 20V4M12 16l4 4 4-4', tap: 'down .4s', hold: 'down .8s infinite' },
+    ],
+  },
+  share: { label: 'Поділитися', use: 'Сторінка товару', parts: [{ d: 'M12 3.5V14M7.5 8 12 3.5 16.5 8', tap: 'up .45s', hold: 'up .8s infinite' }, { d: 'M5 12.5V21h14v-8.5' }] },
+  tag: {
+    label: 'Знижка',
+    use: 'Бейдж знижки, «Гарячі знижки»',
+    o: '7.5px 7.5px',
+    g: { tap: 'wiggle .6s', hold: 'wiggle .8s infinite', idle: 'wiggle-idle 5s 1.5s infinite' },
+    parts: [{ d: 'M3 3h8.5l9.5 9.5-8.5 8.5L3 11.5V3Z' }, { d: ring(7.5, 7.5, 1.5) }],
+  },
+  store: {
+    label: 'Мережа',
+    use: 'Ціни в мережах, «у Ашан»',
+    parts: [{ d: 'M3 9.5 5 4h14l2 5.5H3Z', o: '12px 4px', tap: 'hop .45s', hold: 'hop .8s infinite' }, { d: 'M5 12v8.5h4.5M14.5 20.5H19V12' }],
+  },
+  pin: {
+    label: 'Магазини поруч',
+    use: 'Мапа магазинів (заплановано)',
+    g: { tap: 'drop-in .55s', hold: 'bounce .7s infinite' },
+    parts: [{ d: 'M12 21s-7-6.5-7-11.5a7 7 0 0 1 14 0C19 14.5 12 21 12 21Z' }, { d: ring(12, 9.5, 2) }],
+  },
+  chart: { label: 'Історія ціни', use: 'Сторінка товару', parts: [{ d: 'M3 3v18h18' }, { d: 'M7.5 14.5l3.5-3.5 3 3 5.5-5.5', draw: true, tap: 'draw .6s ease-out', hold: 'draw 1.2s ease-in-out infinite' }] },
+  drop: { label: 'Ціна впала', use: 'Сповіщення, рядки мереж', g: { tap: 'fall .45s', hold: 'fall .8s infinite', idle: 'fall-idle 4s 1s infinite' }, parts: [{ d: 'M4 7l6 6 4-4 6 6' }, { d: 'M20 10v5h-5' }] },
+  rise: { label: 'Ціна зросла', use: 'Сповіщення, рядки мереж', g: { tap: 'climb .45s', hold: 'climb .8s infinite' }, parts: [{ d: 'M4 17l6-6 4 4 6-6' }, { d: 'M20 14V9h-5' }] },
+  flag: {
+    label: 'Країна',
+    use: 'Шапка: де шукаємо ціни',
+    parts: [{ d: 'M5 21V3' }, { d: 'M8 4h11l-2.5 4.5L19 13H8V4Z', o: '8px 8.5px', tap: 'wave .6s', hold: 'wave .9s infinite', idle: 'wave-idle 4s 1s infinite' }],
+  },
+  currency: {
+    label: 'Валюта',
+    use: 'Шапка: у чому показані ціни',
+    parts: [{ d: 'M3 6.5h18v11H3V6.5Z' }, { d: 'M6.5 9.5v.01M17.5 14.5v.01' }, { d: ring(12, 12, 2.5), tap: 'flip .5s', hold: 'flip .8s infinite' }],
+  },
+  clock: {
+    label: 'Оновлено',
+    use: 'Рядок довіри, мережі',
+    parts: [
+      { d: ring(12, 12, 9) },
+      { d: 'M12 7v5', tap: 'spin .6s ease-in-out', hold: 'spin .8s linear infinite', idle: 'spin 12s steps(12) infinite' },
+      { d: 'M12 12l3 3', hold: 'spin 9.6s linear infinite' },
+    ],
+  },
+  check: { label: 'Готово', use: 'Вибір, «Ви стежите»', parts: [{ d: 'M5 12.5 9.5 17 19 7', draw: true, tap: 'draw .4s ease-out', hold: 'beat .9s infinite' }] },
+  plus: { label: 'Додати', use: 'Кількість, порівняння', parts: [{ d: 'M12 5v14M5 12h14', tap: 'quarter .4s', hold: 'grow .8s infinite' }] },
+  minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
+  info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
+  alert: {
+    label: 'Увага',
+    use: 'Помилки, застарілі ціни',
+    g: { tap: 'shake .4s', hold: 'shake .5s infinite' },
+    parts: [{ d: 'M12 3.5 21.5 20h-19L12 3.5Z' }, { d: 'M12 9.5V13' }, { d: 'M12 16.25v.01', idle: 'blink 2.4s infinite' }],
+  },
+  trash: {
+    label: 'Видалити',
+    use: 'Обране, сповіщення',
+    parts: [
+      { d: 'M4 6.5h16M9 6.5V4h6v2.5', o: '20px 6.5px', tap: 'lid .5s', hold: 'lid-open .25s forwards' },
+      { d: 'M6 9.5l1 11h10l1-11', hold: 'shake .5s .25s infinite' },
+    ],
+  },
+  sliders: {
+    label: 'Налаштування',
+    use: 'Профіль',
+    parts: [
+      { d: 'M4 7h9M17 7h3' },
+      { d: 'M15 5v4', dx: -3, tap: 'slide .45s', hold: 'slide .9s infinite' },
+      { d: 'M4 17h3M11 17h9' },
+      { d: 'M9 15v4', dx: 3, tap: 'slide .45s', hold: 'slide .9s infinite' },
+    ],
+  },
+  logout: { label: 'Вийти', use: 'Профіль', parts: [{ d: 'M10 4H4v16h6' }, { d: 'M14 8l4 4-4 4M18 12H9.5', tap: 'right .45s', hold: 'right .8s infinite' }] },
+  external: { label: 'На сайт мережі', use: 'Рядок мережі', parts: [{ d: 'M18 14v6H4V6h6' }, { d: 'M14 4h6v6M20 4l-8.5 8.5', dx: 2, dy: -2, tap: 'out .45s', hold: 'out .8s infinite' }] },
+} satisfies Record<string, Def>;
+
+export type IconName = keyof typeof ICONS | keyof typeof ICONS_V1;
+type Name2 = keyof typeof ICONS;
+
+/** Ключові кадри руху іконок; підключаються один раз, React піднімає їх у head */
+const MOTION_CSS = `
+.om-live{transition:transform .14s cubic-bezier(.3,.7,.4,1)}
+.om-live[data-s=down],.om-live[data-s=hold]{transform:scale(.86)}
+@keyframes om-pop{0%{transform:scale(.86)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes om-pulse{0%,100%{scale:1}40%{scale:.9}}
+@keyframes om-swing{0%,100%{rotate:0deg}20%{rotate:16deg}40%{rotate:-12deg}60%{rotate:7deg}80%{rotate:-3deg}}
+@keyframes om-ring{0%,16%,100%{rotate:0deg}3%{rotate:14deg}6%{rotate:-11deg}9%{rotate:7deg}12%{rotate:-3deg}}
+@keyframes om-tilt{0%,100%{rotate:0deg}40%{rotate:-16deg}}
+@keyframes om-orbit{0%,100%{translate:1.5px 0}25%{translate:0 1.5px}50%{translate:-1.5px 0}75%{translate:0 -1.5px}}
+@keyframes om-left{0%,100%{translate:0 0}40%{translate:-3px 0}}
+@keyframes om-right{0%,100%{translate:0 0}40%{translate:3px 0}}
+@keyframes om-up{0%,100%{translate:0 0}40%{translate:0 -3px}}
+@keyframes om-down{0%,100%{translate:0 0}40%{translate:0 3px}}
+@keyframes om-hop{0%,100%{translate:0 0}40%{translate:0 -2.5px}}
+@keyframes om-nod{0%,100%{translate:0 0}35%{translate:0 1.5px}}
+@keyframes om-out{0%,100%{translate:0 0}45%{translate:var(--dx) var(--dy)}}
+@keyframes om-slide{0%,100%{translate:0 0}45%{translate:var(--dx) 0}}
+@keyframes om-fall{0%,100%{translate:0 0}40%{translate:2px 2px}}
+@keyframes om-climb{0%,100%{translate:0 0}40%{translate:2px -2px}}
+@keyframes om-fall-idle{0%,20%,100%{translate:0 0}8%{translate:2px 2px}}
+@keyframes om-spin{to{rotate:360deg}}
+@keyframes om-quarter{to{rotate:90deg}}
+@keyframes om-beat{0%,60%,100%{scale:1}15%{scale:1.2}30%{scale:.96}45%{scale:1.1}}
+@keyframes om-grow{0%,100%{scale:1}50%{scale:1.2}}
+@keyframes om-scalex{0%,100%{scale:1 1}50%{scale:.55 1}}
+@keyframes om-flip{0%,100%{scale:1 1}50%{scale:-1 1}}
+@keyframes om-shake{0%,100%{translate:0 0}20%{translate:-1.5px 0}40%{translate:1.5px 0}60%{translate:-1px 0}80%{translate:1px 0}}
+@keyframes om-blink{0%,40%,60%,100%{opacity:1}50%{opacity:0}}
+@keyframes om-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes om-scan{0%{translate:0 -6px;opacity:0}15%,85%{opacity:1}100%{translate:0 6px;opacity:0}}
+@keyframes om-scan-idle{0%{translate:0 -6px;opacity:0}4%,26%{opacity:1}30%,100%{translate:0 6px;opacity:0}}
+@keyframes om-wave{0%,100%{transform:skewY(0)}25%{transform:skewY(-8deg)}75%{transform:skewY(6deg)}}
+@keyframes om-wave-idle{0%,30%,100%{transform:skewY(0)}8%{transform:skewY(-6deg)}22%{transform:skewY(4deg)}}
+@keyframes om-wiggle{0%,100%{rotate:0deg}25%{rotate:-10deg}55%{rotate:7deg}80%{rotate:-3deg}}
+@keyframes om-wiggle-idle{0%,14%,100%{rotate:0deg}3.5%{rotate:-10deg}7%{rotate:7deg}10.5%{rotate:-3deg}}
+@keyframes om-lid{0%,100%{rotate:0deg;translate:0 0}40%{rotate:16deg;translate:0 -2px}}
+@keyframes om-lid-open{to{rotate:16deg;translate:0 -2px}}
+@keyframes om-drop-in{0%{translate:0 -5px}55%{translate:0 0}75%{translate:0 -1.5px}100%{translate:0 0}}
+@keyframes om-bounce{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@media (prefers-reduced-motion:reduce){.om-live,.om-live *{animation:none!important;transition:none!important}}
+`;
+
+type State = 'rest' | 'down' | 'hold' | 'tap' | 'release';
+const HOLD_MS = 420;
+
+/** Стан натискання: слухає найближчу кнопку (або батька) — тиснуть зазвичай не саму іконку */
+function usePress(on: boolean) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [s, setS] = useState<{ k: State; n: number }>({ k: 'rest', n: 0 });
+  useEffect(() => {
+    const svg = ref.current;
+    const host = svg?.closest<HTMLElement>('button, [data-press]') ?? svg?.parentElement;
+    if (!on || !host) return;
+    let st: State = 'rest';
+    let hold = 0;
+    let back = 0;
+    const set = (k: State) => {
+      st = k;
+      setS((p) => ({ k, n: p.n + 1 }));
+    };
+    const down = () => {
+      clearTimeout(back);
+      set('down');
+      hold = window.setTimeout(() => set('hold'), HOLD_MS);
+    };
+    const up = () => {
+      if (st !== 'down' && st !== 'hold') return;
+      clearTimeout(hold);
+      set(st === 'hold' ? 'release' : 'tap');
+      back = window.setTimeout(() => set('rest'), 900);
+    };
+    const leave = () => {
+      if (st !== 'down' && st !== 'hold') return;
+      clearTimeout(hold);
+      set('rest');
+    };
+    const key = (e: KeyboardEvent) => {
+      if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return;
+      if (e.type === 'keydown') down();
+      else up();
+    };
+    host.addEventListener('pointerdown', down);
+    host.addEventListener('pointerup', up);
+    host.addEventListener('pointerleave', leave);
+    host.addEventListener('pointercancel', leave);
+    host.addEventListener('keydown', key);
+    host.addEventListener('keyup', key);
+    return () => {
+      clearTimeout(hold);
+      clearTimeout(back);
+      host.removeEventListener('pointerdown', down);
+      host.removeEventListener('pointerup', up);
+      host.removeEventListener('pointerleave', leave);
+      host.removeEventListener('pointercancel', leave);
+      host.removeEventListener('keydown', key);
+      host.removeEventListener('keyup', key);
+    };
+  }, [on]);
+  return [ref, on ? s : { k: 'rest' as State, n: 0 }] as const;
+}
+
+const motion = (a: string | undefined, o = '12px 12px'): CSSProperties => ({
+  transformOrigin: o,
+  transformBox: 'view-box',
+  animation: a?.replace(/^(\S+)/, 'om-$1'),
+});
+
+const svgProps = (size: number, className: string) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.75,
+  strokeLinecap: 'square' as const,
+  strokeLinejoin: 'miter' as const,
+  className: `shrink-0 ${className}`,
+  'aria-hidden': true,
+});
+
+/**
+ * Іконка. v — набір (1 — перший, 2 — розділений). live — відгук на натискання і затискання
+ * найближчої кнопки; idle — рух у спокої, де він є.
+ */
+export function Glyph({ name, size = 24, className = '', v = 2, live = false, idle = false }: { name: IconName; size?: number; className?: string; v?: 1 | 2; live?: boolean; idle?: boolean }) {
+  const [ref, s] = usePress(live && v === 2);
+  const def: Def | undefined = v === 2 && name in ICONS ? ICONS[name as Name2] : undefined;
+  if (!def) {
+    const old = ICONS_V1[name as keyof typeof ICONS_V1] ?? ICONS_V1.search;
+    return <svg {...svgProps(size, className)}>{old.d}</svg>;
+  }
+  const phase = s.k === 'tap' ? 'tap' : s.k === 'hold' ? 'hold' : s.k === 'rest' && idle ? 'idle' : undefined;
+  const pop = s.k === 'tap' || s.k === 'release';
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
-      className={`shrink-0 ${className}`}
-      aria-hidden
-    >
-      {ICONS[name].d}
-    </svg>
+    <>
+      {(live || idle) && (
+        <style href="om-icon-motion" precedence="default">
+          {MOTION_CSS}
+        </style>
+      )}
+      <svg ref={ref} {...svgProps(size, `om-live ${className}`)} data-s={s.k} style={pop ? { animation: 'om-pop .42s ease-out' } : undefined}>
+        <g key={s.n} style={motion(phase && def.g?.[phase], def.o)}>
+          {def.parts.map((p, i) => (
+            <path
+              key={i}
+              d={p.d}
+              fill={p.fill ? 'currentColor' : undefined}
+              pathLength={p.draw ? 1 : undefined}
+              strokeDasharray={p.draw ? '1 1' : undefined}
+              style={{ ...motion(phase && p[phase], p.o ?? def.o), opacity: p.hide ? 0 : undefined, ['--dx' as string]: `${p.dx ?? 0}px`, ['--dy' as string]: `${p.dy ?? 0}px` }}
+            />
+          ))}
+        </g>
+      </svg>
+    </>
   );
 }
 
-/** Фрейм із набором: кожна іконка в трьох розмірах, назва й де вживається */
-export function IconSet() {
-  const names = Object.keys(ICONS) as IconName[];
+const IDLE = new Set((Object.keys(ICONS) as Name2[]).filter((n) => {
+  const d: Def = ICONS[n];
+  return d.g?.idle || d.parts.some((p) => p.idle);
+}));
+
+/** Фрейм із набором: кожна іконка в трьох розмірах, назва й де вживається. У наборі 2 — тисніть і затискайте. */
+export function IconSet({ v = 2 }: { v?: 1 | 2 }) {
+  const names = (v === 1 ? Object.keys(ICONS_V1) : Object.keys(ICONS)) as IconName[];
+  const info = (n: IconName) => (v === 1 ? ICONS_V1[n as keyof typeof ICONS_V1] : ICONS[n as Name2]);
   return (
     <div className="w-[1080px] bg-white p-8 font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]">
-      <div className="mb-6 flex items-baseline justify-between">
-        <h2 className="text-[22px] font-bold">Іконки · {names.length}</h2>
-        <span className="text-[13px] text-[#767676]">сітка 24 · лінія 1,75 · прямі кінці · колір від тексту · 16 / 20 / 24 px</span>
+      <div className="mb-6 flex items-baseline justify-between gap-6">
+        <h2 className="text-[22px] font-bold">
+          Іконки · набір {v} · {names.length}
+        </h2>
+        <span className="text-right text-[13px] text-[#767676]">
+          {v === 1
+            ? 'сітка 24 · лінія 1,75 · прямі кінці · 16 / 20 / 24 px'
+            : 'частини не торкаються · натисніть — відгук, затисніть — довга дія · «у спокої» — рухаються й без дотику'}
+        </span>
       </div>
       <div className="grid grid-cols-4 gap-px bg-[#e5e5e5]">
-        {names.map((n) => (
-          <div key={n} className="flex items-center gap-4 bg-white p-4">
-            <div className="flex items-end gap-3 text-[#111]">
-              <Glyph name={n} size={16} />
-              <Glyph name={n} size={20} />
-              <Glyph name={n} size={24} />
+        {names.map((n) => {
+          const body = (
+            <>
+              <div className="flex items-end gap-3 text-[#111]">
+                <Glyph name={n} v={v} size={16} live={v === 2} />
+                <Glyph name={n} v={v} size={20} live={v === 2} />
+                <Glyph name={n} v={v} size={24} live={v === 2} idle={v === 2 && IDLE.has(n as Name2)} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[14px] font-semibold">
+                  {info(n).label}
+                  {v === 2 && IDLE.has(n as Name2) && <span className="border border-[#9a9a9a] px-1 text-[10px] leading-[14px] font-semibold text-[#555]">у спокої</span>}
+                </div>
+                <div className="truncate text-[12px] text-[#767676]">{info(n).use}</div>
+                <div className="font-mono text-[11px] text-[#9a9a9a]">{n}</div>
+              </div>
+            </>
+          );
+          return v === 1 ? (
+            <div key={n} className="flex items-center gap-4 bg-white p-4">
+              {body}
             </div>
-            <div className="min-w-0">
-              <div className="text-[14px] font-semibold">{ICONS[n].label}</div>
-              <div className="truncate text-[12px] text-[#767676]">{ICONS[n].use}</div>
-              <div className="font-mono text-[11px] text-[#9a9a9a]">{n}</div>
-            </div>
-          </div>
-        ))}
+          ) : (
+            <button key={n} type="button" className="flex items-center gap-4 bg-white p-4 text-left select-none hover:bg-[#f5f5f5] active:bg-[#ececec]">
+              {body}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
