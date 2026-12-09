@@ -45,7 +45,9 @@ const NODES: Node[] = [
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
   { id: 'menus', open: 'menus', title: 'Рух · списки', sub: 'список C, пошук B, категорії E3', status: 'alive', x: 4620, y: 40 },
   { id: 'shapes', open: 'shapes', title: '3D · тіла', sub: 'обрано 1, 3, 4, 5, 6, 8', status: 'alive', x: 4950, y: 40 },
-  { id: 'next', open: 'shapes', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 5280, y: 200 },
+  { id: 'pages', open: 'pages', title: 'Сторінки · телефон', sub: '23 сторінки з Фігми', status: 'alive', x: 5280, y: 40 },
+  { id: 'tabs', open: 'tabs', title: 'Рух · вкладки', sub: 'чотири переходи таб-бару', status: 'alive', x: 5610, y: 40 },
+  { id: 'next', open: 'tabs', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 5940, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -76,7 +78,9 @@ const EDGES: Edge[] = [
   { from: 'roles2', to: 'medeo', label: '+ Medeo' },
   { from: 'medeo', to: 'menus', label: '+ списки й категорії' },
   { from: 'menus', to: 'shapes', label: '+ 3D' },
-  { from: 'shapes', to: 'next' },
+  { from: 'shapes', to: 'pages', label: '+ сторінки' },
+  { from: 'pages', to: 'tabs', label: '+ переходи' },
+  { from: 'tabs', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 
