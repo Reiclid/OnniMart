@@ -684,11 +684,10 @@ function Floaters({ y, x = '50%' }: { y: number; x?: string }) {
 
 // ——— Плитки на кобальті ———
 
-/** Вердикт власника 09.12: yes — подобається, redo — подобається, але переробити (коло 3), no — не підійшло */
-type Verdict = 'yes' | 'redo' | 'no';
+/** Вердикт власника 09.12: yes — подобається, no — не підійшло */
+type Verdict = 'yes' | 'no';
 const VERDICT: Record<Verdict, { label: string; cls: string }> = {
   yes: { label: 'подобається', cls: 'bg-[#111] text-white' },
-  redo: { label: 'коло 3', cls: 'bg-[#0a4bff] text-white' },
   no: { label: 'не підійшло', cls: 'bg-[#e4e4e4] text-[#555]' },
 };
 
@@ -857,7 +856,7 @@ function useDrop() {
 function DropTile() {
   const { fallen, play } = useDrop();
   return (
-    <Tile n={6} verdict="redo" name="Сповіщення про знижку · стовпчики" what="Історія ціни стовпчиками за п'ять днів. Ціна впала — сьогоднішній стовпчик просідає нижче за всі попередні, контур старої висоти лишається.">
+    <Tile n={6} verdict="yes" name="Сповіщення про знижку · стовпчики" what="Історія ціни стовпчиками за п'ять днів. Ціна впала — сьогоднішній стовпчик просідає нижче за всі попередні, контур старої висоти лишається.">
       <Stage x="38%" y={232} view="rotateX(-16deg) rotateY(-24deg)">
         <Bars fallen={fallen} />
       </Stage>
@@ -899,7 +898,7 @@ function DepthTile() {
 function TopTile() {
   const hit = useRef<HTMLButtonElement>(null);
   return (
-    <Tile n={8} verdict="redo" name="Сторінка 404 · дзига" what="Справжня фізика: поки крутиться швидко — стоїть і повільно прецесує; сповільнилась — хитається й падає на обідок, котиться й зупиняється. Тінь — від світла згори. Тап розкручує її швидше; лежачу — піднімає й закручує.">
+    <Tile n={8} verdict="yes" name="Сторінка 404 · дзига" what="Справжня фізика: поки крутиться швидко — стоїть і повільно прецесує; сповільнилась — хитається й падає на обідок, котиться й зупиняється. Тінь — від світла згори. Тап розкручує її швидше; лежачу — піднімає й закручує.">
       <div className="absolute inset-x-5 top-5 space-y-1">
         <div className="text-[44px] leading-none tabular-nums" data-accent>
           404
