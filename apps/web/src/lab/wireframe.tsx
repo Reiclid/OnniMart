@@ -27,7 +27,7 @@ const StageCtx = createContext<Stage>(STAGES.live);
 const useStage = () => useContext(StageCtx);
 
 /** Іконка з набору етапу: до «живих» — набір 1 без руху, далі — набір 2, що відгукується на дотик */
-function G({ idle, ...props }: { name: IconName; size?: number; className?: string; idle?: boolean }) {
+export function G({ idle, ...props }: { name: IconName; size?: number; className?: string; idle?: boolean }) {
   const { live } = useStage();
   return <Glyph {...props} v={live ? 2 : 1} live={live} idle={live && idle} />;
 }
@@ -38,7 +38,7 @@ function G({ idle, ...props }: { name: IconName; size?: number; className?: stri
  * структура влаштує. Пояснення блоків — у легенді праворуч від сторінки, згори вниз.
  */
 
-const fmt = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')} ${currency === 'EUR' ? '€' : '₴'}`;
+export const fmt = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')} ${currency === 'EUR' ? '€' : '₴'}`;
 
 /** Ціна: з рухом — лічильник, що прокручує цифри; без — звичайний текст */
 function Num({ text, className = '' }: { text: string; className?: string }) {
@@ -73,7 +73,7 @@ function Country({ small }: { small?: boolean }) {
 }
 
 /** Місце під фото: сіра плашка з діагоналями */
-function Img({ className = '', label }: { className?: string; label?: string }) {
+export function Img({ className = '', label }: { className?: string; label?: string }) {
   return (
     <div className={`relative overflow-hidden bg-[#ececec] ${className}`}>
       <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden>
@@ -119,7 +119,7 @@ function Chip({ children, active, sub }: { children: ReactNode; active?: boolean
   );
 }
 
-function Btn({ children, primary, wide }: { children: ReactNode; primary?: boolean; wide?: boolean }) {
+export function Btn({ children, primary, wide }: { children: ReactNode; primary?: boolean; wide?: boolean }) {
   return (
     <span className={`flex h-11 items-center justify-center px-5 text-[14px] font-semibold ${wide ? 'w-full' : ''} ${primary ? 'bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'border border-[var(--acc-text,#111)] text-[var(--acc-text,#111)]'}`}>
       {children}
@@ -147,7 +147,7 @@ function Icon({ g, name, size = 24, idle }: { g: string; name: IconName; size?: 
 }
 
 /** Картка товару в каркасі */
-function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
+export function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
   const sale = p.oldPrice !== null && p.oldPrice > p.price;
   return (
     <div className="flex flex-col gap-1.5">
@@ -189,6 +189,15 @@ function CustomAccent({ children }: { children: ReactNode }) {
       <style>{MEDEO_CSS}</style>
       {children}
     </div>
+  );
+}
+
+/** Етап 7 (свій акцент, Medeo, живі іконки) для інших екранів лабораторії */
+export function Stage7({ children }: { children: ReactNode }) {
+  return (
+    <StageCtx.Provider value={STAGES.custom}>
+      <CustomAccent>{children}</CustomAccent>
+    </StageCtx.Provider>
   );
 }
 
@@ -258,7 +267,7 @@ function ScanButton() {
 }
 
 /** Заголовок блоку; на етапі іконок — з іконкою зліва */
-function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNode; size?: number }) {
+export function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNode; size?: number }) {
   return (
     <div data-accent className="flex items-center gap-2 font-bold" style={{ fontSize: size }}>
       {useStage().icons && <G name={icon} size={size + 2} />}
@@ -653,7 +662,7 @@ function History({ h = 150 }: { h?: number }) {
 
 const KOP = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, '0'));
 
-function Track({ p, k }: { p: LabProduct; k: number }) {
+export function Track({ p, k }: { p: LabProduct; k: number }) {
   const top = Math.ceil(p.price * k);
   const whole = Array.from({ length: top }, (_, i) => String(i + 1));
   const [any, setAny] = useState(true);
