@@ -1,4 +1,4 @@
-import type { HealthDto, MatchingStatusDto, ScrapeRunDto } from '@/api/generated/model';
+import type { HealthDto, MatchingStatusDto, PipelineDto, ScrapeRunDto } from '@/api/generated/model';
 
 /**
  * Відбиток того, що видно на Огляді: статуси й лічильники запусків та черги. Сторінка
@@ -18,4 +18,9 @@ export function overviewSignature(
 /** Зіставлення цікавить лише початок і кінець запуску */
 export function matchingSignature(status: Pick<MatchingStatusDto, 'running' | 'lastReport'>): string {
   return `${status.running}|${status.lastReport?.finishedAt ?? '-'}`;
+}
+
+/** Схема конвеєра: усе, крім часу знімка (він змінюється з кожним запитом) */
+export function pipelineSignature(pipeline: PipelineDto): string {
+  return JSON.stringify({ ...pipeline, generatedAt: null });
 }

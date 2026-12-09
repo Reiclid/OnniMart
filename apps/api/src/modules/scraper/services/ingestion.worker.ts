@@ -1,8 +1,10 @@
 import { errorText } from '../../../common/errors';
+import { StageReporter } from '../../../common/stage-reporter';
 import {
   Injectable,
   Logger,
   OnApplicationBootstrap,
+  Optional,
   OnApplicationShutdown,
 } from '@nestjs/common';
 import {
@@ -45,8 +47,16 @@ export class IngestionWorker
   private lastHeartbeat = 0;
   /** Повідомлення, на якому крок зупинився (його і лічимо спробами) */
   private failing: string | null = null;
+  /** Повідомлень, записаних від початку поточного потоку (для схеми конвеєра) */
+  private streak = 0;
+  private active = false;
+  /** Був збій Redis: наступна вибірка має зняти «повторює» */
+  private recovering = false;
 
-  constructor(private readonly ingestion: IngestionService) {}
+  constructor(
+    private readonly ingestion: IngestionService,
+    @Optional() private readonly stages?: StageReporter,
+  ) {}
 
   onApplicationBootstrap() {
     this.running = true;
@@ -93,9 +103,30 @@ export class IngestionWorker
     } catch (error) {
       if (!this.running) return 0;
       this.logger.error(`Redis: ${errorText(error)}`);
+      this.stages?.retrying('ingestion', `Redis: ${errorText(error)}`);
+      this.recovering = true;
       return 2000;
     }
-    if (batch.length === 0) return 0;
+    if (batch.length === 0) {
+      // Черга порожня 5 с — потік скінчився
+      if (this.active) {
+        this.stages?.finish(
+          'ingestion',
+          `Записано повідомлень: ${this.streak}`,
+        );
+        this.active = false;
+        this.streak = 0;
+      } else if (this.recovering) {
+        this.stages?.settle('ingestion');
+      }
+      this.recovering = false;
+      return 0;
+    }
+    this.recovering = false;
+    if (!this.active) {
+      this.active = true;
+      this.stages?.start('ingestion', 'Запис карток');
+    }
 
     this.failing = null;
     try {
@@ -135,6 +166,10 @@ export class IngestionWorker
       const delay = Math.min(1000 * 2 ** this.attempts, MAX_BACKOFF_MS);
       this.logger.error(
         `Спроба ${this.attempts}/${MAX_ATTEMPTS}, повтор через ${delay / 1000} с: ${reason}`,
+      );
+      this.stages?.retrying(
+        'ingestion',
+        `Спроба ${this.attempts}/${MAX_ATTEMPTS}: ${reason}`,
       );
       return delay;
     }
@@ -206,6 +241,8 @@ export class IngestionWorker
     await tx.exec();
     const before = this.processed;
     this.processed += raws.length;
+    this.streak += raws.length;
+    this.stages?.progress('ingestion', this.streak);
     if (Math.floor(this.processed / 100) > Math.floor(before / 100)) {
       this.logger.log(`Оброблено повідомлень: ${this.processed}`);
     }
@@ -220,6 +257,7 @@ export class IngestionWorker
       .lrem(SCRAPER_RESULTS_PROCESSING, -1, raw)
       .exec();
     this.attempts = 0;
+    this.stages?.warn('ingestion', `→ ${SCRAPER_RESULTS_DEAD}: ${reason}`);
   }
 }
 

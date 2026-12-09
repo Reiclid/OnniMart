@@ -147,7 +147,7 @@ export class MonitoringService {
   }
 
   /** Останній вдалий обхід тієї самої мережі з тим самим обмеженням сторінок — мірило прогресу */
-  private async previousRun(run: {
+  async previousRun(run: {
     id: string;
     chainId: string;
     maxPages: number | null;
@@ -272,7 +272,7 @@ export function buildWhere(query: ListingsQueryDto): Prisma.ListingWhereInput {
   return where;
 }
 
-function toRunDto(run: RunWithChain): ScrapeRunDto {
+export function toRunDto(run: RunWithChain): ScrapeRunDto {
   return {
     id: run.id,
     chainSlug: run.chain.slug,

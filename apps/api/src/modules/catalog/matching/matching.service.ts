@@ -1,4 +1,5 @@
 import { errorText } from '../../../common/errors';
+import { StageReporter } from '../../../common/stage-reporter';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   Optional,
@@ -130,6 +131,8 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     // У воркері — індекс пошуку; в інтеграційних тестах його немає
     @Optional() private readonly search?: SearchIndexer,
+    // Схема конвеєра (/admin/pipeline) — лише у воркері
+    @Optional() private readonly stages?: StageReporter,
   ) {}
 
   /** Останній звіт — з журналу match_runs, щоб статус переживав перезапуск воркера */
@@ -201,7 +204,17 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async execute(): Promise<MatchReport> {
+    try {
+      return await this.match();
+    } catch (error) {
+      this.stages?.failed('matching', errorText(error));
+      throw error;
+    }
+  }
+
+  private async match(): Promise<MatchReport> {
     const startedAt = new Date();
+    this.stages?.start('matching', 'Словник');
     const vocabulary = await this.loadVocabulary();
     // Злиття брендів у /admin/brands діє з наступного пакета, а не через годину
     const aliases = await this.prisma.brandAlias.findMany({
@@ -210,8 +223,10 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
     vocabulary.brandAliases = new Map(
       aliases.map((a) => [a.alias, a.brand.slug]),
     );
+    this.stages?.phase('matching', 'Ключі пошуку');
     await this.syncKeys(vocabulary);
 
+    this.stages?.phase('matching', 'Кандидати');
     const rows = await this.prisma.listing.findMany({
       where: {
         variantId: null,
@@ -262,7 +277,8 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
     );
 
     const hits: ReturnType<typeof hitsOf> = [];
-    for (const row of pending) {
+    this.stages?.phase('matching', 'Рішення', pending.length);
+    for (const [i, row] of pending.entries()) {
       const listing = inputs.get(row.id)!;
       const decision = index.decide(listing);
       try {
@@ -275,8 +291,15 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
           this.logger.error(
             `Картка ${row.id} (${row.rawName}): ${errorText(error)}`,
           );
+          this.stages?.warn(
+            'matching',
+            `Картка ${row.id}: ${errorText(error)}`,
+          );
         }
         continue;
+      } finally {
+        // Пропущені й збійні теж рахуються, щоб прогрес дійшов до 100 %
+        this.stages?.progress('matching', i + 1);
       }
       report.processed++;
       hits.push(...hitsOf(row.id, decision));
@@ -288,24 +311,34 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Статистика для /admin/rules: збій запису не скасовує рішень пакета
+    this.stages?.phase('matching', 'Статистика');
     await this.prisma.matchRuleHit
       .createMany({ data: hits })
-      .catch((error: unknown) =>
-        this.logger.warn(`Спрацювання правил не записано: ${errorText(error)}`),
-      );
+      .catch((error: unknown) => {
+        const message = `Спрацювання правил не записано: ${errorText(error)}`;
+        this.logger.warn(message);
+        this.stages?.warn('matching', message);
+      });
     await this.refreshProductStats();
-    await this.assignCategories().catch((error: unknown) =>
-      this.logger.error(`Категорії: ${errorText(error)}`),
-    );
-    await this.assignImages().catch((error: unknown) =>
-      this.logger.error(`Фото: ${errorText(error)}`),
-    );
+    this.stages?.phase('matching', 'Категорії');
+    await this.assignCategories().catch((error: unknown) => {
+      const message = `Категорії: ${errorText(error)}`;
+      this.logger.error(message);
+      this.stages?.warn('matching', message);
+    });
+    this.stages?.phase('matching', 'Фото');
+    await this.assignImages().catch((error: unknown) => {
+      const message = `Фото: ${errorText(error)}`;
+      this.logger.error(message);
+      this.stages?.warn('matching', message);
+    });
     // Пошук без Meilisearch працює через SQL, тож збій індексу — лише попередження
-    await this.search
-      ?.reindex()
-      .catch((error: unknown) =>
-        this.logger.warn(`Пошуковий індекс: ${errorText(error)}`),
-      );
+    this.stages?.phase('matching', 'Пошуковий індекс');
+    await this.search?.reindex().catch((error: unknown) => {
+      const message = `Пошуковий індекс: ${errorText(error)}`;
+      this.logger.warn(message);
+      this.stages?.warn('matching', message);
+    });
     report.finishedAt = new Date().toISOString();
     this.last = report;
     await this.prisma.matchRun
@@ -316,10 +349,13 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
           finishedAt: new Date(report.finishedAt),
         },
       })
-      .catch((error: unknown) =>
-        this.logger.warn(`Звіт не записано в журнал: ${errorText(error)}`),
-      );
+      .catch((error: unknown) => {
+        const message = `Звіт не записано в журнал: ${errorText(error)}`;
+        this.logger.warn(message);
+        this.stages?.warn('matching', message);
+      });
     this.logger.log(withFields('Пакет зіставлення', { ...report }));
+    this.stages?.finish('matching', summaryOf(report));
     return report;
   }
 
@@ -636,7 +672,9 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
       await this.prisma
         .$executeRaw`REFRESH MATERIALIZED VIEW CONCURRENTLY product_stats`;
     } catch (error) {
-      this.logger.error(`product_stats: ${errorText(error)}`);
+      const message = `product_stats: ${errorText(error)}`;
+      this.logger.error(message);
+      this.stages?.warn('matching', message);
     }
   }
 
@@ -979,6 +1017,15 @@ export async function claim(
     data,
   });
   if (count === 0) throw new StaleListing();
+}
+
+/** Один рядок для схеми конвеєра */
+export function summaryOf(r: MatchReport): string {
+  return (
+    `Оброблено ${r.processed}: штрихкод ${r.byBarcode}, назва ${r.fuzzy}, ` +
+    `модерація ${r.review}, нові фасування ${r.newVariants}, нові товари ${r.newProducts}; ` +
+    `пропущено ${r.skipped}, збоїв ${r.failed}`
+  );
 }
 
 function toQuantity(v: {

@@ -1,5 +1,11 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   ChainSummaryDto,
   ListingDetailsDto,
@@ -9,6 +15,8 @@ import {
   StatsDto,
 } from './dto/monitoring.dto';
 import { MonitoringService } from './monitoring.service';
+import { PipelineService } from './pipeline.service';
+import { PipelineDto } from './dto/pipeline.dto';
 import { CHAIN_STATUSES, ChainStatus } from './dto/monitoring.dto';
 
 /** "ACTIVE,PAUSED" або ?status=ACTIVE&status=PAUSED → відомі статуси */
@@ -26,7 +34,21 @@ function parseStatuses(value?: string | string[]): ChainStatus[] | undefined {
 @ApiTags('monitoring')
 @Controller('api/v1')
 export class MonitoringController {
-  constructor(private readonly monitoring: MonitoringService) {}
+  constructor(
+    private readonly monitoring: MonitoringService,
+    private readonly pipeline: PipelineService,
+  ) {}
+
+  @Get('pipeline')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Що зараз робить система: черги, стадії воркера, обходи мереж',
+    operationId: 'getPipeline',
+  })
+  @ApiResponse({ status: 200, type: PipelineDto })
+  getPipeline(): Promise<PipelineDto> {
+    return this.pipeline.snapshot();
+  }
 
   @Get('stats')
   @ApiOperation({ summary: 'Загальна статистика', operationId: 'getStats' })

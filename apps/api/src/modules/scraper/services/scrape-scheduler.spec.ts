@@ -345,6 +345,34 @@ describe('ScrapeScheduler.tick', () => {
     );
   });
 
+  it('схема: після вмикання розкладу — «Чекає на розклад», а не «Вимкнено»', async () => {
+    const off = setup(false);
+    const stages = { finish: jest.fn(), failed: jest.fn() };
+    Object.assign(off.scheduler, { stages });
+    await off.scheduler.tick(NOW);
+    expect(stages.finish).toHaveBeenLastCalledWith(
+      'scheduler',
+      'Вимкнено в адмінці',
+    );
+    // Той самий планувальник, розклад уже ввімкнено, мережам ще не пора
+    const settings = {
+      enabled: true,
+      intervalHours: 24,
+      manualResetsTimer: true,
+    };
+    Object.assign(off.scheduler, {
+      schedule: {
+        settings: () => Promise.resolve(settings),
+        chains: () => Promise.resolve([]),
+      },
+    });
+    await expect(off.scheduler.tick(NOW)).resolves.toEqual([]);
+    expect(stages.finish).toHaveBeenLastCalledWith(
+      'scheduler',
+      'Чекає на розклад (кожні 24 год)',
+    );
+  });
+
   it('розклад вимкнено в адмінці — нічого не ставить', async () => {
     const { scheduler, scraper } = setup(false);
     await expect(scheduler.tick(NOW)).resolves.toEqual([]);

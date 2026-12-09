@@ -26,11 +26,11 @@ import {
 } from '@/api/generated/catalog/catalog';
 import type { ScheduleDto, UpdateProductDto, UpdateScheduleDto, UpdateVariantDto } from '@/api/generated/model';
 import { getHealth } from '@/api/generated/health/health';
-import { getScrapeRuns } from '@/api/generated/monitoring/monitoring';
+import { getPipeline, getScrapeRuns } from '@/api/generated/monitoring/monitoring';
 import { runAllScrapes, triggerScrape, updateSchedule } from '@/api/generated/scraper/scraper';
 import { SESSION_COOKIE } from '@/api/custom-fetch';
 import { adminGate, sessionIsAdmin } from '@/lib/admin-access';
-import { matchingSignature, overviewSignature } from '@/lib/poll-signature';
+import { matchingSignature, overviewSignature, pipelineSignature } from '@/lib/poll-signature';
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 
@@ -162,6 +162,14 @@ export async function overviewSignatureAction(): Promise<string | null> {
       getHealth().then((r) => r.data, () => null),
     ]);
     out.value = overviewSignature(runs, health);
+  });
+  return out.value;
+}
+
+export async function pipelineSignatureAction(): Promise<string | null> {
+  const out: { value: string | null } = { value: null };
+  await run(async () => {
+    out.value = pipelineSignature((await getPipeline()).data);
   });
   return out.value;
 }

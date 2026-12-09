@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { errorText } from '../../../common/errors';
+import { StageReporter } from '../../../common/stage-reporter';
 import { withFields } from '../../../logger';
 import { PrismaService } from '../../../prisma/prisma.service';
 import {
@@ -17,14 +19,33 @@ export class SearchIndexer {
   private readonly logger = new Logger(SearchIndexer.name);
   private configured = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly stages?: StageReporter,
+  ) {}
 
   /**
    * shortcut: повна переіндексація після кожного пакета (~9 тис. товарів, кілька секунд);
    * для мільйонів товарів — лише змінені.
    */
   async reindex(): Promise<number> {
-    if (!searchEnabled()) return 0;
+    if (!searchEnabled()) {
+      this.stages?.finish(
+        'search',
+        'Meilisearch не налаштовано — пошук через SQL',
+      );
+      return 0;
+    }
+    this.stages?.start('search', 'Читання каталогу');
+    try {
+      return await this.upload();
+    } catch (error) {
+      this.stages?.failed('search', errorText(error));
+      throw error;
+    }
+  }
+
+  private async upload(): Promise<number> {
     const index = `/indexes/${PRODUCTS_INDEX}`;
     if (!this.configured) {
       // Оновлення налаштувань створює індекс, якщо його ще немає
@@ -63,13 +84,16 @@ export class SearchIndexer {
     });
     const indexedAt = Date.now();
     const docs = products.map((p) => toSearchDoc(p, indexedAt));
+    this.stages?.phase('search', 'Вивантаження в індекс', docs.length);
     for (let i = 0; i < docs.length; i += BATCH) {
       await meili(
         `${index}/documents?primaryKey=id`,
         { method: 'PUT', body: JSON.stringify(docs.slice(i, i + BATCH)) },
         30_000,
       );
+      this.stages?.progress('search', Math.min(i + BATCH, docs.length));
     }
+    this.stages?.phase('search', 'Видалення застарілих');
     // Товари, яких більше немає в каталозі
     await meili(`${index}/documents/delete`, {
       method: 'POST',
@@ -78,6 +102,7 @@ export class SearchIndexer {
     this.logger.log(
       withFields('Пошуковий індекс оновлено', { products: docs.length }),
     );
+    this.stages?.finish('search', `У індексі товарів: ${docs.length}`);
     return docs.length;
   }
 }

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { StageReporter } from './common/stage-reporter';
 import { AlertsChecker } from './modules/accounts/alerts.checker';
 import { MatchingRequestsWorker } from './modules/catalog/matching/matching-requests.worker';
 import { MatchingService } from './modules/catalog/matching/matching.service';
@@ -21,6 +22,7 @@ import { WorkerLock } from './worker-lock';
   imports: [PrismaModule, ScraperModule],
   providers: [
     WorkerLock,
+    StageReporter,
     IngestionService,
     IngestionWorker,
     ScrapeScheduler,

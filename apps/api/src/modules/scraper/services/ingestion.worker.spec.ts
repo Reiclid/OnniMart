@@ -109,6 +109,51 @@ function setup(
 describe('IngestionWorker.step', () => {
   beforeAll(() => Logger.overrideLogger(false));
 
+  it('схема: потік — старт, прогрес, кінець; збій Redis без потоку теж закінчується', async () => {
+    const { worker, redis } = setup();
+    const stages = {
+      start: jest.fn(),
+      progress: jest.fn(),
+      finish: jest.fn(),
+      retrying: jest.fn(),
+      settle: jest.fn(),
+      warn: jest.fn(),
+    };
+    Object.assign(worker, { stages });
+    enqueue(redis, productOf('1'), productOf('2'));
+    await worker.step();
+    expect(stages.start).toHaveBeenCalledWith('ingestion', 'Запис карток');
+    expect(stages.progress).toHaveBeenLastCalledWith('ingestion', 2);
+    await worker.step();
+    expect(stages.finish).toHaveBeenLastCalledWith(
+      'ingestion',
+      'Записано повідомлень: 2',
+    );
+
+    const lrange = redis.lrange.bind(redis);
+    Object.assign(redis, {
+      lrange: () => Promise.reject(new Error('Redis недоступний')),
+    });
+    expect(await worker.step()).toBe(2000);
+    expect(stages.retrying).toHaveBeenCalledTimes(1);
+    Object.assign(redis, { lrange });
+    await worker.step();
+    // Без потоку підсумок не переписуємо — лише знімаємо «повторює»
+    expect(stages.settle).toHaveBeenCalledWith('ingestion');
+    expect(stages.finish).toHaveBeenCalledTimes(1);
+
+    // Збій, а одразу після нього — картки: новий потік стартує як слід
+    Object.assign(redis, {
+      lrange: () => Promise.reject(new Error('Redis недоступний')),
+    });
+    await worker.step();
+    Object.assign(redis, { lrange });
+    enqueue(redis, productOf('3'));
+    await worker.step();
+    expect(stages.start).toHaveBeenCalledTimes(2);
+    expect(stages.progress).toHaveBeenLastCalledWith('ingestion', 1);
+  });
+
   it('прибирає повідомлення лише після запису в БД', async () => {
     const { worker, redis, ingestion } = setup();
     redis.lpush(SCRAPER_RESULTS_QUEUE, product);

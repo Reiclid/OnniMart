@@ -42,6 +42,22 @@ describe('AdminGuard', () => {
     ).toThrow(UnauthorizedException);
   });
 
+  it('схема конвеєра — лише з токеном навіть для GET', () => {
+    process.env.ADMIN_TOKEN = 'secret';
+    expect(() =>
+      guard.canActivate(context('GET', undefined, '/api/v1/pipeline')),
+    ).toThrow(UnauthorizedException);
+    expect(() =>
+      guard.canActivate(context('GET', undefined, '/api/v1/Pipeline')),
+    ).toThrow(UnauthorizedException);
+    expect(
+      guard.canActivate(context('GET', 'Bearer secret', '/api/v1/pipeline')),
+    ).toBe(true);
+    expect(
+      guard.canActivate(context('GET', undefined, '/api/v1/pipelines-x')),
+    ).toBe(true);
+  });
+
   it('зміна з правильним токеном дозволена', () => {
     process.env.ADMIN_TOKEN = 'secret';
     expect(guard.canActivate(context('POST', 'Bearer secret'))).toBe(true);

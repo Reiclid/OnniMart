@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isRunEvent, parseScraperMessage } from "./index";
+import {
+  isRunEvent,
+  parseScraperMessage,
+  parseScraperProgress,
+  parseStageState,
+} from "./index";
 
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "..", "fixtures", name), "utf8");
@@ -20,6 +25,26 @@ describe("контракт з Rust-парсером", () => {
       expect(parsed).toMatchObject({ ok: true });
     },
   );
+});
+
+describe("parseScraperProgress", () => {
+  it("розбирає зразок прогресу, який пише Rust-парсер", () => {
+    expect(parseScraperProgress(rustFixture("progress.json"))).toMatchObject({
+      store: expect.any(String),
+      category_index: expect.any(Number),
+    });
+  });
+
+  it("last_page може бути null, зіпсоване — null", () => {
+    const base = JSON.parse(rustFixture("progress.json"));
+    expect(
+      parseScraperProgress(JSON.stringify({ ...base, last_page: null }))
+        ?.last_page,
+    ).toBeNull();
+    expect(parseScraperProgress(JSON.stringify({ ...base, pages: -1 }))).toBeNull();
+    expect(parseScraperProgress("не JSON")).toBeNull();
+    expect(parseScraperProgress(null)).toBeNull();
+  });
 });
 
 describe("parseScraperMessage", () => {
@@ -66,5 +91,38 @@ describe("parseScraperMessage", () => {
     ],
   ])("відкидає: %s", (_case, raw) => {
     expect(parseScraperMessage(raw).ok).toBe(false);
+  });
+});
+
+describe("parseStageState", () => {
+  const state = {
+    status: "running",
+    phase: "Рішення",
+    done: 10,
+    total: 100,
+    rate: 5,
+    startedAt: "2026-12-08T10:00:00Z",
+    finishedAt: null,
+    updatedAt: "2026-12-08T10:00:02Z",
+    summary: null,
+    errors: [{ at: "2026-12-08T10:00:01Z", message: "збій", repeat: 2 }],
+  };
+
+  it("розбирає коректний стан", () => {
+    expect(parseStageState(JSON.stringify(state))).toEqual(state);
+  });
+
+  it("відкидає порожнє, не JSON і невідомий статус", () => {
+    expect(parseStageState(null)).toBeNull();
+    expect(parseStageState("{")).toBeNull();
+    expect(parseStageState(JSON.stringify({ ...state, status: "busy" }))).toBeNull();
+  });
+
+  it("викидає зіпсовані помилки й підставляє null замість чужих типів", () => {
+    const parsed = parseStageState(
+      JSON.stringify({ ...state, done: "10", errors: [{ at: 1 }, ...state.errors] }),
+    );
+    expect(parsed?.done).toBeNull();
+    expect(parsed?.errors).toEqual(state.errors);
   });
 });

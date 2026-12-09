@@ -13,6 +13,13 @@ export const SCRAPER_HEARTBEAT_KEY = 'scraper:heartbeat';
 /** Ознака життя одного запуску: обходи різних сайтів ідуть одночасно */
 export const scraperRunHeartbeatKey = (runId: string) =>
   `${SCRAPER_HEARTBEAT_KEY}:${runId}`;
+/**
+ * Де зараз обхід (JSON ScraperProgress, TTL 900 с): парсер оновлює після кожної сторінки.
+ * Rust-сторона — PROGRESS_KEY і PageProgress в apps/scraper/src/model.rs
+ */
+export const SCRAPER_PROGRESS_KEY = 'scraper:progress';
+export const scraperRunProgressKey = (runId: string) =>
+  `${SCRAPER_PROGRESS_KEY}:${runId}`;
 /** Товари та події запуску (scraper → воркер). Один список, щоб run_finished ішов після товарів */
 export const SCRAPER_RESULTS_QUEUE = 'scraper:results';
 /** Повідомлення, яке воркер зараз обробляє; видаляється лише після запису в БД */
@@ -215,4 +222,141 @@ export interface MatchingState {
   running: boolean;
   lastReport: MatchReport | null;
   updatedAt: string;
+}
+
+/**
+ * Стан стадій конвеєра для /admin/pipeline: Redis-хеш, поле — стадія, значення — JSON StageState.
+ * Пише лише воркер (StageReporter), читає API. Без TTL: чи живий воркер, видно з worker:heartbeat.
+ */
+export const PIPELINE_STAGES_KEY = 'pipeline:stages';
+
+export const PIPELINE_STAGES = [
+  'ingestion',
+  'matching',
+  'search',
+  'scheduler',
+  'maintenance',
+  'rates',
+] as const;
+export type PipelineStage = (typeof PIPELINE_STAGES)[number];
+
+export const STAGE_STATUSES = ['idle', 'running', 'retrying', 'error'] as const;
+export type StageStatus = (typeof STAGE_STATUSES)[number];
+
+/** Остання помилка стадії; однакові підряд згортаються в repeat */
+export interface StageError {
+  at: string;
+  message: string;
+  repeat: number;
+}
+
+export interface StageState {
+  status: StageStatus;
+  /** Що саме стадія робить зараз ("Рішення", "Вивантаження в індекс") */
+  phase: string | null;
+  /** Зроблено в поточній фазі */
+  done: number | null;
+  /** Усього в поточній фазі, якщо відомо */
+  total: number | null;
+  /** Одиниць за секунду в поточній фазі */
+  rate: number | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  updatedAt: string;
+  /** Підсумок останнього проходу */
+  summary: string | null;
+  /** До MAX_STAGE_ERRORS останніх, новіші першими */
+  errors: StageError[];
+}
+
+export const MAX_STAGE_ERRORS = 5;
+
+/** Розбирає значення поля pipeline:stages; null — немає або зіпсоване */
+export function parseStageState(
+  raw: string | null | undefined,
+): StageState | null {
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(v)) return null;
+  if (!(STAGE_STATUSES as readonly string[]).includes(v.status as string))
+    return null;
+  if (!isString(v.updatedAt) || !Array.isArray(v.errors)) return null;
+  const nullableNumber = (x: unknown) =>
+    typeof x === 'number' && Number.isFinite(x) ? x : null;
+  const nullableString = (x: unknown) => (isString(x) ? x : null);
+  return {
+    status: v.status as StageStatus,
+    phase: nullableString(v.phase),
+    done: nullableNumber(v.done),
+    total: nullableNumber(v.total),
+    rate: nullableNumber(v.rate),
+    startedAt: nullableString(v.startedAt),
+    finishedAt: nullableString(v.finishedAt),
+    updatedAt: v.updatedAt,
+    summary: nullableString(v.summary),
+    errors: v.errors
+      .filter(
+        (e): e is StageError =>
+          isObject(e) &&
+          isString(e.at) &&
+          isString(e.message) &&
+          Number.isInteger(e.repeat),
+      )
+      .slice(0, MAX_STAGE_ERRORS),
+  };
+}
+
+/** Де зараз обхід одного запуску (значення scraperRunProgressKey) */
+export interface ScraperProgress {
+  run_id: string;
+  store: string;
+  /** Сторінок і товарів від початку запуску */
+  pages: number;
+  items: number;
+  /** Назва поточної категорії */
+  category: string;
+  /** Номер категорії з 1 */
+  category_index: number;
+  categories: number;
+  /** Сторінка в категорії; 0 — категорії щойно прочитано */
+  page: number;
+  /** Остання сторінка категорії, якщо сайт її показує */
+  last_page: number | null;
+  at: string;
+}
+
+/** Розбирає значення scraper:progress:<run_id>; null — немає або зіпсоване */
+export function parseScraperProgress(
+  raw: string | null | undefined,
+): ScraperProgress | null {
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(v)) return null;
+  const counts = ['pages', 'items', 'category_index', 'categories', 'page'];
+  if (!isText(v.run_id) || !isText(v.store) || !isString(v.category))
+    return null;
+  if (!counts.every((key) => isCount(v[key])) || !isString(v.at)) return null;
+  if (!isOptional(v.last_page, isCount)) return null;
+  return {
+    run_id: v.run_id,
+    store: v.store,
+    pages: v.pages as number,
+    items: v.items as number,
+    category: v.category,
+    category_index: v.category_index as number,
+    categories: v.categories as number,
+    page: v.page as number,
+    last_page: (v.last_page as number | null | undefined) ?? null,
+    at: v.at,
+  };
 }
