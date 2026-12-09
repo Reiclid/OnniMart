@@ -36,30 +36,38 @@ describe('плюс → галочка', () => {
     has(h1, [5, 12.5], [9.5, 17]);
   });
 
-  test('1) горизонталь втягується справа: хвостик ліворуч тримається за середину вертикалі', () => {
-    const [v, h] = plusCheck(0.3);
-    has(v, [12, 5], [12, 19]);
-    has(h, [12 - Math.hypot(4.5, 4.5), 12], [12, 12]);
-  });
-
-  test('2) повертаються разом: хвостик лишається на середині довгої лінії й дивиться вгору-ліворуч', () => {
-    const [v, h] = plusCheck(0.65);
-    const [, inner] = ends(h);
-    near(inner, [v.x, v.y]);
-    const [outer] = ends(h);
-    expect(outer[0]).toBeLessThan(inner[0]);
-    expect(outer[1]).toBeLessThan(inner[1]);
-  });
-
-  test('від другої дії хвостик прикріплений: правий кінець на довгій лінії, кут сталий', () => {
-    for (let t = 0.3; t <= 1.0001; t += 0.05) {
+  test('хвостик прикріплений: його пряма перетинає довгу лінію в межах відрізка, кут між ними сталий', () => {
+    for (let t = 0; t <= 1.0001; t += 0.02) {
       const [v, h] = plusCheck(t);
-      const [, inner] = ends(h);
       const ux = Math.cos((v.a * Math.PI) / 180);
       const uy = Math.sin((v.a * Math.PI) / 180);
-      expect(Math.abs((inner[0] - v.x) * uy - (inner[1] - v.y) * ux)).toBeLessThan(1e-9);
+      const hx = Math.cos((h.a * Math.PI) / 180);
+      const hy = Math.sin((h.a * Math.PI) / 180);
+      // Перетин прямих: v + u·s = h + e·r
+      const det = ux * -hy - uy * -hx;
+      const s = ((h.x - v.x) * -hy - (h.y - v.y) * -hx) / det;
+      expect(Math.abs(s)).toBeLessThanOrEqual(v.l / 2 + 1e-9);
       expect(h.a - v.a).toBeGreaterThan(-90.001);
       expect(h.a - v.a).toBeLessThan(-88.4);
+    }
+  });
+
+  test('рух без зупинок між діями: усередині кожен крок щось зрушує', () => {
+    const pts = (t: number) => plusCheck(t).flatMap(ends).flat();
+    for (let t = 0.1; t < 0.9; t += 0.01) {
+      const a = pts(t);
+      const b = pts(t + 0.01);
+      const moved = a.reduce((m, x, i) => m + Math.abs(b[i] - x), 0);
+      expect(moved).toBeGreaterThan(0.02);
+    }
+  });
+
+  test('без ривків: за 1 % часу жоден кінець не стрибає далі ніж на 0,5', () => {
+    const pts = (t: number) => plusCheck(t).flatMap(ends).flat();
+    for (let t = 0; t < 1; t += 0.01) {
+      const a = pts(t);
+      const b = pts(t + 0.01);
+      for (let i = 0; i < a.length; i++) expect(Math.abs(b[i] - a[i])).toBeLessThan(0.5);
     }
   });
 });

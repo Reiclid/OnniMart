@@ -80,25 +80,27 @@ const PLUS_V: Line = { x: 12, y: 12, a: 90, l: 14 };
 const CHECK_LONG: Line = { x: 14.25, y: 12, a: 90 + 43.53, l: Math.hypot(9.5, 10) };
 const CHECK_SHORT: Line = { x: 7.25, y: 14.75, a: 45, l: Math.hypot(4.5, 4.5) };
 
+/** Поступ у вікні [a, b]; згасання лише на внутрішніх стиках (початок і кінець усього руху вже плавні) */
+const window01 = (t: number, a: number, b: number, ease: 'out' | 'both' | 'in') => {
+  const x = clamp01((t - a) / (b - a));
+  if (ease === 'out') return 1 - (1 - x) * (1 - x);
+  if (ease === 'in') return x * x;
+  return x * x * (3 - 2 * x);
+};
+
 /**
- * Плюс → галочка у три дії (як на ескізі власника):
- * 1) горизонталь втягується справа — лишається хвостик ліворуч, що тримається правим кінцем за середину вертикалі;
- * 2) вертикаль разом із хвостиком повертається за годинниковою стрілкою (~44°) — хвостик дивиться вгору-ліворуч;
- * 3) хвостик сповзає вздовж довгої лінії до її нижнього кінця — виходить галочка.
- * Від другої дії хвостик прикріплений: його правий кінець завжди на довгій лінії, кут між ними сталий.
+ * Плюс → галочка (як на ескізі власника), одним рухом без зупинок між діями:
+ * горизонталь втягується справа, лишаючи хвостик ліворуч; ще до кінця — уся фігура повертається за
+ * годинниковою стрілкою (~44°); під час повороту хвостик сповзає вздовж довгої лінії до її нижнього кінця.
+ * Дії накладаються в часі, тож етапів не видно. Хвостик лежить на прямій через точку кріплення на довгій лінії.
  */
 export function plusCheck(t: number): Line[] {
-  const p1 = easeInOut(clamp01(t / 0.3));
-  const p2 = easeInOut(clamp01((t - 0.3) / 0.35));
-  const p3 = easeInOut(clamp01((t - 0.65) / 0.35));
+  // Загальний поступ — синусний розгін і гальмування; дії — перекриті вікна
+  const g = (1 - Math.cos(Math.PI * clamp01(t))) / 2;
+  const p1 = window01(g, 0, 0.55, 'out');
+  const p2 = window01(g, 0.15, 0.85, 'both');
+  const p3 = window01(g, 0.4, 1, 'in');
   const short = CHECK_SHORT.l;
-  if (p2 === 0) {
-    // 1) правий кінець 19 → 12 (середина вертикалі), лівий 5 → 12 − довжина короткого плеча
-    const right = lerp(19, 12, p1);
-    const left = lerp(5, 12 - short, p1);
-    return [PLUS_V, { x: (left + right) / 2, y: 12, a: 0, l: right - left }];
-  }
-  // 2–3) довга лінія повертається й стає на місце; точка кріплення сповзає від її середини до нижнього кінця
   const v = mixLine(PLUS_V, CHECK_LONG, p2);
   const [dx, dy] = unit(v.a);
   const slide = (v.l / 2) * p3;
@@ -106,7 +108,12 @@ export function plusCheck(t: number): Line[] {
   const jy = v.y + dy * slide;
   const a = v.a + lerp(-90, CHECK_SHORT.a - CHECK_LONG.a, p2);
   const [ex, ey] = unit(a);
-  return [v, { x: jx - (ex * short) / 2, y: jy - (ey * short) / 2, a, l: short }];
+  // Правий (внутрішній) кінець: від 19 (7 за точкою кріплення) до самої точки кріплення
+  const reach = (PLUS_V.l / 2) * (1 - p1);
+  const l = lerp(PLUS_V.l, short, p1);
+  const ix = jx + ex * reach;
+  const iy = jy + ey * reach;
+  return [v, { x: ix - (ex * l) / 2, y: iy - (ey * l) / 2, a, l }];
 }
 
 const ring = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}a${r} ${r} 0 1 0 0 ${2 * r} ${r} ${r} 0 0 0 0 ${-2 * r}Z`;
