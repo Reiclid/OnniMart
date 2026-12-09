@@ -44,7 +44,7 @@ const NODES: Node[] = [
   { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'Sans 400 + Sans 800 дисплейний', status: 'alive', x: 4290, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
   { id: 'menus', open: 'menus', title: 'Рух · списки', sub: 'список C, пошук B, категорії E3', status: 'alive', x: 4620, y: 40 },
-  { id: 'shapes', open: 'shapes', title: '3D · тіла', sub: 'куб, піраміда, октаедр', status: 'alive', x: 4950, y: 40 },
+  { id: 'shapes', open: 'shapes', title: '3D · тіла', sub: 'вісім місць + каркаси екранів', status: 'alive', x: 4950, y: 40 },
   { id: 'next', open: 'shapes', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 5280, y: 200 },
 ];
 
