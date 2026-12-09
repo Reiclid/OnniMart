@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { Stage7 } from './wireframe';
 
 /**
@@ -50,7 +50,21 @@ const CSS = `
 .omc-draw{stroke-dasharray:24;stroke-dashoffset:24;animation:omc-draw .22s .16s ease-out forwards}
 @keyframes omc-draw{to{stroke-dashoffset:0}}
 
-@media (prefers-reduced-motion: reduce){.omc-t,.omc-t *{transition:none!important}.omc-squash,.omc-stamp,.omc-draw{animation:none!important;stroke-dashoffset:0}}
+@keyframes omc-jelly{0%{transform:none}30%{transform:scale(1.45,.72) rotateY(calc(var(--w)*28deg))}55%{transform:scale(.86,1.14) rotateY(calc(var(--w)*-14deg))}75%{transform:scale(1.08,.94) rotateY(calc(var(--w)*6deg))}100%{transform:none}}
+.omc-jelly{animation:omc-jelly .5s cubic-bezier(.3,.7,.4,1)}
+
+@keyframes omc-stamp3{0%{transform:translateZ(80px) rotateX(-18deg) rotateY(16deg);opacity:0}20%{opacity:1}46%{transform:translateZ(6px) rotateX(0) rotateY(0)}58%{transform:translateZ(6px) scale(1.06,.94)}100%{transform:translateZ(90px) rotateX(-8deg) rotateY(-10deg);opacity:0}}
+.omc-stamp3{animation:omc-stamp3 .62s cubic-bezier(.4,0,.3,1) both}
+@keyframes omc-ink{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+.omc-ink{animation:omc-ink .14s .27s ease-out both}
+
+@keyframes omc-wave{to{transform:translateX(11px)}}
+.omc-wave{animation:omc-wave .8s linear infinite}
+
+@keyframes omc-popup{0%{transform:translateY(3px)}45%{transform:translateY(-3px)}70%{transform:translateY(1px)}100%{transform:none}}
+.omc-popup{animation:omc-popup .42s .05s cubic-bezier(.3,.7,.4,1) both}
+
+@media (prefers-reduced-motion: reduce){.omc-t,.omc-t *,.omc-tr{transition:none!important}.omc-squash,.omc-stamp,.omc-draw,.omc-jelly,.omc-stamp3,.omc-ink,.omc-wave,.omc-popup{animation:none!important;stroke-dashoffset:0}.omc-stamp3{display:none}}
 `;
 
 /* ——— Перемикачі ——— */
@@ -362,6 +376,329 @@ export function ControlsBoard() {
           </Demo>
           <Demo name="R3 · крапля" what="Крапля тягнеться до нового кола й відпускає старе — перетікає, а не стрибає.">
             <Radios R={RadioDrop} />
+          </Demo>
+        </Section>
+      </div>
+    </Stage7>
+  );
+}
+
+/* ——— Коло 2 (10.12): власник обрав S2, S3, C2, R3 і чекає сміливішого 3D ——— */
+
+/** Брусок з глибиною: грані за розмірами w×h×d, центр — посередині; `paint` — клас і вміст грані */
+function Prism({ w, h, d, paint, style }: { w: number; h: number; d: number; paint: (f: FaceName) => [string, ReactNode?]; style?: CSSProperties }) {
+  const faces: [FaceName, number, number, string][] = [
+    ['back', w, h, `rotateY(180deg) translateZ(${d / 2}px)`],
+    ['right', d, h, `rotateY(90deg) translateZ(${w / 2}px)`],
+    ['left', d, h, `rotateY(-90deg) translateZ(${w / 2}px)`],
+    ['top', w, d, `rotateX(90deg) translateZ(${h / 2}px)`],
+    ['bottom', w, d, `rotateX(-90deg) translateZ(${h / 2}px)`],
+    ['front', w, h, `translateZ(${d / 2}px)`],
+  ];
+  return (
+    <span className="omc-3d absolute block" style={{ width: w, height: h, ...style }}>
+      {faces.map(([f, fw, fh, t]) => {
+        const [cls, child] = paint(f);
+        return (
+          <span key={f} className={`absolute flex items-center justify-center ${cls}`} style={{ width: fw, height: fh, left: (w - fw) / 2, top: (h - fh) / 2, transform: t }}>
+            {child}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+const WALL = 'bg-[#bdbdbd]';
+const WALL_ACC = 'bg-[color-mix(in_srgb,var(--acc,#000)_70%,black)]';
+
+/** S5 · брусок-гойдалка: S2, але справжній брусок з товщиною в гнізді; перекидається з пружиною, видно бокову стінку */
+function SwSlab(p: Ctl) {
+  return (
+    <Hit {...p} className="h-[30px] w-[60px] [perspective:150px]">
+      <span className="absolute inset-0 bg-[#e6e6e6] shadow-[inset_0_2px_4px_rgba(0,0,0,.28)]" />
+      <span className="omc-3d omc-tr absolute top-[3px] left-[3px] block h-6 w-[54px]" style={{ transform: `rotateY(${p.on ? -24 : 24}deg)`, transition: 'transform .4s cubic-bezier(.3,1.7,.45,1)' }}>
+        <Prism
+          w={54}
+          h={24}
+          d={10}
+          style={{ transform: 'translateZ(5px)' }}
+          paint={(f) =>
+            f === 'front'
+              ? [
+                  'bg-white shadow-[inset_0_0_0_1.5px_#555]',
+                  <span key="f" className="flex h-full w-full">
+                    <span className={`flex flex-1 items-center justify-center transition-colors duration-200 ${p.on ? 'text-[#9a9a9a]' : 'bg-[#ececec] text-[#111]'}`}>
+                      <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-current" />
+                    </span>
+                    <span className={`flex flex-1 items-center justify-center transition-colors duration-200 ${p.on ? 'bg-[var(--acc,#000)] text-[var(--on-acc,#fff)]' : 'text-[#9a9a9a]'}`}>
+                      <span className="h-3 w-[2px] bg-current" />
+                    </span>
+                  </span>,
+                ]
+              : [f === 'right' && p.on ? WALL_ACC : WALL]
+          }
+        />
+      </span>
+    </Hit>
+  );
+}
+
+/** S6 · желейний кубик: S3 в 3D — кубик їде доріжкою, тягнеться, хитається й сідає */
+function SwJelly(p: Ctl) {
+  const [n, setN] = useState(0);
+  return (
+    <Hit {...p} set={(v) => (p.set(v), setN(n + 1))} className={`h-[30px] w-[60px] border-[1.5px] transition-colors duration-300 ${p.on ? 'border-[var(--acc,#000)] bg-[color-mix(in_srgb,var(--acc,#000)_14%,white)]' : 'border-[#9a9a9a] bg-white'}`}>
+      <span className="absolute top-[3px] left-[4px] block [perspective:220px]">
+        <span className="omc-tr block" style={{ translate: p.on ? '28px 0' : '0 0', transition: 'translate .42s cubic-bezier(.3,1.25,.5,1)' }}>
+          <span key={n} className={`omc-3d block ${n ? 'omc-jelly' : ''}`} style={{ '--w': p.on ? 1 : -1, transformOrigin: '50% 100%' } as CSSProperties}>
+            <span className="omc-3d block" style={{ transform: 'rotateX(-24deg) rotateY(-28deg)' }}>
+              <Cube s={20} paint={(f) => [f === 'front' ? `transition-colors duration-300 ${p.on ? FILL : WHITE}` : f === 'top' || f === 'right' ? SHADE : WHITE]} />
+            </span>
+          </span>
+        </span>
+      </span>
+    </Hit>
+  );
+}
+
+/** S7 · тумблер: важіль на панелі, нахиленій від нас, перекидається з клацанням; тінь лягає з другого боку */
+function SwLever(p: Ctl) {
+  return (
+    <Hit {...p} className="h-[30px] w-[60px] [perspective:200px]">
+      <span className="omc-3d absolute inset-0 block" style={{ transform: 'rotateX(38deg)' }}>
+        <span className={`absolute inset-0 flex items-center justify-between border-[1.5px] px-1.5 text-[10px] font-bold transition-colors duration-200 ${p.on ? 'border-[var(--acc,#000)] bg-[color-mix(in_srgb,var(--acc,#000)_14%,white)]' : 'border-[#9a9a9a] bg-white'}`}>
+          <span className={p.on ? 'text-[#bdbdbd]' : 'text-[#111]'}>0</span>
+          <span className={p.on ? 'text-[var(--acc-text,#111)]' : 'text-[#bdbdbd]'}>I</span>
+        </span>
+        <span className="omc-tr absolute top-1/2 left-1/2 h-2.5 w-5 -translate-y-1/2 bg-black/25 blur-[2px]" style={{ translate: p.on ? '2px 0' : '-22px 0', transition: 'translate .22s cubic-bezier(.5,1.8,.4,1)' }} />
+        <span className="absolute top-1/2 left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[#555] bg-[#ddd]" />
+        <span className="omc-3d omc-tr absolute top-1/2 left-1/2 block" style={{ transform: `rotateY(${p.on ? 34 : -34}deg)`, transition: 'transform .22s cubic-bezier(.5,1.8,.4,1)' }}>
+          <Prism w={7} h={7} d={24} style={{ left: -3.5, top: -3.5, transform: 'translateZ(12px)' }} paint={(f) => [f === 'front' ? `transition-colors duration-200 ${p.on ? 'bg-[var(--acc,#000)]' : 'bg-[#555]'}` : f === 'left' || f === 'bottom' ? 'bg-[#8a8a8a]' : 'bg-[#cfcfcf]']} />
+        </span>
+      </span>
+    </Hit>
+  );
+}
+
+/** Фільтр «липкої рідини»: розмиття + поріг прозорості зливають близькі кола в одну краплю */
+function Goo({ id }: { id: string }) {
+  return (
+    <filter id={id}>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" />
+      <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g" />
+      <feComposite in="SourceGraphic" in2="g" operator="atop" />
+    </filter>
+  );
+}
+
+/** S8 · ртуть: R3 у перемикачі — крапля перетікає доріжкою, тягне хвіст і зливається; блиск робить її опуклою */
+function SwMercury(p: Ctl) {
+  const id = `omc-goo-${useId().replace(/:/g, '')}`;
+  const x = p.on ? 30 : 0;
+  const ease = 'cubic-bezier(.45,0,.2,1)';
+  return (
+    <Hit {...p} className={`h-[30px] w-[60px] border-[1.5px] transition-colors duration-300 ${p.on ? 'border-[var(--acc,#000)]' : 'border-[#9a9a9a]'} bg-[#f4f4f4] shadow-[inset_0_2px_3px_rgba(0,0,0,.15)]`}>
+      <svg width={57} height={27} className="absolute top-0 left-0 overflow-visible drop-shadow-[0_2px_1.5px_rgba(0,0,30,.3)]" aria-hidden>
+        <defs>
+          <Goo id={id} />
+        </defs>
+        <g filter={`url(#${id})`} style={{ fill: p.on ? 'var(--acc,#000)' : '#8a8a8a', transition: 'fill .3s' }}>
+          <circle cx={14} cy={13.5} r={9} className="omc-tr" style={{ transform: `translateX(${x}px)`, transition: `transform .42s ${ease}` }} />
+          <circle cx={14} cy={13.5} r={6.5} className="omc-tr" style={{ transform: `translateX(${x}px)`, transition: `transform .42s ${ease} .11s` }} />
+        </g>
+        <ellipse cx={10.5} cy={9.5} rx={3} ry={2} fill="#fff" opacity={0.75} className="omc-tr" style={{ transform: `translateX(${x}px)`, transition: `transform .42s ${ease}` }} />
+      </svg>
+    </Hit>
+  );
+}
+
+/** C4 · штамп у 3D: брусок-печатка опускається з-над екрана, тисне й піднімається — лишається відбиток */
+function CkStamp3D(p: Ctl) {
+  const [n, setN] = useState(0);
+  return (
+    <Hit {...p} set={(v) => (p.set(v), setN(n + 1))} role="checkbox" className="h-[22px] w-[22px] border-[1.5px] border-[#9a9a9a] [perspective:140px]">
+      {p.on && (
+        <span key={`i${n}`} className={`absolute -inset-[1.5px] flex items-center justify-center bg-[var(--acc,#000)] text-[var(--on-acc,#fff)] ${n ? 'omc-ink' : ''}`}>
+          <CheckMark />
+        </span>
+      )}
+      {p.on && n > 0 && (
+        <span key={`s${n}`} className="omc-3d omc-stamp3 pointer-events-none absolute inset-0 z-[1] block">
+          <Prism w={19} h={19} d={14} style={{ left: 0, top: 0 }} paint={(f) => [f === 'front' ? 'bg-[color-mix(in_srgb,var(--acc,#000)_55%,black)]' : f === 'back' ? 'bg-[var(--acc,#000)]' : f === 'top' || f === 'left' ? WALL_ACC : 'bg-[color-mix(in_srgb,var(--acc,#000)_45%,white)]']} />
+        </span>
+      )}
+    </Hit>
+  );
+}
+
+/** C5 · втиснута кнопка: піднята плитка з видимими стінками; натиснута — тоне врівень, з пружинкою, і фарбується */
+function CkPress(p: Ctl) {
+  return (
+    <Hit {...p} role="checkbox" className="h-[24px] w-[24px] [perspective:90px] [perspective-origin:0_0]">
+      <span className="absolute inset-0 bg-[#e6e6e6] shadow-[inset_0_1px_3px_rgba(0,0,0,.3)]" />
+      <span className="omc-3d omc-tr absolute top-[2px] left-[2px] block h-5 w-5" style={{ transform: `translateZ(${p.on ? 0.5 : 6}px)`, transition: 'transform .3s cubic-bezier(.3,1.9,.45,1)' }}>
+        <Prism
+          w={20}
+          h={20}
+          d={8}
+          style={{ left: 0, top: 0, transform: 'translateZ(-4px)' }}
+          paint={(f) => (f === 'front' ? [`transition-colors duration-200 ${p.on ? FILL : 'bg-white shadow-[inset_0_0_0_1.5px_#555]'}`, p.on ? <CheckMark key="c" /> : null] : [p.on ? WALL_ACC : 'bg-[#8a8a8a]'])}
+        />
+      </span>
+    </Hit>
+  );
+}
+
+/** C6 · чорнило: рідина піднімається хвилею й заповнює квадрат, потім домальовується галочка; зняти — зливається */
+function CkInk(p: Ctl) {
+  const [n, setN] = useState(0);
+  return (
+    <Hit {...p} set={(v) => (p.set(v), setN(n + 1))} role="checkbox" className={`h-[22px] w-[22px] overflow-hidden border-[1.5px] transition-colors duration-300 ${p.on ? 'border-[var(--acc,#000)]' : 'border-[#9a9a9a]'}`}>
+      <svg viewBox="0 0 19 19" className="absolute inset-0 h-full w-full" aria-hidden>
+        <g className="omc-tr" style={{ transform: `translateY(${p.on ? -3 : 22}px)`, transition: `transform ${p.on ? '.55s cubic-bezier(.3,.9,.4,1)' : '.35s cubic-bezier(.5,0,.75,0)'}` }}>
+          <path className="omc-wave" d="M-11 3q2.75-3 5.5 0t5.5 0t5.5 0t5.5 0t5.5 0t5.5 0V30H-11Z" style={{ fill: 'var(--acc,#000)' }} />
+        </g>
+      </svg>
+      {p.on && (
+        <span key={n} className="absolute inset-0 flex items-center justify-center text-[var(--on-acc,#fff)]">
+          <svg viewBox="0 0 20 20" className="h-[15px] w-[15px]" aria-hidden>
+            <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="square" className="omc-draw" style={{ animationDelay: '.38s' }} />
+          </svg>
+        </span>
+      )}
+    </Hit>
+  );
+}
+
+/** R4 · ртутна крапля: R3 в обʼємі — крапля тягнеться до нового кола, хвіст відривається й наздоганяє; блиск і тінь */
+function RadioMercury({ v, set }: { v: number; set: (i: number) => void }) {
+  const id = `omc-goo-${useId().replace(/:/g, '')}`;
+  const y = v * ROW;
+  const ease = 'cubic-bezier(.45,0,.2,1)';
+  return (
+    <div className="relative">
+      <svg width={20} height={OPTS.length * ROW} className="pointer-events-none absolute top-0 left-0 z-[1] overflow-visible drop-shadow-[0_2px_2px_rgba(0,0,30,.35)]" aria-hidden>
+        <defs>
+          <Goo id={id} />
+        </defs>
+        <g filter={`url(#${id})`} style={{ fill: 'var(--acc,#000)' }}>
+          <circle cx={10} cy={ROW / 2} r={7} className="omc-tr" style={{ transform: `translateY(${y}px)`, transition: `transform .46s ${ease}` }} />
+          <circle cx={10} cy={ROW / 2} r={5} className="omc-tr" style={{ transform: `translateY(${y}px)`, transition: `transform .46s ${ease} .12s` }} />
+          <circle cx={10} cy={ROW / 2} r={3.5} className="omc-tr" style={{ transform: `translateY(${y}px)`, transition: `transform .46s ${ease} .2s` }} />
+        </g>
+        <ellipse cx={7.5} cy={ROW / 2 - 2.5} rx={2.2} ry={1.5} fill="#fff" opacity={0.8} className="omc-tr" style={{ transform: `translateY(${y}px)`, transition: `transform .46s ${ease}` }} />
+      </svg>
+      {OPTS.map((t, i) => (
+        <RadioRow key={t} on={i === v} pick={() => set(i)} label={t}>
+          <span className="h-5 w-5 rounded-full border-[1.5px] border-[#9a9a9a] bg-[#f4f4f4] shadow-[inset_0_1px_2px_rgba(0,0,0,.2)]" />
+        </RadioRow>
+      ))}
+    </div>
+  );
+}
+
+/** R5 · радіокнопки: опуклі круглі кнопки, як у старому радіоприймачі — натиснута фіксується внизу, попередня вистрибує */
+function RadioDomes({ v, set }: { v: number; set: (i: number) => void }) {
+  const [s, setS] = useState({ prev: -1, n: 0 });
+  return (
+    <div>
+      {OPTS.map((t, i) => {
+        const on = i === v;
+        return (
+          <RadioRow
+            key={t}
+            on={on}
+            pick={() => {
+              if (on) return;
+              setS({ prev: v, n: s.n + 1 });
+              set(i);
+            }}
+            label={t}
+          >
+            <span className="relative block h-[22px] w-[22px] rounded-full bg-[#d9d9d9] shadow-[inset_0_1px_2px_rgba(0,0,0,.35)]">
+              <span
+                key={i === s.prev ? s.n : 'k'}
+                className={`omc-tr absolute inset-0 rounded-full transition-[translate,box-shadow,background] duration-100 ${i === s.prev ? 'omc-popup' : ''}`}
+                style={
+                  on
+                    ? { translate: '0 2px', background: 'radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--acc,#000) 35%, white), var(--acc,#000) 55%, color-mix(in srgb, var(--acc,#000) 65%, black))', boxShadow: '0 0 0 #000, inset 0 1px 2px rgba(0,0,0,.35)' }
+                    : { translate: '0 -1px', background: 'radial-gradient(circle at 38% 32%, #fff, #e4e4e4 55%, #b8b8b8)', boxShadow: '0 3px 0 #8a8a8a, 0 4px 5px rgba(0,0,0,.25)' }
+                }
+              />
+            </span>
+          </RadioRow>
+        );
+      })}
+    </div>
+  );
+}
+
+function Liked({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative">
+      <span className="absolute -top-3 right-0 z-[2] bg-[var(--acc,#000)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--on-acc,#fff)]">коло 1 · обрано</span>
+      {children}
+    </div>
+  );
+}
+
+export function Controls2Board() {
+  return (
+    <Stage7>
+      <style>{CSS}</style>
+      <div className="w-[2220px] space-y-14 bg-[#f4f4f4] p-10">
+        <Section title="Перемикачі" sub="ліворуч — обрані в колі 1, праворуч — нові, сміливіше в 3D">
+          <Liked>
+            <Demo name="S2 · клавіша" what="Коло 1: пласка гойдалка.">
+              <Switches C={SwRocker} />
+            </Demo>
+          </Liked>
+          <Liked>
+            <Demo name="S3 · гумовий" what="Коло 1: повзунок тягнеться й сплющується.">
+              <Switches C={SwSquash} />
+            </Demo>
+          </Liked>
+          <Demo name="S5 · брусок" what="S2, але справжній брусок з товщиною в утиснутому гнізді: перекидається з пружиною, видно бокову стінку, увімкнений бік — акцентом.">
+            <Switches C={SwSlab} />
+          </Demo>
+          <Demo name="S6 · желейний кубик" what="S3 в 3D: кубик їде доріжкою, тягнеться, хитається на ходу й сідає з пружинкою.">
+            <Switches C={SwJelly} />
+          </Demo>
+          <Demo name="S7 · тумблер" what="Важіль на панелі, нахиленій від нас, — як на пульті. Перекидається з клацанням, тінь лягає з іншого боку, кінчик фарбується.">
+            <Switches C={SwLever} />
+          </Demo>
+          <Demo name="S8 · ртуть" what="R3 у перемикачі: опукла крапля перетікає доріжкою, тягне хвіст і зливається назад. Колір — з сірого в акцент.">
+            <Switches C={SwMercury} />
+          </Demo>
+        </Section>
+        <Section title="Галочки" sub="кілька виборів">
+          <Liked>
+            <Demo name="C2 · штамп" what="Коло 1: заливка падає й пружинить.">
+              <Checks C={CkStamp} />
+            </Demo>
+          </Liked>
+          <Demo name="C4 · печатка" what="C2 у 3D: брусок-печатка опускається з-над екрана, тисне й піднімається — лишається відбиток з галочкою.">
+            <Checks C={CkStamp3D} />
+          </Demo>
+          <Demo name="C5 · втиснута кнопка" what="Піднята плитка з видимими стінками; натиснута тоне врівень з пружинкою й фарбується.">
+            <Checks C={CkPress} />
+          </Demo>
+          <Demo name="C6 · чорнило" what="Рідина піднімається хвилею й заповнює квадрат, потім домальовується галочка; зняти — зливається.">
+            <Checks C={CkInk} />
+          </Demo>
+        </Section>
+        <Section title="Круглий вибір" sub="один із кількох">
+          <Liked>
+            <Demo name="R3 · крапля" what="Коло 1: крапля тягнеться й відпускає.">
+              <Radios R={RadioDrop} />
+            </Demo>
+          </Liked>
+          <Demo name="R4 · ртуть" what="R3 в обʼємі: опукла крапля з блиском і тінню тягнеться до нового кола, хвіст відривається й наздоганяє, зливаючись.">
+            <Radios R={RadioMercury} />
+          </Demo>
+          <Demo name="R5 · радіокнопки" what="Звідки назва «радіо»: опуклі кнопки старого приймача. Натиснута фіксується внизу й фарбується, попередня вистрибує.">
+            <Radios R={RadioDomes} />
           </Demo>
         </Section>
       </div>
