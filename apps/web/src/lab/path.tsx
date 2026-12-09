@@ -41,7 +41,7 @@ const NODES: Node[] = [
   { id: 'type2', open: 'type-2', title: 'Шрифт · пари 2', sub: 'не те; ролі змішані', status: 'dead', x: 3300, y: 40 },
   { id: 'roles', open: 'roles', title: 'Шрифт · ролі', sub: 'Rubik + Unbounded, але «о» не кругле', status: 'partial', x: 3630, y: 40 },
   { id: 'roles2', open: 'roles-2', title: 'Шрифт · ролі 2', sub: 'геометричні; обрано Medeo', status: 'partial', x: 3960, y: 40 },
-  { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'одна гарнітура, дві ролі', status: 'alive', x: 4290, y: 40 },
+  { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'акцент — Sans 800 дисплейний', status: 'alive', x: 4290, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
   { id: 'next', open: 'medeo', title: 'далі', sub: 'налаштування Medeo; фото', planned: true, x: 4620, y: 200 },
 ];

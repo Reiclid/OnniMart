@@ -305,7 +305,7 @@ const MEDEO_WORK: Font[] = [
   { id: 'm-mono', name: 'Mono 400', note: 'моноширинний — цифри цін рівно під цифрами', family: 'var(--f-medeo-mono)', weight: 400 },
 ];
 const MEDEO_ACCENT: Font[] = [
-  { id: 'a-800', name: 'Sans 800, дисплейний', note: 'opsz 32 — тісніший трекінг для великого', family: SANS, weight: 800, vars: "'opsz' 32", tracking: '-0.035em' },
+  { id: 'a-800', name: 'Sans 800, дисплейний', note: 'обрано (09.12): opsz 32, трекінг −0,035em', family: SANS, weight: 800, vars: "'opsz' 32", tracking: '-0.035em' },
   { id: 'a-900', name: 'Sans 900, дуже тісно', note: 'найважчий, літери майже торкаються', family: SANS, weight: 900, vars: "'opsz' 32", tracking: '-0.06em' },
   { id: 'a-200', name: 'Sans 200, великий', note: 'тонкий і великий — тихий контраст до жирних цін', family: SANS, weight: 200, vars: "'opsz' 32", tracking: '-0.04em' },
   { id: 'a-600-caps', name: 'Sans 600, капітель', note: 'великі літери з розрідженням — як табличка', family: SANS, weight: 600, tracking: '0.08em', caps: true },
