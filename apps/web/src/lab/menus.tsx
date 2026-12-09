@@ -48,6 +48,9 @@ export const MENUS_CSS = `
 .om-hl { transition: translate .16s ${EASE}, height .16s ${EASE}, opacity .12s; }
 .om-collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s ${EASE}, opacity .2s; }
 .om-collapse > * { min-height: 0; overflow: hidden; }
+.om-collapse:not([data-shut]) { position: relative; z-index: 20; }
+.om-collapse:not([data-shut]) > * { overflow: visible; animation: om-clip .28s; }
+@keyframes om-clip { from, to { overflow: hidden; } }
 .om-collapse[data-shut] { grid-template-rows: 0fr; opacity: 0; }
 .om-cancel { max-width: 0; opacity: 0; transition: max-width .28s ${EASE}, opacity .18s; overflow: hidden; }
 .om-cancel[data-open] { max-width: 120px; opacity: 1; }
