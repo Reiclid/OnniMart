@@ -19,7 +19,7 @@ function ramp(h: number, lc: [number, number][]): Record<Step, string> {
 }
 
 /** Найбільша насиченість, яку sRGB ще показує на цій світлості й тоні (пошук поділом навпіл) */
-function maxChroma(l: number, h: number): number {
+export function maxChroma(l: number, h: number): number {
   let lo = 0;
   let hi = 0.4;
   for (let i = 0; i < 24; i++) {
