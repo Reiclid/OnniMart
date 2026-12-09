@@ -37,7 +37,9 @@ const NODES: Node[] = [
   { id: 'wf6s', open: 'wf-product-mobile-6s', title: '6 · небо насичене', sub: 'лазур, темний текст', status: 'alive', x: 2310, y: 360 },
   { id: 'wheel', open: 'wheel', title: 'Палітра 3 · коло', sub: 'будь-який тон, схеми', status: 'alive', x: 2640, y: 40 },
   { id: 'wf7', open: 'wf-product-mobile-7', title: '7 · свій акцент', sub: 'колір із кола наживо', status: 'alive', x: 2640, y: 200 },
-  { id: 'next', open: 'wheel', title: 'далі', sub: 'вибрати акцент; шрифт, фото', planned: true, x: 2970, y: 280 },
+  { id: 'type', open: 'type', title: 'Шрифт · пари', sub: '4 пари з кирилицею, OFL', status: 'alive', x: 2970, y: 40 },
+  { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'знак, крапка над «і», гривня', status: 'alive', x: 3300, y: 40 },
+  { id: 'next', open: 'glyphs', title: 'далі', sub: 'вибрати пару; фото', planned: true, x: 3300, y: 280 },
 ];
 
 const EDGES: Edge[] = [
@@ -61,6 +63,8 @@ const EDGES: Edge[] = [
   { from: 'wheel', to: 'wf7' },
   { from: 'wf6o', to: 'wf7', label: 'свій тон' },
   { from: 'wf7', to: 'next' },
+  { from: 'type', to: 'glyphs', label: '+ свої літери' },
+  { from: 'glyphs', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 
