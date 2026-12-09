@@ -10,7 +10,7 @@ import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile, STAGES } from '
 import { IconSet } from './icons';
 import { PaletteBoard } from './accent';
 import { WheelBoard } from './wheel';
-import { GlyphsBoard, TypePairsBoard } from './type';
+import { GlyphsBoard, PAIRS_2, TypePairsBoard } from './type';
 import { PathMap, StatusChip } from './path';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
@@ -84,7 +84,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   // Гілки кольору після «4»: океан ланцюжком (5 → 6 → 7) прямо, небо — окремо праворуч
   const B = { o5: M[3] + 1300, o6: M[3] + 2600, c7: M[3] + 3900, s5: M[3] + 5200, s6: M[3] + 6500 };
   const Y = { path: -12000, hm: -10300, pm: -8150, hd: -5100, pd: -2850 };
-  const P = { icons: 4000, icons2: 5700, palette: 7400, palette2: 9200, wheel: 11000, type: 12800, glyphs: 15700 };
+  const P = { icons: 4000, icons2: 5700, palette: 7400, palette2: 9200, wheel: 11000, type: 12800, type2: 15700, glyphs: 19400 };
   const S = STAGES;
   const base = 'Лише чорний, білий і сірі: розмітка блоків без стилю. Пояснення — у легенді праворуч.';
   const motionNote = 'Поверх розмітки — рух з Liquid Glass UI: лінза у фасуванні, смаках і періоді історії, барабани порогу ціни, цифри ціни котяться.';
@@ -102,8 +102,9 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'palette', title: 'Палітра · акцент — океан чи небо', x: P.palette, y: Y.path, status: 'dead', note: 'Тупик: океан вийшов тьмяним, небо — блідим (мала насиченість). Дві гілки акценту з однаковими ролями: заливка, текст на ній, акцент-текст на білому, тло-відтінок. Контраст пораховано за WCAG.', node: <PaletteBoard /> },
     { id: 'palette-2', title: 'Палітра 2 · насичені', x: P.palette2, y: Y.path, from: 'palette', change: '+ насиченість до межі sRGB', status: 'alive', note: 'Кожен крок шкали — майже максимальна насиченість, яку показує екран; тон зсувається від світлих кроків до темних, тож шкала жива, а не сіро-синя.', node: <PaletteBoard names={['ocean2', 'sky2']} title="Палітра 2 · насичені" /> },
     { id: 'wheel', title: 'Палітра 3 · коло', x: P.wheel, y: Y.path, from: 'palette-2', change: '+ коло: будь-який тон, схема', status: 'alive', note: 'Тягніть точку по колу — змінюється тон акценту, до центру — менша насиченість. Схема (протилежний, трикутник, квадрат…) показує, які кольори з ним сполучаються. Каркаси «7 · свій акцент» беруть колір звідси.', node: <WheelBoard /> },
-    { id: 'type', title: 'Шрифт · пари', x: P.type, y: Y.path, status: 'alive', note: 'Чотири пари: перший шрифт — характер (заголовки, ціни, капітелі), другий — текст. Ті самі тексти, ціни й мережі, що на вітрині; кольори — з кола.', node: <TypePairsBoard /> },
-    { id: 'glyphs', title: 'Шрифт · свої літери', x: P.glyphs, y: Y.path, from: 'type', change: '+ свої літери', status: 'alive', note: 'Варіації поверх пари без правки шрифту: знак OnniMart, квадратна крапка над «і» та «ї», своя гривня, ціна як на ціннику, капітелі. Пару перемикайте вгорі фрейму.', node: <GlyphsBoard /> },
+    { id: 'type', title: 'Шрифт · пари', x: P.type, y: Y.path, status: 'partial', note: 'Жодна не сподобалась; найближча — «Етикетка» (гострий заголовок, моноширинні ціни), з неї друге коло. Чотири пари: перший шрифт — характер (заголовки, ціни, капітелі), другий — текст. Ті самі тексти, ціни й мережі, що на вітрині; кольори — з кола.', node: <TypePairsBoard /> },
+    { id: 'type-2', title: 'Шрифт · пари 2 — навколо «Етикетки»', x: P.type2, y: Y.path, from: 'type', change: '+ навколо «Етикетки»', status: 'alive', note: 'Кістяк «Етикетки» — гострий заголовок і ціна, як надрукована на ціннику, — з іншими шрифтами: важча Geologica з вузькими моноцифрами, IBM Plex Mono, зрізані кути Tektur, високі цифри цінника Sofia Sans, крапкова матриця чека Handjet.', node: <TypePairsBoard pairs={PAIRS_2} title="Шрифт · пари 2" sub="кістяк «Етикетки»: гострий заголовок + ціна як на ціннику · інші шрифти для обох ролей" /> },
+    { id: 'glyphs', title: 'Шрифт · свої літери', x: P.glyphs, y: Y.path, from: 'type', change: '+ свої літери', status: 'old', note: 'Відкладено (09.12): повернемось після вибору шрифту. Варіації поверх пари без правки шрифту: знак OnniMart, квадратна крапка над «і» та «ї», своя гривня, ціна як на ціннику, капітелі. Пару перемикайте вгорі фрейму.', node: <GlyphsBoard /> },
     { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
     { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
     { id: 'wf-home-mobile-4', title: 'Головна · телефон · 4 живі іконки', x: M[3], y: Y.hm, from: 'wf-home-mobile-3', change: '+ живі іконки', status: 'old', note: liveNote, node: <HomeMobile products={products2} stage={S.live} /> },
