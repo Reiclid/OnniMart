@@ -8,7 +8,7 @@ import { customVars, useAccent } from './wheel';
  * Шрифт за ролями (09.12): робочий — уся інформація, ціни, пояснення, інтерфейс; акцентний — лише заголовки,
  * бейджі й візуал. Кандидатів кожної ролі видно окремо, а згори — як обрані два працюють разом.
  */
-type Font = { id: string; name: string; note: string; family: string; vars?: string; weight?: number; tracking?: string; italic?: boolean; features?: string };
+type Font = { id: string; name: string; note: string; family: string; vars?: string; weight?: number; tracking?: string; italic?: boolean; features?: string; caps?: boolean };
 
 const WORK: Font[] = [
   { id: 'inter', name: 'Inter', note: 'зараз на сайті; нейтральний, дуже читабельний', family: 'var(--font-inter)' },
@@ -69,6 +69,7 @@ const css = (f: Font, extra?: CSSProperties): CSSProperties => ({
   letterSpacing: f.tracking,
   fontStyle: f.italic ? 'italic' : undefined,
   fontFeatureSettings: f.features,
+  textTransform: f.caps ? 'uppercase' : undefined,
   ...extra,
 });
 
@@ -193,7 +194,17 @@ function Tile({ f, on, pick, children }: { f: Font; on: boolean; pick: () => voi
 }
 
 /** Фрейм «Шрифт · ролі»: обрати робочий і акцентний окремо, згори — як вони разом */
-export function RolesBoard({ work = WORK, accent = ACCENT, title = 'Шрифт · ролі' }: { work?: Font[]; accent?: Font[]; title?: string }) {
+export function RolesBoard({
+  work = WORK,
+  accent = ACCENT,
+  title = 'Шрифт · ролі',
+  children,
+}: {
+  work?: Font[];
+  accent?: Font[];
+  title?: string;
+  children?: ReactNode;
+}) {
   const vars = customVars(useAccent());
   const [wid, setW] = useState(work[0].id);
   const [aid, setA] = useState(accent[0].id);
@@ -212,6 +223,8 @@ export function RolesBoard({ work = WORK, accent = ACCENT, title = 'Шрифт �
         </div>
         <Together w={w} a={a} />
       </section>
+
+      {children}
 
       <section className="space-y-3">
         <div className="text-[13px] font-semibold text-[#555]">Робочий шрифт — інформація, ціни, пояснення</div>
@@ -260,5 +273,79 @@ export function RolesBoard({ work = WORK, accent = ACCENT, title = 'Шрифт �
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * П'яте коло (09.12): Medeo (DNF Studio, OFL; на основі Geist та Inter) — один шрифт на обидві ролі.
+ * Робочий — Medeo Sans у текстових насиченостях; акцентний — той самий Medeo, але з іншими налаштуваннями:
+ * насиченість, оптичний розмір, трекінг, регістр, Mono чи Pixel.
+ */
+const SETS: [tag: string, label: string][] = [
+  ['ss01', 'а без шпори'],
+  ['ss02', 'одноповерхова а'],
+  ['ss03', 'l без хвостика'],
+  ['ss04', 'інша R'],
+  ['ss05', 'I із засічками'],
+  ['ss06', 'G без шпори'],
+  ['ss07', 'інші стрілки'],
+  ['ss08', 'круглі точки замість квадратних'],
+  ['ss09', 'нуль із рискою'],
+  ['ss10', 'інші дужки'],
+  ['ss11', 'I та 0 в «AI» і «v0»'],
+];
+/** Те, що власник увімкнув на сайті шрифту */
+const SETS_ON = ['ss03', 'ss04', 'ss05', 'ss06', 'ss09'];
+
+const SANS = 'var(--f-medeo)';
+const MEDEO_WORK: Font[] = [
+  { id: 'm-400', name: 'Sans 400', note: 'звичайний текст; ціни жирніші', family: SANS, weight: 400 },
+  { id: 'm-450', name: 'Sans 450', note: 'трохи щільніший — краще тримається на світлому фоні', family: SANS, weight: 450 },
+  { id: 'm-opsz14', name: 'Sans 400, текстовий оптичний', note: 'opsz 14 і в заголовках — ширший трекінг, спокійніше', family: SANS, weight: 400, vars: "'opsz' 14" },
+  { id: 'm-mono', name: 'Mono 400', note: 'моноширинний — цифри цін рівно під цифрами', family: 'var(--f-medeo-mono)', weight: 400 },
+];
+const MEDEO_ACCENT: Font[] = [
+  { id: 'a-800', name: 'Sans 800, дисплейний', note: 'opsz 32 — тісніший трекінг для великого', family: SANS, weight: 800, vars: "'opsz' 32", tracking: '-0.035em' },
+  { id: 'a-900', name: 'Sans 900, дуже тісно', note: 'найважчий, літери майже торкаються', family: SANS, weight: 900, vars: "'opsz' 32", tracking: '-0.06em' },
+  { id: 'a-200', name: 'Sans 200, великий', note: 'тонкий і великий — тихий контраст до жирних цін', family: SANS, weight: 200, vars: "'opsz' 32", tracking: '-0.04em' },
+  { id: 'a-600-caps', name: 'Sans 600, капітель', note: 'великі літери з розрідженням — як табличка', family: SANS, weight: 600, tracking: '0.08em', caps: true },
+  { id: 'a-mono-800', name: 'Mono 800', note: 'моноширинний важкий — технічно, як чек', family: 'var(--f-medeo-mono)', weight: 800, tracking: '-0.04em' },
+  { id: 'a-mono-caps', name: 'Mono 300, капітель', note: 'тонкі моноширинні великі — як етикетка на коробці', family: 'var(--f-medeo-mono)', weight: 300, tracking: '0.04em', caps: true },
+  { id: 'a-px-square', name: 'Pixel, квадрат', note: 'піксельне табло, квадратні точки', family: 'var(--f-medeo-pixel)', vars: "'ELSH' 1" },
+  { id: 'a-px-circle', name: 'Pixel, коло', note: 'круглі точки — як світлодіодний цінник', family: 'var(--f-medeo-pixel)', vars: "'ELSH' 20" },
+  { id: 'a-px-grid', name: 'Pixel, сітка', note: 'точки-хрестики', family: 'var(--f-medeo-pixel)', vars: "'ELSH' 40" },
+  { id: 'a-px-line', name: 'Pixel, лінії', note: 'горизонтальні штрихи — як розгортка екрана', family: 'var(--f-medeo-pixel)', vars: "'ELSH' 80" },
+];
+
+export function MedeoBoard() {
+  const [on, setOn] = useState<string[]>(SETS_ON);
+  const features = on.map((t) => `'${t}'`).join(', ') || undefined;
+  const withSets = (list: Font[]) => list.map((f) => ({ ...f, features }));
+  return (
+    <RolesBoard work={withSets(MEDEO_WORK)} accent={withSets(MEDEO_ACCENT)} title="Шрифт · Medeo">
+      <section className="space-y-3">
+        <div className="text-[13px] font-semibold text-[#555]">Стилістичні набори — діють на обидві ролі (увімкнено те, що ви обрали на сайті шрифту)</div>
+        <div className="grid grid-cols-4 gap-px bg-[#e0e0e0] p-px">
+          {SETS.map(([tag, label]) => {
+            const active = on.includes(tag);
+            return (
+              <label key={tag} data-no-pan className="flex cursor-pointer items-center gap-3 bg-white px-4 py-3 hover:bg-[#fafafa]">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={() => setOn((cur) => (active ? cur.filter((t) => t !== tag) : [...cur, tag]))}
+                  className="size-4 accent-[var(--acc)]"
+                />
+                <span className="w-10 text-[12px] text-[#767676] tabular-nums">{tag}</span>
+                <span className="flex-1 text-[13px]">{label}</span>
+                <span className="text-[20px]" style={{ fontFamily: SANS, fontFeatureSettings: `'${tag}'` }}>
+                  {tag === 'ss09' ? '0' : tag === 'ss11' ? 'AI v0' : tag === 'ss08' ? 'ä.!' : tag === 'ss10' ? '(x)' : tag === 'ss07' ? '→↗' : ['a', 'a', 'l', 'R', 'I', 'G'][Number(tag.slice(2)) - 1]}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </section>
+    </RolesBoard>
   );
 }

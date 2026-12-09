@@ -30,6 +30,7 @@ import {
   Wix_Madefor_Text,
   Yeseva_One,
 } from 'next/font/google';
+import localFont from 'next/font/local';
 
 /*
  * Кандидати для пари шрифтів — лише в лабораторії. Усі з кирилицею (і українськими ґ, є, і, ї) та під OFL.
@@ -74,5 +75,10 @@ export const mulish = Mulish({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyri
 export const murecho = Murecho({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-murecho', display: 'swap' });
 export const dela = Dela_Gothic_One({ subsets: ['latin', 'latin-ext', 'cyrillic'], weight: '400', variable: '--f-dela', display: 'swap' });
 
+// П'яте коло (09.12) — Medeo (DNF Studio, OFL 1.1; на основі Geist та Inter): один шрифт на обидві ролі
+export const medeoSans = localFont({ src: '../app/fonts/MedeoSansVariable.woff2', variable: '--f-medeo', weight: '100 900', display: 'swap' });
+export const medeoMono = localFont({ src: '../app/fonts/MedeoMonoVariable.woff2', variable: '--f-medeo-mono', weight: '100 900', display: 'swap' });
+export const medeoPixel = localFont({ src: '../app/fonts/MedeoPixelVariable.woff', variable: '--f-medeo-pixel', weight: '400', display: 'swap' });
+
 /** Класи з CSS-змінними всіх кандидатів — на корінь фреймів зі шрифтами */
-export const FONT_VARS = [scienceGothic, geologica, commissioner, unbounded, jetbrainsMono, martianMono, interTight, tektur, plexSans, plexMono, sofiaSans, sofiaCond, handjet, wixText, rubik, ubuntuSans, climateCrisis, yeseva, cormorant, podkova, alumni, montserrat, montAlt, jost, raleway, didact, nunito, mulish, murecho, dela].map((f) => f.variable).join(' ');
+export const FONT_VARS = [scienceGothic, geologica, commissioner, unbounded, jetbrainsMono, martianMono, interTight, tektur, plexSans, plexMono, sofiaSans, sofiaCond, handjet, wixText, rubik, ubuntuSans, climateCrisis, yeseva, cormorant, podkova, alumni, montserrat, montAlt, jost, raleway, didact, nunito, mulish, murecho, dela, medeoSans, medeoMono, medeoPixel].map((f) => f.variable).join(' ');
