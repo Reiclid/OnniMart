@@ -789,8 +789,9 @@ function Categories({ kind }: { kind: Switch }) {
 
 /**
  * Нескінченна стрічка: вибрана категорія завжди посередині, решта йде по колу в обидва боки.
- * arc — стрічка вигинається, як верх маленького кола: краї опускаються й повертаються;
+ * arc — стрічка вигинається вгору, як низ великого кола: краї злегка піднімаються й нахиляються;
  * blur — стрічка рівна, краї розмиваються й тануть. Насиченість — як у E: вибрана 800, решта 400.
+ * Перетягування пальцем: стрічка їде за пальцем, категорія, що опинилась посередині, наливається одразу.
  */
 function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
   const n = CATS.length;
@@ -799,6 +800,9 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
   const meas = useRef<HTMLDivElement>(null);
   const [w, setW] = useState<{ norm: number[]; sel: number[] } | null>(null);
   const [from, setFrom] = useState(0);
+  // Перетягування: зсув стрічки від пальця; null — не тягнуть
+  const [drag, setDrag] = useState<number | null>(null);
+  const grab = useRef<{ x0: number; base: number; id: number; moved: boolean; scale: number } | null>(null);
   useLayoutEffect(() => {
     const read = () => {
       const el = meas.current;
@@ -838,12 +842,62 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
     setFrom(cur);
     setCur(i);
   };
-  const R = 700;
+  const dx = drag ?? 0;
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // полотно лабораторії масштабоване: переводимо рух пальця в пікселі стрічки
+    const el = e.currentTarget;
+    grab.current = { x0: e.clientX, base: 0, id: e.pointerId, moved: false, scale: el.getBoundingClientRect().width / el.offsetWidth || 1 };
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    if (!g || g.id !== e.pointerId) return;
+    const d = (e.clientX - g.x0) / g.scale + g.base;
+    if (!g.moved) {
+      if (Math.abs(d) < 6) return;
+      g.moved = true;
+      // палець може вже відпустити екран — тоді захоплювати нічого
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId) === false) {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* немає активного вказівника */
+        }
+      }
+    }
+    // Хто зараз найближче до середини — той і вибраний; стрічку перераховуємо від нього, щоб тягнути без кінця
+    let best = 0;
+    for (let k = -3; k <= 3; k++) if (Math.abs(pos(k) + d) < Math.abs(pos(best) + d)) best = k;
+    if (best !== 0) {
+      const i = (cur + best + n) % n;
+      const shift = pos(best);
+      // нова середня категорія зараз стоїть на pos(best) + d — там і лишається, лише стає точкою відліку
+      g.base += shift;
+      setDrag(d + shift);
+      go(i);
+    } else setDrag(d);
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g || !g.moved) return;
+    e.preventDefault();
+    setDrag(null);
+  };
+  const R = 1000;
   return (
     <>
       <div
-        className="relative h-[64px] overflow-hidden"
+        data-no-pan
+        className="relative h-[46px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing"
         style={mode === 'blur' ? { maskImage: 'linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent)' } : undefined}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onClickCapture={(e) => {
+          // після перетягування клік не має перемикати ще раз
+          if (drag !== null) e.stopPropagation();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') go((cur + 1) % n);
           if (e.key === 'ArrowLeft') go((cur - 1 + n) % n);
@@ -862,32 +916,33 @@ function LoopCats({ mode }: { mode: 'arc' | 'blur' }) {
           ))}
         </div>
         {/* Позначка середини — маленька риска акценту під вибраною */}
-        <span aria-hidden className="absolute bottom-1.5 left-1/2 h-[3px] w-4 -translate-x-1/2 bg-[var(--acc,#111)]" />
+        <span aria-hidden className="absolute bottom-1 left-1/2 h-[3px] w-4 -translate-x-1/2 bg-[var(--acc,#111)]" />
         {CATS.map((c, i) => {
           const k = offs[i];
           const on = k === 0;
-          const x = pos(k);
+          const x = pos(k) + dx;
           const t = Math.max(-1, Math.min(1, x / R));
-          const y = mode === 'arc' ? R - Math.sqrt(R * R - (t * R) ** 2) : 0;
-          const rot = mode === 'arc' ? (Math.asin(t) * 180) / Math.PI : 0;
+          // вгору: краї піднімаються; нахил — половина дотичної, щоб не крутило
+          const y = mode === 'arc' ? -(R - Math.sqrt(R * R - (t * R) ** 2)) : 0;
+          const rot = mode === 'arc' ? -((Math.asin(t) * 180) / Math.PI) * 0.5 : 0;
           const far = Math.min(1, Math.abs(x) / 190);
           return (
             <button
               key={c}
               type="button"
-              data-no-pan
               aria-pressed={on}
               onClick={() => go(i)}
-              className="om-loop absolute top-3 left-1/2 whitespace-nowrap"
+              className="om-loop absolute top-[18px] left-1/2 leading-none whitespace-nowrap"
               style={{
                 transform: `translate(calc(${x}px - 50%), ${y}px) rotate(${rot}deg)`,
-                transformOrigin: '50% 100%',
+                transformOrigin: '50% 50%',
                 fontWeight: on ? 800 : 400,
                 fontSize: on ? 16 : 14,
                 color: on ? 'var(--acc-text,#111)' : '#555',
                 opacity: mode === 'arc' ? 1 - far * 0.55 : 1,
-                filter: mode === 'blur' && !on ? `blur(${(far * 2.4).toFixed(2)}px)` : 'none',
-                transition: jumped[i] ? 'none' : undefined,
+                // E3 — помірне розмиття країв, E2 — ледь помітне
+                filter: on ? 'none' : `blur(${(far * (mode === 'blur' ? 1.2 : 0.5)).toFixed(2)}px)`,
+                transition: drag !== null ? 'font-weight .2s, font-size .2s, color .2s' : jumped[i] ? 'none' : undefined,
                 visibility: w ? 'visible' : 'hidden',
               }}
             >
@@ -944,18 +999,18 @@ export function MenusBoard() {
         <SearchFull />
       </Section>
 
-      <Section title="Перемикання категорій — коло 3" sub="Тисніть категорії (або ←→ після кліку). D — тісніша рамка; E — стрічка по колу без кінця, вибрана завжди посередині.">
+      <Section title="Перемикання категорій — коло 3" sub="Тисніть категорії; E2 і E3 можна тягнути вбік. D — тісніша рамка; E — стрічка по колу без кінця, вибрана завжди посередині.">
         <Phone name="D2 · Видошукач, тісний" how="Рамка обіймає сам текст, кути вдвічі менші (6 px); стрибок і блимання ті самі.">
           <Header />
           <SearchBox />
           <Categories kind="finder2" />
         </Phone>
-        <Phone name="E2 · Насиченість, дуга" how="Стрічка без кінця, вибрана посередині. Вигинається, як верх маленького кола: краї опускаються, повертаються й блякнуть.">
+        <Phone name="E2 · Насиченість, дуга" how="Стрічка без кінця, вибрана посередині. Вигинається вгору полого: краї трохи піднімаються, ледь нахиляються, блякнуть і ледь розмиваються. Можна тягнути пальцем.">
           <Header />
           <SearchBox />
           <LoopCats mode="arc" />
         </Phone>
-        <Phone name="E3 · Насиченість, розмиття" how="Та сама нескінченна стрічка, але рівна: що далі від середини, то сильніше розмита й прозора.">
+        <Phone name="E3 · Насиченість, розмиття" how="Та сама нескінченна стрічка, але рівна: що далі від середини, то сильніше розмита (до 1,2 px). Можна тягнути пальцем.">
           <Header />
           <SearchBox />
           <LoopCats mode="blur" />
