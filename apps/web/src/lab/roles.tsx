@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FONT_VARS } from './fonts';
 import { customVars, useAccent } from './wheel';
 
@@ -8,7 +8,7 @@ import { customVars, useAccent } from './wheel';
  * Шрифт за ролями (09.12): робочий — уся інформація, ціни, пояснення, інтерфейс; акцентний — лише заголовки,
  * бейджі й візуал. Кандидатів кожної ролі видно окремо, а згори — як обрані два працюють разом.
  */
-type Font = { id: string; name: string; note: string; family: string; vars?: string; weight?: number; tracking?: string; italic?: boolean };
+type Font = { id: string; name: string; note: string; family: string; vars?: string; weight?: number; tracking?: string; italic?: boolean; features?: string };
 
 const WORK: Font[] = [
   { id: 'inter', name: 'Inter', note: 'зараз на сайті; нейтральний, дуже читабельний', family: 'var(--font-inter)' },
@@ -36,12 +36,39 @@ const ACCENT: Font[] = [
   { id: 'cormorant', name: 'Cormorant Garamond', note: 'тонка класична антиква — тихий контраст до гротеску', family: 'var(--f-cormorant)', weight: 700, italic: true },
 ];
 
+/**
+ * Четверте коло (09.12): власнику подобаються кругле «о», закреслений нуль і 6/9 з прямими хвостиками;
+ * у Rubik «о» квадратувате, в Unbounded — сплюснуте. Беремо геометричні шрифти; Rubik і Unbounded — для порівняння.
+ */
+export const WORK_2: Font[] = [
+  { id: 'montserrat', name: 'Montserrat', note: 'геометричний, широкий; «о» — майже коло', family: 'var(--f-montserrat)' },
+  { id: 'jost', name: 'Jost', note: 'у дусі Futura: «о» — коло, гострі «А» і «М»', family: 'var(--f-jost)' },
+  { id: 'mulish', name: 'Mulish', note: 'м’який геометричний, вужчий за Montserrat', family: 'var(--f-mulish)' },
+  { id: 'raleway', name: 'Raleway', note: 'елегантний геометричний; цифри вирівняні (lnum)', family: 'var(--f-raleway)', features: "'lnum'" },
+  { id: 'didact', name: 'Didact Gothic', note: 'шкільний геометричний — дуже прості форми, одна товщина', family: 'var(--f-didact)' },
+  { id: 'nunito', name: 'Nunito', note: 'геометричний із заокругленими кінцями — дружній', family: 'var(--f-nunito)' },
+  { id: 'murecho', name: 'Murecho', note: 'рівний, технічний; круглі букви при вузьких цифрах', family: 'var(--f-murecho)' },
+  { id: 'rubik-ref', name: 'Rubik (для порівняння)', note: 'з минулого кола: «о» квадратувате', family: 'var(--f-rubik)' },
+];
+
+export const ACCENT_2: Font[] = [
+  { id: 'montserrat-black', name: 'Montserrat Black', note: 'той самий геометричний, найважчий', family: 'var(--f-montserrat)', weight: 900, tracking: '-0.02em' },
+  { id: 'mont-alt', name: 'Montserrat Alternates', note: 'з характерними альтернативними літерами', family: 'var(--f-mont-alt)', weight: 800, tracking: '-0.02em' },
+  { id: 'jost-heavy', name: 'Jost Heavy', note: 'Futura-подібний, плакатний', family: 'var(--f-jost)', weight: 800, tracking: '-0.02em' },
+  { id: 'raleway-black', name: 'Raleway Black', note: 'геометричний з виразними «w», «м»', family: 'var(--f-raleway)', weight: 900, features: "'lnum'" },
+  { id: 'dela', name: 'Dela Gothic One', note: 'дуже важкий, щільний, плакатний', family: 'var(--f-dela)' },
+  { id: 'nunito-black', name: 'Nunito Black', note: 'круглий і важкий — м’яко, але гучно', family: 'var(--f-nunito)', weight: 1000 },
+  { id: 'murecho-black', name: 'Murecho Black', note: 'щільний технічний з круглими «о»', family: 'var(--f-murecho)', weight: 900 },
+  { id: 'unbounded-ref', name: 'Unbounded (для порівняння)', note: 'з минулого кола: «о» сплюснуте', family: 'var(--f-unbounded)', weight: 700, tracking: '-0.03em' },
+];
+
 const css = (f: Font, extra?: CSSProperties): CSSProperties => ({
   fontFamily: `${f.family}, system-ui, sans-serif`,
   fontVariationSettings: f.vars,
   fontWeight: f.weight,
   letterSpacing: f.tracking,
   fontStyle: f.italic ? 'italic' : undefined,
+  fontFeatureSettings: f.features,
   ...extra,
 });
 
@@ -112,6 +139,39 @@ function Together({ w, a }: { w: Font; a: Font }) {
   );
 }
 
+/** Наскільки «о» кругле: ширина малюнка літери до висоти; 1 — коло, більше — сплюснуте, менше — вузьке */
+function Roundness({ f }: { f: Font }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [k, setK] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    let live = true;
+    void document.fonts.ready.then(() => {
+      const el = ref.current;
+      const ctx = document.createElement('canvas').getContext('2d');
+      if (!live || !el || !ctx) return;
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} 200px ${cs.fontFamily}`;
+      const m = ctx.measureText('о');
+      setK((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+    });
+    return () => {
+      live = false;
+    };
+  }, [f.id]);
+  const verdict = k === null ? '' : k > 1.06 ? 'сплюснуте' : k < 0.94 ? 'вузьке' : 'коло';
+  return (
+    <div className="flex items-end justify-between gap-3">
+      {/* «zero» — закреслений нуль, якщо шрифт його має */}
+      <span ref={ref} className="text-[40px] leading-none" style={css(f, { fontFeatureSettings: [f.features, "'zero'"].filter(Boolean).join(', ') })}>
+        0 О о 6 9
+      </span>
+      <span className={`text-[12px] whitespace-nowrap tabular-nums ${verdict === 'коло' ? 'font-semibold text-[#111]' : 'text-[#767676]'}`}>
+        {k !== null && `«о» ${k.toFixed(2).replace('.', ',')} · ${verdict}`}
+      </span>
+    </div>
+  );
+}
+
 function Tile({ f, on, pick, children }: { f: Font; on: boolean; pick: () => void; children: ReactNode }) {
   return (
     <button
@@ -133,16 +193,16 @@ function Tile({ f, on, pick, children }: { f: Font; on: boolean; pick: () => voi
 }
 
 /** Фрейм «Шрифт · ролі»: обрати робочий і акцентний окремо, згори — як вони разом */
-export function RolesBoard() {
+export function RolesBoard({ work = WORK, accent = ACCENT, title = 'Шрифт · ролі' }: { work?: Font[]; accent?: Font[]; title?: string }) {
   const vars = customVars(useAccent());
-  const [wid, setW] = useState('inter');
-  const [aid, setA] = useState('unbounded');
-  const w = WORK.find((f) => f.id === wid) ?? WORK[0];
-  const a = ACCENT.find((f) => f.id === aid) ?? ACCENT[0];
+  const [wid, setW] = useState(work[0].id);
+  const [aid, setA] = useState(accent[0].id);
+  const w = work.find((f) => f.id === wid) ?? work[0];
+  const a = accent.find((f) => f.id === aid) ?? accent[0];
   return (
     <div className={`${FONT_VARS} w-[1640px] space-y-8 bg-[#f7f7f5] p-8 font-sans text-[#111]`} style={vars}>
       <div className="flex items-baseline justify-between gap-6">
-        <h2 className="text-[22px] font-bold">Шрифт · ролі</h2>
+        <h2 className="text-[22px] font-bold">{title}</h2>
         <span className="text-[13px] text-[#767676]">робочий — інформація, ціни, пояснення, інтерфейс · акцентний — заголовки, бейджі, візуал · клацніть плитку, щоб обрати</span>
       </div>
 
@@ -156,8 +216,9 @@ export function RolesBoard() {
       <section className="space-y-3">
         <div className="text-[13px] font-semibold text-[#555]">Робочий шрифт — інформація, ціни, пояснення</div>
         <div role="radiogroup" aria-label="Робочий шрифт" className="grid grid-cols-4 gap-px bg-[#e0e0e0] p-px">
-          {WORK.map((f) => (
+          {work.map((f) => (
             <Tile key={f.id} f={f} on={f.id === wid} pick={() => setW(f.id)}>
+              <Roundness f={f} />
               <div className="space-y-2" style={css(f)}>
                 <div className="flex items-baseline justify-between gap-2 tabular-nums">
                   <span className="text-[15px] font-medium">Coca-Cola Zero 0,5 л</span>
@@ -178,8 +239,9 @@ export function RolesBoard() {
       <section className="space-y-3">
         <div className="text-[13px] font-semibold text-[#555]">Акцентний шрифт — заголовки, бейджі, візуал</div>
         <div role="radiogroup" aria-label="Акцентний шрифт" className="grid grid-cols-4 gap-px bg-[#e0e0e0] p-px">
-          {ACCENT.map((f) => (
+          {accent.map((f) => (
             <Tile key={f.id} f={f} on={f.id === aid} pick={() => setA(f.id)}>
+              <Roundness f={f} />
               <div className="flex items-end justify-between gap-3">
                 <span className="text-[38px] leading-[0.95]" style={css(f)}>
                   Гарячі

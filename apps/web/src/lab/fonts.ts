@@ -3,14 +3,23 @@ import {
   Climate_Crisis,
   Commissioner,
   Cormorant_Garamond,
+  Dela_Gothic_One,
+  Didact_Gothic,
   Geologica,
   Handjet,
   IBM_Plex_Mono,
   IBM_Plex_Sans,
   Inter_Tight,
   JetBrains_Mono,
+  Jost,
   Martian_Mono,
+  Montserrat,
+  Montserrat_Alternates,
+  Mulish,
+  Murecho,
+  Nunito,
   Podkova,
+  Raleway,
   Rubik,
   Science_Gothic,
   Sofia_Sans,
@@ -54,5 +63,16 @@ export const cormorant = Cormorant_Garamond({ subsets: ['latin', 'latin-ext', 'c
 export const podkova = Podkova({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-podkova', display: 'swap' });
 export const alumni = Alumni_Sans({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-alumni', display: 'swap' });
 
+// Четверте коло — геометричні, де «о» справді коло (Rubik — квадратувате, Unbounded — сплюснуте)
+export const montserrat = Montserrat({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-montserrat', display: 'swap' });
+export const montAlt = Montserrat_Alternates({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], weight: ['500', '700', '800', '900'], variable: '--f-mont-alt', display: 'swap' });
+export const jost = Jost({ subsets: ['latin', 'latin-ext', 'cyrillic'], variable: '--f-jost', display: 'swap' });
+export const raleway = Raleway({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-raleway', display: 'swap' });
+export const didact = Didact_Gothic({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], weight: '400', variable: '--f-didact', display: 'swap' });
+export const nunito = Nunito({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-nunito', display: 'swap' });
+export const mulish = Mulish({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-mulish', display: 'swap' });
+export const murecho = Murecho({ subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'], variable: '--f-murecho', display: 'swap' });
+export const dela = Dela_Gothic_One({ subsets: ['latin', 'latin-ext', 'cyrillic'], weight: '400', variable: '--f-dela', display: 'swap' });
+
 /** Класи з CSS-змінними всіх кандидатів — на корінь фреймів зі шрифтами */
-export const FONT_VARS = [scienceGothic, geologica, commissioner, unbounded, jetbrainsMono, martianMono, interTight, tektur, plexSans, plexMono, sofiaSans, sofiaCond, handjet, wixText, rubik, ubuntuSans, climateCrisis, yeseva, cormorant, podkova, alumni].map((f) => f.variable).join(' ');
+export const FONT_VARS = [scienceGothic, geologica, commissioner, unbounded, jetbrainsMono, martianMono, interTight, tektur, plexSans, plexMono, sofiaSans, sofiaCond, handjet, wixText, rubik, ubuntuSans, climateCrisis, yeseva, cormorant, podkova, alumni, montserrat, montAlt, jost, raleway, didact, nunito, mulish, murecho, dela].map((f) => f.variable).join(' ');
