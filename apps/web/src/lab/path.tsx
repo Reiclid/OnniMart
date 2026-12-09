@@ -48,10 +48,11 @@ const NODES: Node[] = [
   { id: 'pages', open: 'pages', title: 'Сторінки · телефон', sub: '23 сторінки з Фігми', status: 'alive', x: 5280, y: 40 },
   { id: 'tabs', open: 'tabs', title: 'Рух · вкладки', sub: 'A B D ближчі, але не вразили', status: 'partial', x: 5610, y: 40 },
   { id: 'tabs2', open: 'tabs-2', title: 'Рух · вкладки 2', sub: 'обрано 3 «з глибини»', status: 'partial', x: 5940, y: 40 },
-  { id: 'tabs3', open: 'tabs-3', title: 'Рух · глибина', sub: 'різкість, стіл, тунель', status: 'alive', x: 6270, y: 40 },
+  { id: 'tabs3', open: 'tabs-3', title: 'Рух · глибина', sub: 'кращі 3, 3а, 3в; таб-бар Т1', status: 'partial', x: 6270, y: 40 },
+  { id: 'tabs4', open: 'tabs-4', title: 'Рух · вкладки 4', sub: 'тунель+різкість, щодня, з вкладки, шари', status: 'alive', x: 6600, y: 40 },
   { id: 'controls', open: 'controls', title: 'Свої перемикачі', sub: 'обрано S2 S3 C2 R3', status: 'partial', x: 5610, y: 200 },
-  { id: 'controls2', open: 'controls-2', title: 'Перемикачі 2', sub: 'брусок, тумблер, ртуть, печатка', status: 'alive', x: 5940, y: 200 },
-  { id: 'next', open: 'tabs-3', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 6600, y: 200 },
+  { id: 'controls2', open: 'controls-2', title: 'Перемикачі 2', sub: 'обрано S3, C2, R3 — у сторінках', status: 'alive', x: 5940, y: 200 },
+  { id: 'next', open: 'tabs-4', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 6930, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -88,7 +89,8 @@ const EDGES: Edge[] = [
   { from: 'pages', to: 'controls', label: '+ свої елементи' },
   { from: 'tabs2', to: 'tabs3', label: '+ доробки глибини' },
   { from: 'controls', to: 'controls2', label: '+ сміливіше 3D' },
-  { from: 'tabs3', to: 'next' },
+  { from: 'tabs3', to: 'tabs4', label: '+ коло 4' },
+  { from: 'tabs4', to: 'next' },
   { from: 'controls2', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
