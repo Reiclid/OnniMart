@@ -9,6 +9,7 @@ import { OrbBoard } from './orb';
 import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile, STAGES } from './wireframe';
 import { IconSet } from './icons';
 import { PaletteBoard } from './accent';
+import { WheelBoard } from './wheel';
 import { PathMap, StatusChip } from './path';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
@@ -87,6 +88,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const oceanNote = 'Гілка «синій океан»: глибокий синій на кнопках, лінзі, вибраному, таб-барі й лінії найдешевшої мережі. Ціни й текст — чорні.';
   const skyNote = 'Гілка «блакитне небо»: світла блакитна заливка з темним текстом; посилання, радіо й лінія графіка — глибшим блакитним, щоб читались на білому.';
   const ocean2Note = 'Насичений океан: кобальт на кнопках, лінзі, вибраному, таб-барі й лінії найдешевшої мережі.';
+  const customNote = 'Свій акцент: колір береться з кола «Палітра 3» — крутіть коло, і цей каркас змінюється наживо.';
   const sky2Note = 'Насичене небо: яскрава лазурна заливка з темним текстом; посилання, радіо й лінія графіка — глибшою лазуррю.';
   const versions: Board[] = [
     { id: 'path', title: 'Шлях змін — гілки й версії', x: 0, y: Y.path, note: 'Карта всіх спроб: що стало тупиком, що беремо частково і звідки розвиваємось далі. Клік по вузлу — до фрейму.', node: <PathMap /> },
@@ -94,6 +96,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'icons-2', title: 'Іконки · набір 2 — розділені, живі', x: D[2] + 1500, y: Y.path, from: 'icons', change: '+ зазори, прапор і валюта, рух', status: 'alive', note: 'Частини кожної іконки не торкаються. Глобус замінили прапором (країна) і банкнотою (валюта). Кожна відгукується на натискання й затискання; позначені «у спокої» рухаються й самі.', node: <IconSet v={2} /> },
     { id: 'palette', title: 'Палітра · акцент — океан чи небо', x: D[2] + 3000, y: Y.path, status: 'dead', note: 'Тупик: океан вийшов тьмяним, небо — блідим (мала насиченість). Дві гілки акценту з однаковими ролями: заливка, текст на ній, акцент-текст на білому, тло-відтінок. Контраст пораховано за WCAG.', node: <PaletteBoard /> },
     { id: 'palette-2', title: 'Палітра 2 · насичені', x: D[2] + 4500, y: Y.path, from: 'palette', change: '+ насиченість до межі sRGB', status: 'alive', note: 'Кожен крок шкали — майже максимальна насиченість, яку показує екран; тон зсувається від світлих кроків до темних, тож шкала жива, а не сіро-синя.', node: <PaletteBoard names={['ocean2', 'sky2']} title="Палітра 2 · насичені" /> },
+    { id: 'wheel', title: 'Палітра 3 · коло', x: D[2] + 6000, y: Y.path, from: 'palette-2', change: '+ коло: будь-який тон, схема', status: 'alive', note: 'Тягніть точку по колу — змінюється тон акценту, до центру — менша насиченість. Схема (протилежний, трикутник, квадрат…) показує, які кольори з ним сполучаються. Каркаси «7 · свій акцент» беруть колір звідси.', node: <WheelBoard /> },
     { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
     { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
     { id: 'wf-home-mobile-4', title: 'Головна · телефон · 4 живі іконки', x: M[3], y: Y.hm, from: 'wf-home-mobile-3', change: '+ живі іконки', status: 'old', note: liveNote, node: <HomeMobile products={products2} stage={S.live} /> },
@@ -101,6 +104,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'wf-home-mobile-5s', title: 'Головна · телефон · 5 небо', x: M[3] + 2000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір: блакитне небо', status: 'dead', note: skyNote, node: <HomeMobile products={products2} stage={S.sky} /> },
     { id: 'wf-home-mobile-6o', title: 'Головна · телефон · 6 океан насичений', x: M[3] + 3000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір: океан насичений', status: 'alive', note: ocean2Note, node: <HomeMobile products={products2} stage={S.ocean2} /> },
     { id: 'wf-home-mobile-6s', title: 'Головна · телефон · 6 небо насичене', x: M[3] + 4000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір: небо насичене', status: 'alive', note: sky2Note, node: <HomeMobile products={products2} stage={S.sky2} /> },
+    { id: 'wf-home-mobile-7', title: 'Головна · телефон · 7 свій акцент', x: M[3] + 5000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір із кола', status: 'alive', note: customNote, node: <HomeMobile products={products2} stage={S.custom} /> },
     { id: 'wf-product-mobile', title: 'Товар · телефон · 1 розмітка', x: M[0], y: Y.pm, status: 'old', note: `${base} Найнижча ціна — справжня; ціни інших мереж, фасування й смаки — приклади.`, node: <ProductMobile products={products2} stage={S.base} /> },
     { id: 'wf-product-mobile-2', title: 'Товар · телефон · 2 + рух', x: M[1], y: Y.pm, from: 'wf-product-mobile', change: '+ рух', status: 'old', note: motionNote, node: <ProductMobile products={products2} stage={S.motion} /> },
     { id: 'wf-product-mobile-3', title: 'Товар · телефон · 3 + іконки', x: M[2], y: Y.pm, from: 'wf-product-mobile-2', change: '+ іконки', status: 'old', note: iconsNote, node: <ProductMobile products={products2} stage={S.icons} /> },
@@ -109,6 +113,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'wf-product-mobile-5s', title: 'Товар · телефон · 5 небо', x: M[3] + 2000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір: блакитне небо', status: 'dead', note: skyNote, node: <ProductMobile products={products2} stage={S.sky} /> },
     { id: 'wf-product-mobile-6o', title: 'Товар · телефон · 6 океан насичений', x: M[3] + 3000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір: океан насичений', status: 'alive', note: ocean2Note, node: <ProductMobile products={products2} stage={S.ocean2} /> },
     { id: 'wf-product-mobile-6s', title: 'Товар · телефон · 6 небо насичене', x: M[3] + 4000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір: небо насичене', status: 'alive', note: sky2Note, node: <ProductMobile products={products2} stage={S.sky2} /> },
+    { id: 'wf-product-mobile-7', title: 'Товар · телефон · 7 свій акцент', x: M[3] + 5000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір із кола', status: 'alive', note: customNote, node: <ProductMobile products={products2} stage={S.custom} /> },
     { id: 'wf-home-desktop', title: 'Головна · десктоп · 1 розмітка', x: D[0], y: Y.hd, status: 'old', note: `${base} Та сама структура на 1280 px.`, node: <HomeDesktop products={products2} stage={S.base} /> },
     { id: 'wf-home-desktop-3', title: 'Головна · десктоп · 3 + іконки', x: D[2], y: Y.hd, from: 'wf-home-desktop', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeDesktop products={products2} stage={S.icons} /> },
     { id: 'wf-home-desktop-4', title: 'Головна · десктоп · 4 живі іконки', x: D[3], y: Y.hd, from: 'wf-home-desktop-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <HomeDesktop products={products2} stage={S.live} /> },

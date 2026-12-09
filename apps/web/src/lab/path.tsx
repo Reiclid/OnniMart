@@ -35,7 +35,9 @@ const NODES: Node[] = [
   { id: 'palette2', open: 'palette-2', title: 'Палітра 2 · насичені', sub: 'межа sRGB, тон зсувається', status: 'alive', x: 2310, y: 40 },
   { id: 'wf6o', open: 'wf-product-mobile-6o', title: '6 · океан насичений', sub: 'кобальт, білий текст', status: 'alive', x: 2310, y: 200 },
   { id: 'wf6s', open: 'wf-product-mobile-6s', title: '6 · небо насичене', sub: 'лазур, темний текст', status: 'alive', x: 2310, y: 360 },
-  { id: 'next', open: 'palette-2', title: 'далі', sub: 'вибрати гілку; шрифт, фото', planned: true, x: 2640, y: 280 },
+  { id: 'wheel', open: 'wheel', title: 'Палітра 3 · коло', sub: 'будь-який тон, схеми', status: 'alive', x: 2640, y: 40 },
+  { id: 'wf7', open: 'wf-product-mobile-7', title: '7 · свій акцент', sub: 'колір із кола наживо', status: 'alive', x: 2640, y: 200 },
+  { id: 'next', open: 'wheel', title: 'далі', sub: 'вибрати акцент; шрифт, фото', planned: true, x: 2970, y: 280 },
 ];
 
 const EDGES: Edge[] = [
@@ -55,7 +57,10 @@ const EDGES: Edge[] = [
   { from: 'palette2', to: 'wf6o' },
   { from: 'wf5o', to: 'wf6o', label: 'насиченіше' },
   { from: 'wf5s', to: 'wf6s', label: 'насиченіше' },
-  { from: 'wf6o', to: 'next' },
+  { from: 'palette2', to: 'wheel', label: '+ коло' },
+  { from: 'wheel', to: 'wf7' },
+  { from: 'wf6o', to: 'wf7', label: 'свій тон' },
+  { from: 'wf7', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 

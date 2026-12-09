@@ -5,9 +5,11 @@ import type { LabProduct } from './card';
 import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
 import { accentVars, type PaletteName } from './accent';
+import { customVars, useAccent } from './wheel';
 
 /** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
-export type Stage = { motion: boolean; icons: boolean; live: boolean; palette?: PaletteName };
+/** palette — готова гілка; custom — акцент із кола «Палітра 3», змінюється наживо */
+export type Stage = { motion: boolean; icons: boolean; live: boolean; palette?: PaletteName; custom?: boolean };
 export const STAGES = {
   base: { motion: false, icons: false, live: false },
   motion: { motion: true, icons: false, live: false },
@@ -17,6 +19,7 @@ export const STAGES = {
   sky: { motion: true, icons: true, live: true, palette: 'sky' },
   ocean2: { motion: true, icons: true, live: true, palette: 'ocean2' },
   sky2: { motion: true, icons: true, live: true, palette: 'sky2' },
+  custom: { motion: true, icons: true, live: true, custom: true },
 } satisfies Record<string, Stage>;
 const StageCtx = createContext<Stage>(STAGES.live);
 const useStage = () => useContext(StageCtx);
@@ -168,10 +171,18 @@ function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
   );
 }
 
+/** Обгортка з акцентом із кола: підписується на коло лише там, де він потрібен */
+function CustomAccent({ children }: { children: ReactNode }) {
+  return <div style={customVars(useAccent())}>{children}</div>;
+}
+
+const Scope = ({ custom, children }: { custom?: boolean; children: ReactNode }) => (custom ? <CustomAccent>{children}</CustomAccent> : <>{children}</>);
+
 /** Сторінка + легенда праворуч */
 function Page({ width, legend, stage, children }: { width: number; legend: string[]; stage: Stage; children: ReactNode }) {
   return (
     <StageCtx.Provider value={stage}>
+    <Scope custom={stage.custom}>
     <div className="flex items-start gap-8" style={accentVars(stage.palette)}>
       <div className="bg-white font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]" style={{ width }}>
         {children}
@@ -187,6 +198,7 @@ function Page({ width, legend, stage, children }: { width: number; legend: strin
         </ul>
       </div>
     </div>
+    </Scope>
     </StageCtx.Provider>
   );
 }
