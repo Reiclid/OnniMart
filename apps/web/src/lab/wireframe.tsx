@@ -6,6 +6,7 @@ import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
 import { accentVars, type PaletteName } from './accent';
 import { customVars, useAccent } from './wheel';
+import { medeoSans } from './fonts';
 
 /** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
 /** palette — готова гілка; custom — акцент із кола «Палітра 3», змінюється наживо */
@@ -171,9 +172,23 @@ function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
   );
 }
 
-/** Обгортка з акцентом із кола: підписується на коло лише там, де він потрібен */
+/**
+ * Шрифт, обраний 09.12: Medeo Sans 400 — уся інформація й ціни; Sans 800 дисплейний (opsz 32, трекінг −0,035em) —
+ * заголовки, логотип. Стилістичні набори ss03–ss06, нуль без риски.
+ */
+const MEDEO_CSS = `
+.om-medeo, .om-medeo .font-sans { font-family: var(--f-medeo), system-ui, sans-serif; font-feature-settings: 'ss03', 'ss04', 'ss05', 'ss06'; }
+.om-medeo h1, .om-medeo h2, .om-medeo [data-accent] { font-weight: 800; font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; }
+`;
+
+/** Обгортка з акцентом із кола і шрифтом Medeo: лише для живої гілки, старі етапи лишаються як були */
 function CustomAccent({ children }: { children: ReactNode }) {
-  return <div style={customVars(useAccent())}>{children}</div>;
+  return (
+    <div className={`${medeoSans.variable} om-medeo`} style={customVars(useAccent())}>
+      <style>{MEDEO_CSS}</style>
+      {children}
+    </div>
+  );
 }
 
 const Scope = ({ custom, children }: { custom?: boolean; children: ReactNode }) => (custom ? <CustomAccent>{children}</CustomAccent> : <>{children}</>);
@@ -244,7 +259,7 @@ function ScanButton() {
 /** Заголовок блоку; на етапі іконок — з іконкою зліва */
 function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNode; size?: number }) {
   return (
-    <div className="flex items-center gap-2 font-bold" style={{ fontSize: size }}>
+    <div data-accent className="flex items-center gap-2 font-bold" style={{ fontSize: size }}>
       {useStage().icons && <G name={icon} size={size + 2} />}
       {children}
     </div>
@@ -254,7 +269,7 @@ function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNo
 function DesktopHeader() {
   return (
     <div className="flex h-16 items-center gap-6 border-b border-[#cfcfcf] px-8">
-      <span className="text-[19px] font-bold">OnniMart</span>
+      <span data-accent className="text-[19px] font-bold">OnniMart</span>
       <div className="flex h-10 max-w-[560px] flex-1 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
         <Icon g="⌕" name="search" size={18} />
         <span className="flex-1">Пошук товару, бренду або штрихкоду</span>
@@ -311,7 +326,7 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
     >
       <div className="flex flex-col gap-6 px-4 pt-4 pb-6">
         <Block n={1} className="flex items-center justify-between py-1">
-          <span className="text-[19px] font-bold">OnniMart</span>
+          <span data-accent className="text-[19px] font-bold">OnniMart</span>
           <span className="flex items-center gap-2">
             <Country small />
             <Icon g="◎" name="bell" size={24} idle />
