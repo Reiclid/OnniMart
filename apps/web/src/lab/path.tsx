@@ -28,8 +28,11 @@ const NODES: Node[] = [
   { id: 'icons', open: 'icons', title: 'Іконки · набір 1', sub: '33 іконки, сітка 24', status: 'old', x: 990, y: 40 },
   { id: 'wf3', open: 'wf-product-mobile-3', title: '3 · + іконки', sub: 'усі каркаси з іконками', status: 'old', x: 1320, y: 200 },
   { id: 'icons2', open: 'icons-2', title: 'Іконки · набір 2', sub: 'зазори, прапор і валюта, рух', status: 'alive', x: 1650, y: 40 },
-  { id: 'wf4', open: 'wf-product-mobile-4', title: '4 · живі іконки', sub: 'натискання, затискання, спокій', status: 'alive', x: 1650, y: 200 },
-  { id: 'next', open: 'wf-product-mobile-4', title: 'далі', sub: 'колір, шрифт, справжні фото', planned: true, x: 1650, y: 400 },
+  { id: 'wf4', open: 'wf-product-mobile-4', title: '4 · живі іконки', sub: 'натискання, затискання, спокій', status: 'old', x: 1650, y: 200 },
+  { id: 'palette', open: 'palette', title: 'Палітра · акцент', sub: 'дві гілки, контраст WCAG', status: 'alive', x: 1980, y: 40 },
+  { id: 'wf5o', open: 'wf-product-mobile-5o', title: '5 · синій океан', sub: 'глибока заливка, білий текст', status: 'alive', x: 1980, y: 200 },
+  { id: 'wf5s', open: 'wf-product-mobile-5s', title: '5 · блакитне небо', sub: 'світла заливка, темний текст', status: 'alive', x: 1980, y: 360 },
+  { id: 'next', open: 'palette', title: 'далі', sub: 'вибрати гілку; шрифт, фото', planned: true, x: 2310, y: 280 },
 ];
 
 const EDGES: Edge[] = [
@@ -42,7 +45,11 @@ const EDGES: Edge[] = [
   { from: 'icons', to: 'icons2', label: '+ зазори, рух' },
   { from: 'wf3', to: 'wf4', label: '+ живі' },
   { from: 'icons2', to: 'wf4' },
-  { from: 'wf4', to: 'next' },
+  { from: 'wf4', to: 'wf5o', label: '+ океан' },
+  { from: 'wf4', to: 'wf5s', label: '+ небо' },
+  { from: 'palette', to: 'wf5o' },
+  { from: 'wf5o', to: 'next' },
+  { from: 'wf5s', to: 'next' },
 ];
 
 /** Карта шляху: які гілки пробували, які стали тупиком і звідки розвиваємось далі. Клік — до фрейму. */

@@ -8,6 +8,7 @@ import { ConceptCards, ConceptHomes, ConceptKit, PhotoVariants } from './concept
 import { OrbBoard } from './orb';
 import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile, STAGES } from './wireframe';
 import { IconSet } from './icons';
+import { PaletteBoard } from './accent';
 import { PathMap, StatusChip } from './path';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
@@ -83,17 +84,24 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
   const motionNote = 'Поверх розмітки — рух з Liquid Glass UI: лінза у фасуванні, смаках і періоді історії, барабани порогу ціни, цифри ціни котяться.';
   const iconsNote = 'Поверх руху — іконки з набору: шапка, пошук і сканер, таб-бар, заголовки блоків, «Усі», рядки мереж, поділитися й обране на фото.';
   const liveNote = 'Іконки з набору 2: частини не злипаються, країна й валюта — окремі перемикачі. Тисніть і затискайте таб-бар, шапку, фото; дзвіночок і годинник рухаються й у спокої.';
+  const oceanNote = 'Гілка «синій океан»: глибокий синій на кнопках, лінзі, вибраному, таб-барі й лінії найдешевшої мережі. Ціни й текст — чорні.';
+  const skyNote = 'Гілка «блакитне небо»: світла блакитна заливка з темним текстом; посилання, радіо й лінія графіка — глибшим блакитним, щоб читались на білому.';
   const versions: Board[] = [
     { id: 'path', title: 'Шлях змін — гілки й версії', x: 0, y: Y.path, note: 'Карта всіх спроб: що стало тупиком, що беремо частково і звідки розвиваємось далі. Клік по вузлу — до фрейму.', node: <PathMap /> },
     { id: 'icons', title: 'Іконки · набір 1', x: D[2], y: Y.path, status: 'old', note: 'Усі іконки, які будуть у застосунку. Лінія 1,75 з прямими кінцями, як прямокутні кнопки; колір — від тексту.', node: <IconSet v={1} /> },
     { id: 'icons-2', title: 'Іконки · набір 2 — розділені, живі', x: D[2] + 1500, y: Y.path, from: 'icons', change: '+ зазори, прапор і валюта, рух', status: 'alive', note: 'Частини кожної іконки не торкаються. Глобус замінили прапором (країна) і банкнотою (валюта). Кожна відгукується на натискання й затискання; позначені «у спокої» рухаються й самі.', node: <IconSet v={2} /> },
+    { id: 'palette', title: 'Палітра · акцент — океан чи небо', x: D[2] + 3000, y: Y.path, status: 'alive', note: 'Дві гілки акценту з однаковими ролями: заливка, текст на ній, акцент-текст на білому, тло-відтінок. Контраст пораховано за WCAG.', node: <PaletteBoard /> },
     { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
     { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
-    { id: 'wf-home-mobile-4', title: 'Головна · телефон · 4 живі іконки', x: M[3], y: Y.hm, from: 'wf-home-mobile-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <HomeMobile products={products2} stage={S.live} /> },
+    { id: 'wf-home-mobile-4', title: 'Головна · телефон · 4 живі іконки', x: M[3], y: Y.hm, from: 'wf-home-mobile-3', change: '+ живі іконки', status: 'old', note: liveNote, node: <HomeMobile products={products2} stage={S.live} /> },
+    { id: 'wf-home-mobile-5o', title: 'Головна · телефон · 5 океан', x: M[3] + 1000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір: синій океан', status: 'alive', note: oceanNote, node: <HomeMobile products={products2} stage={S.ocean} /> },
+    { id: 'wf-home-mobile-5s', title: 'Головна · телефон · 5 небо', x: M[3] + 2000, y: Y.hm, from: 'wf-home-mobile-4', change: '+ колір: блакитне небо', status: 'alive', note: skyNote, node: <HomeMobile products={products2} stage={S.sky} /> },
     { id: 'wf-product-mobile', title: 'Товар · телефон · 1 розмітка', x: M[0], y: Y.pm, status: 'old', note: `${base} Найнижча ціна — справжня; ціни інших мереж, фасування й смаки — приклади.`, node: <ProductMobile products={products2} stage={S.base} /> },
     { id: 'wf-product-mobile-2', title: 'Товар · телефон · 2 + рух', x: M[1], y: Y.pm, from: 'wf-product-mobile', change: '+ рух', status: 'old', note: motionNote, node: <ProductMobile products={products2} stage={S.motion} /> },
     { id: 'wf-product-mobile-3', title: 'Товар · телефон · 3 + іконки', x: M[2], y: Y.pm, from: 'wf-product-mobile-2', change: '+ іконки', status: 'old', note: iconsNote, node: <ProductMobile products={products2} stage={S.icons} /> },
-    { id: 'wf-product-mobile-4', title: 'Товар · телефон · 4 живі іконки', x: M[3], y: Y.pm, from: 'wf-product-mobile-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <ProductMobile products={products2} stage={S.live} /> },
+    { id: 'wf-product-mobile-4', title: 'Товар · телефон · 4 живі іконки', x: M[3], y: Y.pm, from: 'wf-product-mobile-3', change: '+ живі іконки', status: 'old', note: liveNote, node: <ProductMobile products={products2} stage={S.live} /> },
+    { id: 'wf-product-mobile-5o', title: 'Товар · телефон · 5 океан', x: M[3] + 1000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір: синій океан', status: 'alive', note: oceanNote, node: <ProductMobile products={products2} stage={S.ocean} /> },
+    { id: 'wf-product-mobile-5s', title: 'Товар · телефон · 5 небо', x: M[3] + 2000, y: Y.pm, from: 'wf-product-mobile-4', change: '+ колір: блакитне небо', status: 'alive', note: skyNote, node: <ProductMobile products={products2} stage={S.sky} /> },
     { id: 'wf-home-desktop', title: 'Головна · десктоп · 1 розмітка', x: D[0], y: Y.hd, status: 'old', note: `${base} Та сама структура на 1280 px.`, node: <HomeDesktop products={products2} stage={S.base} /> },
     { id: 'wf-home-desktop-3', title: 'Головна · десктоп · 3 + іконки', x: D[2], y: Y.hd, from: 'wf-home-desktop', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeDesktop products={products2} stage={S.icons} /> },
     { id: 'wf-home-desktop-4', title: 'Головна · десктоп · 4 живі іконки', x: D[3], y: Y.hd, from: 'wf-home-desktop-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <HomeDesktop products={products2} stage={S.live} /> },
@@ -388,8 +396,20 @@ function ToolButton({ children, onClick }: { children: ReactNode; onClick: () =>
   );
 }
 
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** Шлях стрілки: прямо, а якщо між фреймами стоїть інший — дугою над ними (гілки з одного фрейму) */
+function route(a: Rect, c: Rect, rects: Record<string, Rect>) {
+  const y = Math.min(a.y, c.y) + 160;
+  const x0 = a.x + a.w + 24, x1 = c.x - 24;
+  const blocked = Object.values(rects).some((r) => r !== a && r !== c && r.x > a.x + a.w && r.x + r.w < c.x && r.y < y && r.y + r.h > y);
+  if (!blocked) return { d: `M${x0} ${y}H${x1}`, lx: (a.x + a.w + c.x) / 2, ly: y };
+  const top = Math.min(a.y, c.y) - 280;
+  return { d: `M${x0} ${y}H${x0 + 60}V${top}H${x1 - 60}V${y}H${x1}`, lx: (x0 + x1) / 2, ly: top };
+}
+
 /** Стрілки між версіями фреймів: від попереднього до нового, з підписом, що додали */
-function Arrows({ boards, rects }: { boards: Board[]; rects: Record<string, { x: number; y: number; w: number; h: number }> }) {
+function Arrows({ boards, rects }: { boards: Board[]; rects: Record<string, Rect> }) {
   return (
     <>
       <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={1} height={1} aria-hidden>
@@ -401,18 +421,18 @@ function Arrows({ boards, rects }: { boards: Board[]; rects: Record<string, { x:
         {boards.map((b) => {
           const a = b.from && rects[b.from], c = rects[b.id];
           if (!a || !c) return null;
-          const y = Math.min(a.y, c.y) + 160;
-          return <path key={b.id} d={`M${a.x + a.w + 24} ${y}H${c.x - 24}`} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" markerEnd="url(#lab-head)" />;
+          return <path key={b.id} d={route(a, c, rects).d} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" markerEnd="url(#lab-head)" />;
         })}
       </svg>
       {boards.map((b) => {
         const a = b.from && rects[b.from], c = rects[b.id];
         if (!a || !c || !b.change) return null;
+        const { lx, ly } = route(a, c, rects);
         return (
           <div
             key={b.id}
             className="pointer-events-none absolute border border-[#333] bg-white px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-[#111]"
-            style={{ left: (a.x + a.w + c.x) / 2, top: Math.min(a.y, c.y) + 160, transform: 'translate(-50%, -50%) scale(calc(1 / var(--k)))' }}
+            style={{ left: lx, top: ly, transform: 'translate(-50%, -50%) scale(calc(1 / var(--k)))' }}
           >
             {b.change}
           </div>
