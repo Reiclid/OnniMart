@@ -294,8 +294,8 @@ const SETS: [tag: string, label: string][] = [
   ['ss10', 'інші дужки'],
   ['ss11', 'I та 0 в «AI» і «v0»'],
 ];
-/** Те, що власник увімкнув на сайті шрифту */
-const SETS_ON = ['ss03', 'ss04', 'ss05', 'ss06', 'ss09'];
+/** Обрано власником (09.12): ss03–ss06; нуль без риски — ss09 вимкнено */
+export const SETS_ON = ['ss03', 'ss04', 'ss05', 'ss06'];
 
 const SANS = 'var(--f-medeo)';
 const MEDEO_WORK: Font[] = [
@@ -324,7 +324,7 @@ export function MedeoBoard() {
   return (
     <RolesBoard work={withSets(MEDEO_WORK)} accent={withSets(MEDEO_ACCENT)} title="Шрифт · Medeo">
       <section className="space-y-3">
-        <div className="text-[13px] font-semibold text-[#555]">Стилістичні набори — діють на обидві ролі (увімкнено те, що ви обрали на сайті шрифту)</div>
+        <div className="text-[13px] font-semibold text-[#555]">Стилістичні набори — діють на обидві ролі (увімкнено обране: ss03–ss06, нуль без риски)</div>
         <div className="grid grid-cols-4 gap-px bg-[#e0e0e0] p-px">
           {SETS.map(([tag, label]) => {
             const active = on.includes(tag);
