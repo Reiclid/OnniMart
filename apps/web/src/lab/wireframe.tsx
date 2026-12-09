@@ -1,12 +1,13 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LabProduct } from './card';
 import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
 import { accentVars, type PaletteName } from './accent';
 import { customVars, useAccent } from './wheel';
 import { medeoSans } from './fonts';
+import { COUNTRIES, CURRENCIES, LoopCats, MENUS_CSS, SearchShell, Select } from './menus';
 
 /** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
 /** palette — готова гілка; custom — акцент із кола «Палітра 3», змінюється наживо */
@@ -309,14 +310,77 @@ const at = (list: LabProduct[], i: number) => list[i % list.length];
 export function HomeMobile({ products, stage = STAGES.icons }: { products: LabProduct[]; stage?: Stage }) {
   const deals = products.filter((p) => p.oldPrice !== null && p.oldPrice > p.price);
   const hot = deals.length >= 3 ? deals : products;
+  // Етап 7: обраний рух (09.12) — список вибору C, пошук на весь екран B, нескінченна стрічка категорій E3
+  const [pick, setPick] = useState({ i: 0, dir: 1, n: 0 });
+  const live = !!stage.custom;
+  const header = (
+    <Block n={1} className="flex items-center justify-between py-1">
+      <span data-accent className="text-[19px] font-bold">OnniMart</span>
+      <span className="flex items-center gap-2">
+        {live ? (
+          <span className="flex gap-1.5">
+            <Select small kind="grow" icon="flag" title="Країна" opts={COUNTRIES} />
+            <Select small kind="grow" icon="currency" title="Валюта" opts={CURRENCIES} />
+          </span>
+        ) : (
+          <Country small />
+        )}
+        <Icon g="◎" name="bell" size={24} idle />
+      </span>
+    </Block>
+  );
+  const best = (
+    <Block n={6} className="space-y-3">
+      <Title>Найвигідніше в кількох мережах</Title>
+      <div key={pick.n} className="grid grid-cols-2 gap-x-3 gap-y-5">
+        {[3, 4, 5, 6].map((i, j) => (
+          <div key={i} className={pick.n ? 'om-card-in' : ''} data-dir={pick.dir} style={{ '--i': j } as CSSProperties}>
+            <Card p={at(products, i + pick.i * 2)} />
+          </div>
+        ))}
+      </div>
+    </Block>
+  );
+  const rest = (
+    <>
+      <Block n={4} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-3 py-2.5 text-[12px] text-[#555]">
+        <Trust>Ціни 14 мереж · оновлено сьогодні о 08:40</Trust>
+      </Block>
+      <Block n={5} className="space-y-3">
+        <Title action="Усі">Гарячі знижки</Title>
+        <div className="-mx-4 flex gap-3 overflow-hidden px-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="w-[150px] shrink-0">
+              <Card p={at(hot, i)} discount />
+            </div>
+          ))}
+        </div>
+      </Block>
+      {best}
+      <Block n={7} className="space-y-2">
+        <Title action="Усі">Ви переглядали</Title>
+        {[7, 8].map((i) => {
+          const p = at(products, i);
+          return (
+            <div key={i} className="flex items-center gap-3 border-b border-[#e5e5e5] py-2">
+              <Img className="h-12 w-12" />
+              <span className="line-clamp-1 flex-1 text-[13px]">{p.name}</span>
+              <span className="text-[14px] font-bold tabular-nums">{fmt(p.price, p.currency)}</span>
+              {stage.icons && <G name="next" size={16} className="text-[#9a9a9a]" />}
+            </div>
+          );
+        })}
+      </Block>
+    </>
+  );
   return (
     <Page
       stage={stage}
       width={390}
       legend={[
-        'Шапка: логотип, країна й валюта (UA · ₴), сповіщення.',
-        'Пошук — головна дія; праворуч сканер штрихкоду.',
-        'Категорії: стрічка, гортається вбік.',
+        live ? 'Шапка: логотип, країна й валюта — списки виростають з кнопки; сповіщення.' : 'Шапка: логотип, країна й валюта (UA · ₴), сповіщення.',
+        live ? 'Пошук на весь екран: шапка згортається, сканер поступається «Скасувати», замість сторінки — підказки.' : 'Пошук — головна дія; праворуч сканер штрихкоду.',
+        live ? 'Категорії: нескінченна стрічка, вибрана посередині, краї розмиті; тягніть або тисніть — «Найвигідніше» їде в бік перемикання.' : 'Категорії: стрічка, гортається вбік.',
         'Довіра: скільки мереж і коли оновлено.',
         'Гарячі знижки: стрічка вбік, на картці — відсоток знижки.',
         'Найвигідніше в кількох мережах: дві колонки, нескінченна стрічка.',
@@ -324,64 +388,38 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
         'Таб-бар: чотири розділи.',
       ]}
     >
-      <div className="flex flex-col gap-6 px-4 pt-4 pb-6">
-        <Block n={1} className="flex items-center justify-between py-1">
-          <span data-accent className="text-[19px] font-bold">OnniMart</span>
-          <span className="flex items-center gap-2">
-            <Country small />
-            <Icon g="◎" name="bell" size={24} idle />
-          </span>
-        </Block>
-        <Block n={2} className="flex gap-2">
-          <div className="flex h-11 flex-1 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
-            <Icon g="⌕" name="search" size={18} />
-            Пошук товару або бренду
-          </div>
-          <ScanButton />
-        </Block>
-        <Block n={3} className="-mx-4 flex gap-2 overflow-hidden px-4 py-0.5">
-          {CATEGORIES.map((c, i) => (
-            <Chip key={c} active={i === 0}>
-              {c}
-            </Chip>
-          ))}
-        </Block>
-        <Block n={4} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-3 py-2.5 text-[12px] text-[#555]">
-          <Trust>Ціни 14 мереж · оновлено сьогодні о 08:40</Trust>
-        </Block>
-        <Block n={5} className="space-y-3">
-          <Title action="Усі">Гарячі знижки</Title>
-          <div className="-mx-4 flex gap-3 overflow-hidden px-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="w-[150px] shrink-0">
-                <Card p={at(hot, i)} discount />
-              </div>
+      {live ? (
+        <div className="om-menus flex flex-col px-4 pt-4 pb-6">
+          <style>{MENUS_CSS}</style>
+          <SearchShell bleed header={<div className="pb-6">{header}</div>}>
+            <div className="flex flex-col gap-6 pt-5">
+              <Block n={3} className="-mx-4">
+                <LoopCats mode="blur" cats={CATEGORIES} grid={false} initial={pick.i} onPick={(c, dir) => setPick((p) => ({ i: CATEGORIES.indexOf(c), dir, n: p.n + 1 }))} />
+              </Block>
+              {rest}
+            </div>
+          </SearchShell>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6 px-4 pt-4 pb-6">
+          {header}
+          <Block n={2} className="flex gap-2">
+            <div className="flex h-11 flex-1 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
+              <Icon g="⌕" name="search" size={18} />
+              Пошук товару або бренду
+            </div>
+            <ScanButton />
+          </Block>
+          <Block n={3} className="-mx-4 flex gap-2 overflow-hidden px-4 py-0.5">
+            {CATEGORIES.map((c, i) => (
+              <Chip key={c} active={i === 0}>
+                {c}
+              </Chip>
             ))}
-          </div>
-        </Block>
-        <Block n={6} className="space-y-3">
-          <Title>Найвигідніше в кількох мережах</Title>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5">
-            {[3, 4, 5, 6].map((i) => (
-              <Card key={i} p={at(products, i)} />
-            ))}
-          </div>
-        </Block>
-        <Block n={7} className="space-y-2">
-          <Title action="Усі">Ви переглядали</Title>
-          {[7, 8].map((i) => {
-            const p = at(products, i);
-            return (
-              <div key={i} className="flex items-center gap-3 border-b border-[#e5e5e5] py-2">
-                <Img className="h-12 w-12" />
-                <span className="line-clamp-1 flex-1 text-[13px]">{p.name}</span>
-                <span className="text-[14px] font-bold tabular-nums">{fmt(p.price, p.currency)}</span>
-                {stage.icons && <G name="next" size={16} className="text-[#9a9a9a]" />}
-              </div>
-            );
-          })}
-        </Block>
-      </div>
+          </Block>
+          {rest}
+        </div>
+      )}
       <Block n={8}>
         <TabBar />
       </Block>
