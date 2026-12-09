@@ -1,8 +1,19 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { LabProduct } from './card';
+import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
+
+/** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
+export type Stage = { motion: boolean; icons: boolean };
+export const STAGES = {
+  base: { motion: false, icons: false },
+  motion: { motion: true, icons: false },
+  icons: { motion: true, icons: true },
+} satisfies Record<string, Stage>;
+const StageCtx = createContext<Stage>(STAGES.icons);
+const useStage = () => useContext(StageCtx);
 
 /**
  * Каркаси сторінок (wireframes): лише чорний, білий і сірі. Мета — розмітка: які блоки, у якому
@@ -11,6 +22,22 @@ import { LensTabs, Odometer, ReelGroup } from './motion';
  */
 
 const fmt = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')} ${currency === 'EUR' ? '€' : '₴'}`;
+
+/** Ціна: з рухом — лічильник, що прокручує цифри; без — звичайний текст */
+function Num({ text, className = '' }: { text: string; className?: string }) {
+  return useStage().motion ? <Odometer text={text} className={className} /> : <span className={`tabular-nums ${className}`}>{text}</span>;
+}
+
+/** Країна й валюта */
+function Country({ small }: { small?: boolean }) {
+  const { icons } = useStage();
+  return (
+    <span className={`flex items-center gap-1 border border-[#cfcfcf] ${small ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]'}`}>
+      {icons && <Glyph name="globe" size={small ? 14 : 16} />}
+      UA · ₴{icons ? <Glyph name="down" size={small ? 12 : 14} /> : ' ▾'}
+    </span>
+  );
+}
 
 /** Місце під фото: сіра плашка з діагоналями */
 function Img({ className = '', label }: { className?: string; label?: string }) {
@@ -24,29 +51,29 @@ function Img({ className = '', label }: { className?: string; label?: string }) 
   );
 }
 
-/** Номер блоку для легенди */
-function Mark({ n }: { n: number }) {
-  return <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white tabular-nums">{n}</span>;
-}
-
-/** Блок сторінки з номером для легенди */
-function Block({ n, children, className = '' }: { n: number; children: ReactNode; className?: string }) {
-  return (
-    <div className={`relative ${className}`}>
-      <span className="absolute -top-2.5 -left-2.5 z-10">
-        <Mark n={n} />
-      </span>
-      {children}
-    </div>
-  );
+/** Блок сторінки; `n` — його місце в легенді (у коді, на макеті номерів немає) */
+function Block({ children, className = '' }: { n: number; children: ReactNode; className?: string }) {
+  return <div className={`relative ${className}`}>{children}</div>;
 }
 
 function Title({ children, action }: { children: ReactNode; action?: string }) {
   return (
     <div className="flex items-baseline justify-between">
       <h2 className="text-[19px] font-bold text-[#111]">{children}</h2>
-      {action && <span className="text-[13px] font-semibold text-[#111] underline underline-offset-4">{action}</span>}
+      {action && <TitleAction>{action}</TitleAction>}
     </div>
+  );
+}
+
+function TitleAction({ children }: { children: ReactNode }) {
+  const { icons } = useStage();
+  return icons ? (
+    <span className="flex items-center gap-0.5 text-[13px] font-semibold text-[#111]">
+      {children}
+      <Glyph name="next" size={14} />
+    </span>
+  ) : (
+    <span className="text-[13px] font-semibold text-[#111] underline underline-offset-4">{children}</span>
   );
 }
 
@@ -67,8 +94,18 @@ function Btn({ children, primary, wide }: { children: ReactNode; primary?: boole
   );
 }
 
-/** Іконка-заглушка: квадрат із підписом-символом */
-function Icon({ g, size = 24 }: { g: string; size?: number }) {
+/** Іконка: на етапі без іконок — квадрат-заглушка із символом, далі — справжня іконка з набору */
+function Icon({ g, name, size = 24 }: { g: string; name: IconName; size?: number }) {
+  const { icons } = useStage();
+  if (icons) {
+    // Великі (на фото) — на білому квадраті, щоб читались на будь-якому тлі
+    const boxed = size >= 26;
+    return (
+      <span className={`inline-flex shrink-0 items-center justify-center text-[#111] ${boxed ? 'bg-white' : ''}`} style={{ width: size, height: size }}>
+        <Glyph name={name} size={boxed ? Math.round(Math.min(24, size * 0.62)) : size} />
+      </span>
+    );
+  }
   return (
     <span className="inline-flex shrink-0 items-center justify-center border border-[#9a9a9a] text-[11px] text-[#6b6b6b]" style={{ width: size, height: size }}>
       {g}
@@ -87,7 +124,7 @@ function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
           <span className="absolute top-2 left-2 bg-black px-1.5 py-0.5 text-[12px] font-bold text-white tabular-nums">−{Math.round((1 - p.price / p.oldPrice!) * 100)}%</span>
         )}
         <span className="absolute top-2 right-2">
-          <Icon g="♡" size={26} />
+          <Icon g="♡" name="heart" size={26} />
         </span>
       </div>
       <div className="flex items-baseline gap-2">
@@ -104,35 +141,72 @@ function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
 }
 
 /** Сторінка + легенда праворуч */
-function Page({ width, legend, children }: { width: number; legend: string[]; children: ReactNode }) {
+function Page({ width, legend, stage, children }: { width: number; legend: string[]; stage: Stage; children: ReactNode }) {
   return (
+    <StageCtx.Provider value={stage}>
     <div className="flex items-start gap-8">
       <div className="bg-white font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]" style={{ width }}>
         {children}
       </div>
-      <ol className="w-64 space-y-2.5 bg-white p-4 text-[13px] leading-snug text-[#333] shadow-[0_0_0_1px_#cfcfcf]">
-        {legend.map((t, i) => (
-          <li key={i} className="flex gap-2">
-            <Mark n={i + 1} />
-            <span>{t}</span>
-          </li>
-        ))}
-      </ol>
+      <div className="w-64 bg-white p-4 text-[13px] leading-snug text-[#333] shadow-[0_0_0_1px_#cfcfcf]">
+        <div className="mb-2.5 text-[12px] font-semibold text-[#767676]">Блоки згори вниз</div>
+        <ul className="space-y-2.5">
+          {legend.map((t, i) => (
+            <li key={i} className="border-l-2 border-[#cfcfcf] pl-2">
+              {t}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
+    </StageCtx.Provider>
   );
 }
 
 const CATEGORIES = ['Усе', 'Молочне', 'Напої', 'Солодощі', 'Бакалія', 'Фрукти й овочі', 'Мʼясо', 'Побут'];
 
+const TABS: [string, IconName][] = [
+  ['Головна', 'home'],
+  ['Каталог', 'catalog'],
+  ['Сповіщення', 'bell'],
+  ['Профіль', 'user'],
+];
+
 function TabBar() {
+  const { icons } = useStage();
   return (
     <div className="grid grid-cols-4 border-t border-[#cfcfcf] bg-white">
-      {['Головна', 'Каталог', 'Сповіщення', 'Профіль'].map((t, i) => (
+      {TABS.map(([t, g], i) => (
         <span key={t} className={`flex flex-col items-center gap-1 py-2 text-[11px] ${i === 0 ? 'font-semibold text-black' : 'text-[#8a8a8a]'}`}>
-          <span className={`h-5 w-5 ${i === 0 ? 'bg-black' : 'border border-[#9a9a9a]'}`} />
+          {icons ? <Glyph name={g} size={22} /> : <span className={`h-5 w-5 ${i === 0 ? 'bg-black' : 'border border-[#9a9a9a]'}`} />}
           {t}
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Рядок довіри: мережі й коли оновлено */
+function Trust({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {useStage().icons ? <Glyph name="clock" size={16} /> : <span className="h-2 w-2 bg-black" />}
+      {children}
+    </>
+  );
+}
+
+/** Кнопка сканера біля пошуку */
+function ScanButton() {
+  return <span className="flex h-11 w-11 items-center justify-center bg-black text-[13px] text-white">{useStage().icons ? <Glyph name="scan" size={22} /> : '▥'}</span>;
+}
+
+/** Заголовок блоку; на етапі іконок — з іконкою зліва */
+function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNode; size?: number }) {
+  return (
+    <div className="flex items-center gap-2 font-bold" style={{ fontSize: size }}>
+      {useStage().icons && <Glyph name={icon} size={size + 2} />}
+      {children}
     </div>
   );
 }
@@ -142,12 +216,14 @@ function DesktopHeader() {
     <div className="flex h-16 items-center gap-6 border-b border-[#cfcfcf] px-8">
       <span className="text-[19px] font-bold">OnniMart</span>
       <div className="flex h-10 max-w-[560px] flex-1 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
-        <Icon g="⌕" size={18} />
+        <Icon g="⌕" name="search" size={18} />
         <span className="flex-1">Пошук товару, бренду або штрихкоду</span>
-        <Icon g="▥" size={22} />
+        <Icon g="▥" name="scan" size={22} />
       </div>
-      <span className="ml-auto flex items-center gap-1 border border-[#cfcfcf] px-2.5 py-1.5 text-[13px]">UA · ₴ ▾</span>
-      <Icon g="◎" size={28} />
+      <span className="ml-auto">
+        <Country />
+      </span>
+      <Icon g="◎" name="bell" size={24} />
       <Btn>Увійти</Btn>
     </div>
   );
@@ -175,11 +251,12 @@ const at = (list: LabProduct[], i: number) => list[i % list.length];
 
 /* ——— Головна ——— */
 
-export function HomeMobile({ products }: { products: LabProduct[] }) {
+export function HomeMobile({ products, stage = STAGES.icons }: { products: LabProduct[]; stage?: Stage }) {
   const deals = products.filter((p) => p.oldPrice !== null && p.oldPrice > p.price);
   const hot = deals.length >= 3 ? deals : products;
   return (
     <Page
+      stage={stage}
       width={390}
       legend={[
         'Шапка: логотип, країна й валюта (UA · ₴), сповіщення.',
@@ -196,16 +273,16 @@ export function HomeMobile({ products }: { products: LabProduct[] }) {
         <Block n={1} className="flex items-center justify-between py-1">
           <span className="text-[19px] font-bold">OnniMart</span>
           <span className="flex items-center gap-2">
-            <span className="border border-[#cfcfcf] px-2 py-1 text-[12px]">UA · ₴ ▾</span>
-            <Icon g="◎" size={30} />
+            <Country small />
+            <Icon g="◎" name="bell" size={24} />
           </span>
         </Block>
         <Block n={2} className="flex gap-2">
           <div className="flex h-11 flex-1 items-center gap-2 border border-[#9a9a9a] px-3 text-[14px] text-[#8a8a8a]">
-            <Icon g="⌕" size={18} />
+            <Icon g="⌕" name="search" size={18} />
             Пошук товару або бренду
           </div>
-          <span className="flex h-11 w-11 items-center justify-center bg-black text-[13px] text-white">▥</span>
+          <ScanButton />
         </Block>
         <Block n={3} className="-mx-4 flex gap-2 overflow-hidden px-4 py-0.5">
           {CATEGORIES.map((c, i) => (
@@ -215,8 +292,7 @@ export function HomeMobile({ products }: { products: LabProduct[] }) {
           ))}
         </Block>
         <Block n={4} className="flex items-center gap-2 bg-[#f5f5f5] px-3 py-2.5 text-[12px] text-[#555]">
-          <span className="h-2 w-2 bg-black" />
-          Ціни 14 мереж · оновлено сьогодні о 08:40
+          <Trust>Ціни 14 мереж · оновлено сьогодні о 08:40</Trust>
         </Block>
         <Block n={5} className="space-y-3">
           <Title action="Усі">Гарячі знижки</Title>
@@ -245,6 +321,7 @@ export function HomeMobile({ products }: { products: LabProduct[] }) {
                 <Img className="h-12 w-12" />
                 <span className="line-clamp-1 flex-1 text-[13px]">{p.name}</span>
                 <span className="text-[14px] font-bold tabular-nums">{fmt(p.price, p.currency)}</span>
+                {stage.icons && <Glyph name="next" size={16} className="text-[#9a9a9a]" />}
               </div>
             );
           })}
@@ -257,11 +334,12 @@ export function HomeMobile({ products }: { products: LabProduct[] }) {
   );
 }
 
-export function HomeDesktop({ products }: { products: LabProduct[] }) {
+export function HomeDesktop({ products, stage = STAGES.icons }: { products: LabProduct[]; stage?: Stage }) {
   const deals = products.filter((p) => p.oldPrice !== null && p.oldPrice > p.price);
   const hot = deals.length >= 6 ? deals : products;
   return (
     <Page
+      stage={stage}
       width={1280}
       legend={[
         'Шапка: пошук на всю ширину центру, країна й валюта, сповіщення, вхід.',
@@ -285,8 +363,7 @@ export function HomeDesktop({ products }: { products: LabProduct[] }) {
           ))}
         </Block>
         <Block n={3} className="flex items-center gap-2 bg-[#f5f5f5] px-4 py-3 text-[13px] text-[#555]">
-          <span className="h-2 w-2 bg-black" />
-          Ціни 14 мереж України й Німеччини · оновлено сьогодні о 08:40
+          <Trust>Ціни 14 мереж України й Німеччини · оновлено сьогодні о 08:40</Trust>
         </Block>
         <Block n={4} className="space-y-3">
           <Title action="Усі знижки">Гарячі знижки</Title>
@@ -365,13 +442,29 @@ function BestPrice({ p, k, big = 32 }: { p: LabProduct; k: number; big?: number 
       <div className="text-[12px] font-semibold tracking-wide text-[#767676] uppercase">Найнижча ціна зараз</div>
       <div className="flex items-baseline gap-3">
         <span className="font-bold tabular-nums" style={{ fontSize: big }}>
-          <Odometer text={fmt(list[0].price, p.currency)} />
+          <Num text={fmt(list[0].price, p.currency)} />
         </span>
-        <span className="text-[14px] text-[#555]">у {p.chain}</span>
+        <span className="flex items-center gap-1 text-[14px] text-[#555]">
+          {useStage().icons && <Glyph name="store" size={16} />}у {p.chain}
+        </span>
       </div>
       <div className="text-[13px] text-[#555] tabular-nums">
-        ще в {list.length - 1} мережах — до <Odometer text={fmt(max, p.currency)} />
+        ще в {list.length - 1} мережах — до <Num text={fmt(max, p.currency)} />
       </div>
+    </div>
+  );
+}
+
+/** Вибір одного з кількох: з рухом — лінза, без — статичні чипи */
+function Choose({ items, value, onChange, label, stretch }: { items: { label: string; sub?: string }[]; value: number; onChange: (i: number) => void; label: string; stretch?: boolean }) {
+  if (useStage().motion) return <LensTabs label={label} items={items} value={value} onChange={onChange} stretch={stretch} />;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((it, i) => (
+        <Chip key={it.label} active={i === value} sub={it.sub}>
+          {it.label}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -383,7 +476,7 @@ function Packs({ p, c }: { p: LabProduct; c: Choice }) {
   return (
     <div className="space-y-2">
       <div className="text-[13px] font-semibold text-[#555]">Фасування · крапка — найвигідніше за літр</div>
-      <LensTabs label="Фасування" items={items} value={c.pack} onChange={c.setPack} stretch />
+      <Choose label="Фасування" items={items} value={c.pack} onChange={c.setPack} stretch />
     </div>
   );
 }
@@ -392,12 +485,13 @@ function Flavours({ c }: { c: Choice }) {
   return (
     <div className="space-y-2">
       <div className="text-[13px] font-semibold text-[#555]">Смак</div>
-      <LensTabs label="Смак" items={FLAVOURS} value={c.flavour} onChange={c.setFlavour} />
+      <Choose label="Смак" items={FLAVOURS} value={c.flavour} onChange={c.setFlavour} />
     </div>
   );
 }
 
 function ChainRows({ p, k }: { p: LabProduct; k: number }) {
+  const { icons } = useStage();
   return (
     <div>
       {offers(p, k).map((o, i) => (
@@ -409,10 +503,10 @@ function ChainRows({ p, k }: { p: LabProduct; k: number }) {
           </div>
           {o.old && <span className="border border-black px-1 text-[11px] font-bold tabular-nums">−{Math.round((1 - o.price / o.old) * 100)}%</span>}
           <div className="text-right">
-            <Odometer text={fmt(o.price, p.currency)} className="text-[15px] font-bold" />
+            <Num text={fmt(o.price, p.currency)} className="text-[15px] font-bold" />
             {o.old && <div className="text-[11px] text-[#8a8a8a] line-through tabular-nums">{fmt(o.old, p.currency)}</div>}
           </div>
-          <span className="text-[#9a9a9a]">›</span>
+          {icons ? <Glyph name="next" size={18} className="text-[#9a9a9a]" /> : <span className="text-[#9a9a9a]">›</span>}
         </div>
       ))}
     </div>
@@ -423,13 +517,24 @@ const RANGES = [{ label: '30 днів' }, { label: '90 днів' }, { label: 'Р
 
 function History({ h = 150 }: { h?: number }) {
   const [range, setRange] = useState(0);
+  const { motion } = useStage();
   const W = 340, line = (k: number, s: number) =>
     Array.from({ length: 31 }, (_, i) => `${i ? 'L' : 'M'}${((i / 30) * W).toFixed(1)} ${(h * (0.3 + k * 0.18) + Math.sin(i * (s + range * 0.23)) * (8 + range * 4) + (i > 20 - range * 6 && k === 0 ? 18 : 0)).toFixed(1)}`).join('');
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-[16px] font-bold">Історія ціни</div>
-        <LensTabs label="Період" size="sm" items={RANGES} value={range} onChange={setRange} />
+        <Head icon="chart">Історія ціни</Head>
+        {motion ? (
+          <LensTabs label="Період" size="sm" items={RANGES} value={range} onChange={setRange} />
+        ) : (
+          <div className="flex border border-[#cfcfcf] text-[12px]">
+            {RANGES.map((t, i) => (
+              <span key={t.label} className={`px-2.5 py-1 ${i === 0 ? 'bg-black text-white' : 'text-[#555]'}`}>
+                {t.label}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       <svg viewBox={`0 0 ${W} ${h}`} className="w-full" style={{ height: h }} preserveAspectRatio="none" aria-hidden>
         {[0.25, 0.5, 0.75].map((f) => (
@@ -461,6 +566,7 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
   const [any, setAny] = useState(true);
   const [w, setW] = useState(Math.max(0, Math.floor(top * 0.85) - 1));
   const [c, setC] = useState(0);
+  const { motion, icons } = useStage();
   const radio = (on: boolean, label: string, pick: () => void) => (
     <button type="button" role="radio" aria-checked={on} onClick={pick} className="flex items-center gap-2 text-left">
       <span className={`h-4 w-4 shrink-0 rounded-full ${on ? 'border-[5px] border-black' : 'border border-[#9a9a9a]'}`} />
@@ -469,7 +575,20 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
   );
   return (
     <div className="space-y-3 border border-[#9a9a9a] p-4">
-      <div className="text-[16px] font-bold">Стежити за ціною</div>
+      <Head icon="bell">Стежити за ціною</Head>
+      {!motion ? (
+        <div className="space-y-2 text-[14px]">
+          <div className="flex items-center gap-2">
+            <span className="h-4 w-4 rounded-full border-[5px] border-black" />
+            Будь-яка знижка
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-4 w-4 rounded-full border border-[#9a9a9a]" />
+            Нижче за
+            <span className="w-24 border border-[#9a9a9a] px-2 py-1 text-[#8a8a8a] tabular-nums">{fmt(w + 1, p.currency)}</span>
+          </div>
+        </div>
+      ) : (
       <div className="flex items-center justify-between gap-3 text-[14px]">
         <div role="radiogroup" aria-label="Коли сповістити" className="space-y-3">
           {radio(any, 'Будь-яка знижка', () => setAny(true))}
@@ -488,28 +607,31 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
           />
         </div>
       </div>
+      )}
       <Btn primary wide>
+        {icons && <Glyph name="bell" size={18} className="mr-2" />}
         Стежити
       </Btn>
     </div>
   );
 }
 
-export function ProductMobile({ products }: { products: LabProduct[] }) {
+export function ProductMobile({ products, stage = STAGES.icons }: { products: LabProduct[]; stage?: Stage }) {
   const p = products[0];
   const c = useChoice();
   return (
     <Page
+      stage={stage}
       width={390}
       legend={[
         'Фото на всю ширину; поверх — назад і в обране. Крапки — кілька фото.',
         'Шлях у каталозі, бренд, назва.',
         'Головне: найнижча ціна, де саме, діапазон і ціна за літр.',
-        'Фасування з ціною за літр: лінза перепливає до вибраного, ціни вище й нижче прокручуються.',
-        'Смаки того самого товару — та сама лінза.',
+        stage.motion ? 'Фасування з ціною за літр: лінза перепливає до вибраного, ціни вище й нижче прокручуються.' : 'Фасування з ціною за одиницю; найвигідніше позначено.',
+        stage.motion ? 'Смаки того самого товару — та сама лінза.' : 'Смаки того самого товару.',
         'Ціни в усіх мережах: найдешевша зверху, знижки видно.',
-        'Історія ціни: найдешевша мережа — товстою лінією; період — лінзою.',
-        'Стежити за ціною: будь-яка знижка або поріг на барабанах (тягніть, кидайте, колесо, стрілки).',
+        stage.motion ? 'Історія ціни: найдешевша мережа — товстою лінією; період — лінзою.' : 'Історія ціни: найдешевша мережа — товстою лінією.',
+        stage.motion ? 'Стежити за ціною: будь-яка знижка або поріг на барабанах (тягніть, кидайте, колесо, стрілки).' : 'Стежити за ціною: будь-яка знижка або поріг.',
         'Схожі товари: дві колонки.',
         'Таб-бар.',
       ]}
@@ -517,10 +639,11 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
       <Block n={1} className="relative">
         <Img className="aspect-square w-full" label="фото товару" />
         <span className="absolute top-3 left-3">
-          <Icon g="‹" size={36} />
+          <Icon g="‹" name="back" size={36} />
         </span>
-        <span className="absolute top-3 right-3">
-          <Icon g="♡" size={36} />
+        <span className="absolute top-3 right-3 flex gap-2">
+          {stage.icons && <Icon g="⇪" name="share" size={36} />}
+          <Icon g="♡" name="heart" size={36} />
         </span>
         <span className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
           {[0, 1, 2].map((i) => (
@@ -544,7 +667,7 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
           <Flavours c={c} />
         </Block>
         <Block n={6} className="space-y-2">
-          <div className="text-[16px] font-bold">Ціни в мережах</div>
+          <Head icon="store">Ціни в мережах</Head>
           <ChainRows p={p} k={c.k} />
         </Block>
         <Block n={7}>
@@ -569,11 +692,12 @@ export function ProductMobile({ products }: { products: LabProduct[] }) {
   );
 }
 
-export function ProductDesktop({ products }: { products: LabProduct[] }) {
+export function ProductDesktop({ products, stage = STAGES.icons }: { products: LabProduct[]; stage?: Stage }) {
   const p = products[0];
   const c = useChoice();
   return (
     <Page
+      stage={stage}
       width={1280}
       legend={[
         'Шапка, як на головній.',
@@ -611,7 +735,10 @@ export function ProductDesktop({ products }: { products: LabProduct[] }) {
                 {p.brand && <div className="text-[13px] font-semibold tracking-wide text-[#555] uppercase">{p.brand}</div>}
                 <h1 className="text-[30px] leading-tight font-bold">{p.name}</h1>
               </div>
-              <Icon g="♡" size={40} />
+              <span className="flex gap-2">
+                {stage.icons && <Icon g="⇪" name="share" size={40} />}
+                <Icon g="♡" name="heart" size={40} />
+              </span>
             </Block>
             <Block n={5}>
               <BestPrice p={p} k={c.k} big={40} />
@@ -627,7 +754,9 @@ export function ProductDesktop({ products }: { products: LabProduct[] }) {
         </div>
         <div className="grid grid-cols-[1fr_440px] gap-12">
           <Block n={8} className="space-y-2">
-            <div className="text-[19px] font-bold">Ціни в мережах</div>
+            <Head icon="store" size={19}>
+              Ціни в мережах
+            </Head>
             <ChainRows p={p} k={c.k} />
           </Block>
           <Block n={9}>
