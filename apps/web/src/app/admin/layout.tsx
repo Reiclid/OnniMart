@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin/variations", label: "Варіації" },
   { href: "/admin/rules", label: "Правила" },
   { href: "/admin/quality", label: "Якість даних" },
+  { href: "/lab", label: "Лабораторія" },
 ];
 
 /** Службова частина: перевірка даних, запуск парсера, модерація зіставлень */
