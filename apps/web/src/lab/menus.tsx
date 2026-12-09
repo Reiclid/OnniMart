@@ -67,6 +67,16 @@ const CSS = `
 .om-fill { transition: clip-path .38s ${EASE}; }
 .om-fill[data-off] { transition: clip-path .2s ease-in; }
 .om-chip-text { transition: color .14s; }
+/* Друге коло категорій */
+.om-finder { transition: translate .36s cubic-bezier(.3,1.45,.5,1), width .36s cubic-bezier(.3,1.45,.5,1); }
+@keyframes om-blink { 0%, 100% { opacity: 1; } 40% { opacity: .25; } }
+.om-finder-c { animation: om-blink .36s ease-out; }
+.om-weight { transition: font-weight .32s ${EASE}, color .2s, font-size .32s ${EASE}; }
+.om-reveal { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns .32s ${EASE}, opacity .16s; }
+.om-reveal > span { min-width: 0; overflow: hidden; }
+.om-reveal[data-on] { grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns .32s ${EASE}, opacity .22s .1s; }
+.om-flip { transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3,1.25,.5,1); }
+.om-face { backface-visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .om-menus *, .om-menus *::before { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
@@ -88,10 +98,13 @@ const CURRENCIES: Opt[] = [
 ];
 
 /** Телефон-рамка */
-function Phone({ name, how, children }: { name: string; how: string; children: ReactNode }) {
+function Phone({ name, how, chosen, children }: { name: string; how: string; chosen?: boolean; children: ReactNode }) {
   return (
     <div className="w-[390px] space-y-2">
-      <div className="text-[15px] font-semibold">{name}</div>
+      <div className="flex items-center gap-2 text-[15px] font-semibold">
+        {name}
+        {chosen && <span className="bg-[#111] px-1.5 text-[11px] text-white">обрано 09.12</span>}
+      </div>
       <div className="h-10 text-[12px] leading-snug text-[#767676]">{how}</div>
       <div className="relative h-[600px] overflow-hidden bg-white shadow-[0_0_0_1px_#cfcfcf]">{children}</div>
     </div>
@@ -497,7 +510,7 @@ function SearchFull() {
     input.current?.blur();
   };
   return (
-    <Phone name="B · На весь екран" how="Шапка й категорії згортаються (0,28 с), поле стає вгору; сканер поступається «Скасувати»; підказки займають екран.">
+    <Phone chosen name="B · На весь екран" how="Шапка й категорії згортаються (0,28 с), поле стає вгору; сканер поступається «Скасувати»; підказки займають екран.">
       <div className="om-collapse" data-shut={open || undefined}>
         <div>
           <Header />
@@ -615,7 +628,7 @@ function SwitchGrid({ cat, dir }: { cat: string; dir: number }) {
       <div className="flex items-baseline justify-between px-4 pt-4 text-[13px] text-[#767676] tabular-nums">
         <span className="inline-block overflow-hidden">
           <span key={cat} className="om-roll">
-            {GOODS[cat].length * 32} товарів
+            {count(cat)} товарів
           </span>
         </span>
         <span className="inline-block overflow-hidden">
@@ -648,7 +661,9 @@ function SwitchGrid({ cat, dir }: { cat: string; dir: number }) {
   );
 }
 
-type Switch = 'slide' | 'ink' | 'fill';
+type Switch = 'slide' | 'ink' | 'fill' | 'finder' | 'weight' | 'reveal' | 'flip';
+
+const count = (c: string) => GOODS[c].length * 32;
 
 /** Стрічка категорій із трьома видами перемикання */
 function Categories({ kind }: { kind: Switch }) {
@@ -662,7 +677,10 @@ function Categories({ kind }: { kind: Switch }) {
     const el = chips.current[cur];
     if (!el || !row.current) return;
     setGeo({ l: el.offsetLeft, w: el.offsetWidth, total: row.current.scrollWidth });
+    // ширина вибраної змінюється в «насиченості» й «розкритті» — заміряємо ще раз, коли рух скінчився
+    const late = setTimeout(() => setGeo({ l: el.offsetLeft, w: el.offsetWidth, total: row.current?.scrollWidth ?? 0 }), 360);
     row.current.scrollTo({ left: Math.max(0, el.offsetLeft - 48), behavior: 'smooth' });
+    return () => clearTimeout(late);
   }, [cur]);
   const choose = (i: number, e: ReactPointerEvent<HTMLButtonElement>) => {
     if (i === cur) return;
@@ -678,6 +696,17 @@ function Categories({ kind }: { kind: Switch }) {
       <div ref={row} className="om-noscroll relative flex gap-2 overflow-x-auto px-4 pt-4 pb-1">
         {kind === 'slide' && (
           <span aria-hidden className="om-slide absolute top-4 left-0 h-[calc(100%-1.25rem)] bg-[var(--acc,#111)]" style={{ translate: `${geo.l}px 0`, width: geo.w }} />
+        )}
+        {kind === 'finder' && (
+          // Рамка видошукача, як у сканера: чотири кути перестрибують на нову категорію з перельотом і блимають
+          <span aria-hidden className="om-finder pointer-events-none absolute top-[11px] left-[-5px] h-[calc(100%-10px)]" style={{ translate: `${geo.l}px 0`, width: geo.w + 10 }}>
+            <span key={cur} className={cur ? 'om-finder-c absolute inset-0' : 'absolute inset-0'}>
+              <span className="absolute top-0 left-0 size-2.5 border-t-2 border-l-2 border-[var(--acc,#111)]" />
+              <span className="absolute top-0 right-0 size-2.5 border-t-2 border-r-2 border-[var(--acc,#111)]" />
+              <span className="absolute bottom-0 left-0 size-2.5 border-b-2 border-l-2 border-[var(--acc,#111)]" />
+              <span className="absolute right-0 bottom-0 size-2.5 border-r-2 border-b-2 border-[var(--acc,#111)]" />
+            </span>
+          </span>
         )}
         {kind === 'ink' && (
           <span
@@ -698,8 +727,35 @@ function Categories({ kind }: { kind: Switch }) {
               data-no-pan
               aria-pressed={on}
               onPointerDown={(e) => choose(i, e)}
-              className={`relative shrink-0 overflow-hidden px-3 py-1.5 text-[14px] ${kind === 'ink' ? 'border border-transparent' : `border ${on && kind === 'slide' ? 'border-transparent' : on ? 'border-[var(--acc,#111)]' : 'border-[#cfcfcf]'}`}`}
+              className={`relative shrink-0 px-3 py-1.5 text-[14px] ${kind === 'flip' ? '[perspective:400px]' : 'overflow-hidden'} ${
+                kind === 'ink' || kind === 'finder' || kind === 'weight' || kind === 'flip'
+                  ? 'border border-transparent'
+                  : `border ${on && kind === 'slide' ? 'border-transparent' : on && kind !== 'reveal' ? 'border-[var(--acc,#111)]' : on ? 'border-[#111]' : 'border-[#cfcfcf]'}`
+              }`}
             >
+              {kind === 'flip' ? (
+                // Табло: категорія перевертається, як пластинка на вокзальному табло; зворот — у колір акценту
+                <span className="om-flip absolute inset-0" style={{ transform: on ? 'rotateX(-180deg)' : 'none' }}>
+                  <span className="om-face absolute inset-0 grid place-items-center border border-[#cfcfcf] bg-white text-[#333]">{c}</span>
+                  <span className="om-face absolute inset-0 grid place-items-center bg-[var(--acc,#111)] text-[var(--on-acc,#fff)] [transform:rotateX(180deg)]">{c}</span>
+                </span>
+              ) : null}
+              {kind === 'flip' && <span className="invisible">{c}</span>}
+              {kind === 'weight' && (
+                // Змінна насиченість Medeo: вибрана наливається до 800, решта тоншає й сіріє — сусіди розсуваються
+                <span className="om-weight relative" style={{ fontWeight: on ? 800 : 400, fontSize: on ? 16 : 14, color: on ? 'var(--acc-text,#111)' : '#8a8a8a' }}>
+                  {c}
+                </span>
+              )}
+              {kind === 'reveal' && (
+                // Вибрана розкривається й показує, скільки в ній товарів
+                <span className="relative flex items-center">
+                  <span className={on ? 'font-semibold' : 'text-[#333]'}>{c}</span>
+                  <span className="om-reveal" data-on={on || undefined}>
+                    <span className="pl-2 text-[12px] whitespace-nowrap text-[var(--acc-text,#111)] tabular-nums">{count(c)}</span>
+                  </span>
+                </span>
+              )}
               {kind === 'fill' && (
                 <span
                   aria-hidden
@@ -708,12 +764,14 @@ function Categories({ kind }: { kind: Switch }) {
                   style={{ clipPath: on ? `circle(150% at ${tap.x}% ${tap.y}%)` : 'circle(0% at 50% 50%)' }}
                 />
               )}
-              <span
-                className={`om-chip-text relative ${on ? (kind === 'ink' ? 'font-semibold text-[var(--acc-text,#111)]' : 'text-[var(--on-acc,#fff)]') : 'text-[#333]'}`}
-                style={{ transitionDelay: on && kind !== 'ink' ? '.08s' : '0s' }}
-              >
-                {c}
-              </span>
+              {(kind === 'slide' || kind === 'ink' || kind === 'fill' || kind === 'finder') && (
+                <span
+                  className={`om-chip-text relative ${on ? (kind === 'ink' || kind === 'finder' ? 'font-semibold text-[var(--acc-text,#111)]' : 'text-[var(--on-acc,#fff)]') : 'text-[#333]'}`}
+                  style={{ transitionDelay: on && kind !== 'ink' && kind !== 'finder' ? '.08s' : '0s' }}
+                >
+                  {c}
+                </span>
+              )}
             </button>
           );
         })}
@@ -738,7 +796,7 @@ const Section = ({ title, sub, children }: { title: string; sub: string; childre
 export function MenusBoard() {
   const vars = customVars(useAccent());
   return (
-    <div className={`${medeoSans.variable} om-menus w-[1360px] space-y-14 bg-[#f7f7f5] p-8 font-sans text-[#111]`} style={vars}>
+    <div className={`${medeoSans.variable} om-menus w-[1760px] space-y-14 bg-[#f7f7f5] p-8 font-sans text-[#111]`} style={vars}>
       <style>{CSS}</style>
       <Section title="Список вибору — країна й валюта" sub="Тисніть «UA» або «₴» у шапці. Значення на кнопці котиться вгору, як цифри ціни; стрілка обертається.">
         <Phone name="A · Шторка" how="Розгортається з-під кнопки згори вниз (0,24 с), рядки доїжджають по черзі; кнопка й панель — одна рамка в колір акценту.">
@@ -753,7 +811,7 @@ export function MenusBoard() {
           <StaticChips />
           <Grid items={GOODS['Усе']} />
         </Phone>
-        <Phone name="C · Виростає з кнопки" how="Росте з кута кнопки з легким перельотом (0,3 с) і тінню; рядки проявляються слідом.">
+        <Phone chosen name="C · Виростає з кнопки" how="Росте з кута кнопки з легким перельотом (0,3 с) і тінню; рядки проявляються слідом.">
           <Header kind="grow" />
           <SearchBox />
           <StaticChips />
@@ -766,7 +824,30 @@ export function MenusBoard() {
         <SearchFull />
       </Section>
 
-      <Section title="Перемикання категорій" sub="Тисніть категорії. Сітка товарів їде в бік перемикання: вправо — нова заходить справа, картки по черзі; лічильник котиться.">
+      <Section title="Перемикання категорій — коло 2" sub="Тисніть категорії. Сітка товарів так само їде в бік перемикання, лічильник котиться; змінюється лише сама стрічка.">
+        <Phone name="D · Видошукач" how="Без заливки: чотири кути, як у рамки сканера, перестрибують на нову категорію з перельотом і коротко блимають.">
+          <Header />
+          <SearchBox />
+          <Categories kind="finder" />
+        </Phone>
+        <Phone name="E · Насиченість" how="Тільки шрифт: вибрана плавно наливається від 400 до 800 і трохи більшає, решта тоншає й сіріє; сусіди розсуваються.">
+          <Header />
+          <SearchBox />
+          <Categories kind="weight" />
+        </Phone>
+        <Phone name="F · Розкриття" how="Вибрана розсувається й показує, скільки в ній товарів; попередня згортається назад. Рамка чорна, без заливки.">
+          <Header />
+          <SearchBox />
+          <Categories kind="reveal" />
+        </Phone>
+        <Phone name="G · Табло" how="Пластинка перевертається, як на вокзальному табло (0,5 с), і показує зворот у колір акценту; попередня перевертається назад.">
+          <Header />
+          <SearchBox />
+          <Categories kind="flip" />
+        </Phone>
+      </Section>
+
+      <Section title="Перемикання категорій — не підійшло" sub="Жоден не сподобався (09.12). Сітка товарів їде в бік перемикання: вправо — нова заходить справа, картки по черзі; лічильник котиться.">
         <Phone name="A · Ковзна плашка" how="Одна плашка акценту перетікає між категоріями й змінює ширину з легким перельотом (0,32 с); текст біліє слідом.">
           <Header />
           <SearchBox />
