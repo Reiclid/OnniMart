@@ -12,7 +12,7 @@ import { G, Stage7 } from './wireframe';
  * анімації таб-бару. Таб-бар обирається згори й однаковий на всіх чотирьох телефонах.
  */
 
-type Fx = 'cube' | 'cascade' | 'depth' | 'spring';
+type Fx = 'cube' | 'cascade' | 'depth' | 'spring' | 'focus' | 'table' | 'tunnel';
 type Bar = 'jump' | 'roll' | 'keys' | 'ink';
 
 const N = 8;
@@ -63,6 +63,40 @@ ${Array.from({ length: N }, (_, i) => `.omt[data-fx=spring] .omt-in .omx-stack>:
 @keyframes omt-sp-in{from{transform:translateX(calc(var(--d)*100%))}}
 @keyframes omt-sp-out{to{transform:translateX(calc(var(--d)*-35%)) scale(.94);filter:brightness(.85)}}
 @keyframes omt-lag{from{transform:translateX(calc(var(--d)*var(--lag)))}}
+
+/* ——— Коло 3: «з глибини», доробки (власник обрав 3, 10.12) ——— */
+/* Різкість: блоки старої відпливають углиб і розмиваються, нові пливуть з глибини, з тінню, що стискається, і різкість наводиться */
+.omt[data-fx=focus] .omt-out{background:transparent;animation:omt-hold calc(.5s*var(--slow)) both}
+.omt[data-fx=focus] .omt-out .omx-stack,.omt[data-fx=focus] .omt-in .omx-stack{perspective:800px;perspective-origin:50% 25%}
+.omt[data-fx=focus] .omt-out .omx-stack>*{animation:omt-f-out calc(.32s*var(--slow)) cubic-bezier(.5,0,.75,0) both}
+${stagger('.omt[data-fx=focus] .omt-out .omx-stack>*', 0, 0.025)}
+@keyframes omt-f-out{to{transform:translateZ(-280px) translateX(calc(var(--d)*-40px));filter:blur(8px);opacity:0}}
+.omt[data-fx=focus] .omt-in{background:transparent;animation:omt-hold calc(.85s*var(--slow)) both}
+.omt[data-fx=focus] .omt-in .omx-stack>*{animation:omt-f-in calc(.55s*var(--slow)) cubic-bezier(.25,1,.35,1) both}
+${stagger('.omt[data-fx=focus] .omt-in .omx-stack>*', 0.14, 0.05)}
+@keyframes omt-f-in{0%{transform:translateZ(-440px) translateX(calc(var(--d)*70px));filter:blur(10px) drop-shadow(0 40px 22px rgba(0,0,40,.35));opacity:0}55%{opacity:1}78%{transform:translateZ(16px);filter:blur(0) drop-shadow(0 8px 8px rgba(0,0,40,.18))}100%{transform:none;filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
+
+/* Стіл: стара сторінка лягає назад, нова нахилена, блоки опускаються на неї, як картки на стіл, і сторінка випрямляється */
+.omt[data-fx=table] .omt-cam{perspective:900px;perspective-origin:50% 100%}
+.omt[data-fx=table] .omt-out{transform-origin:50% 100%;animation:omt-t-out calc(.42s*var(--slow)) cubic-bezier(.5,0,.75,0) both}
+@keyframes omt-t-out{to{transform:rotateX(60deg) translateZ(-140px);opacity:0}}
+.omt[data-fx=table] .omt-in{background:transparent;perspective:900px;perspective-origin:50% 0;animation:omt-hold calc(.9s*var(--slow)) both}
+.omt[data-fx=table] .omt-in .omx-stack{transform-style:preserve-3d;transform-origin:50% 0;animation:omt-t-cam calc(.85s*var(--slow)) cubic-bezier(.3,.8,.3,1) both}
+@keyframes omt-t-cam{from{transform:rotateX(34deg) translateY(30px)}to{transform:none}}
+.omt[data-fx=table] .omt-in .omx-stack>*{animation:omt-t-drop calc(.42s*var(--slow)) cubic-bezier(.5,0,.6,1) both}
+${stagger('.omt[data-fx=table] .omt-in .omx-stack>*', 0.08, 0.06)}
+@keyframes omt-t-drop{0%{transform:translateZ(240px) translateY(-30px);opacity:0;filter:drop-shadow(0 50px 20px rgba(0,0,40,.3))}40%{opacity:1}82%{transform:translateZ(-4px);filter:drop-shadow(0 2px 2px rgba(0,0,40,.2))}100%{transform:none;filter:drop-shadow(0 0 0 rgba(0,0,40,0))}}
+
+/* Тунель: уперед — старі блоки пролітають повз камеру, нові підлітають з глибини; назад — навпаки */
+.omt[data-fx=tunnel] .omt-out{background:transparent;animation:omt-hold calc(.5s*var(--slow)) both}
+.omt[data-fx=tunnel] .omt-out .omx-stack,.omt[data-fx=tunnel] .omt-in .omx-stack{perspective:520px;perspective-origin:50% 40%}
+.omt[data-fx=tunnel] .omt-out .omx-stack>*{animation:omt-n-out calc(.38s*var(--slow)) cubic-bezier(.55,0,.8,.3) both}
+${stagger('.omt[data-fx=tunnel] .omt-out .omx-stack>*', 0, 0.03)}
+@keyframes omt-n-out{to{transform:translateZ(calc(var(--d)*380px));opacity:0;filter:blur(3px)}}
+.omt[data-fx=tunnel] .omt-in{background:transparent;animation:omt-hold calc(.85s*var(--slow)) both}
+.omt[data-fx=tunnel] .omt-in .omx-stack>*{animation:omt-n-in calc(.5s*var(--slow)) cubic-bezier(.2,.9,.3,1) both}
+${stagger('.omt[data-fx=tunnel] .omt-in .omx-stack>*', 0.12, 0.045)}
+@keyframes omt-n-in{from{transform:translateZ(calc(var(--d)*-700px));opacity:0;filter:blur(6px)}40%{opacity:1}to{transform:none;filter:blur(0)}}
 
 /* ——— Таб-бар ——— */
 .omt-bar{position:relative;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #cfcfcf;background:#fff}
@@ -153,7 +187,9 @@ function TabBar({ bar, cur, pick, n }: { bar: Bar; cur: number; pick: (i: number
   );
 }
 
-const FX: { fx: Fx; name: string; what: string; dur: number }[] = [
+type FxSpec = { fx: Fx; name: string; what: string; dur: number };
+
+const FX: FxSpec[] = [
   { fx: 'cube', name: '1 · куб', what: 'З A: сторінки — грані куба, що повертається в бік вкладки; камера на мить відступає, щоб було видно ребро. 620 мс.', dur: 0.62 },
   { fx: 'cascade', name: '2 · каскад', what: 'З B і D: блоки старої сторінки падають по черзі, ніби зриваються, нові підіймаються з пружиною — як стовпчики знижки. ~900 мс.', dur: 0.9 },
   { fx: 'depth', name: '3 · з глибини', what: 'З D: стара сторінка тоне й розмивається, блоки нової прилітають з глибини один за одним. ~750 мс.', dur: 0.75 },
@@ -167,7 +203,7 @@ const BARS: { bar: Bar; name: string; what: string }[] = [
   { bar: 'ink', name: 'Т4 · чорнило', what: 'іконка наливається акцентом знизу, під нею проростає лінія' },
 ];
 
-function Phone({ fx, name, what, dur, bar, slow, products }: (typeof FX)[number] & { bar: Bar; slow: boolean; products: LabProduct[] }) {
+function Phone({ fx, name, what, dur, bar, slow, products }: FxSpec & { bar: Bar; slow: boolean; products: LabProduct[] }) {
   const [s, set] = useState({ cur: 0, prev: -1, d: 1, n: 0 });
   useEffect(() => {
     if (s.prev < 0) return;
@@ -205,7 +241,7 @@ function Phone({ fx, name, what, dur, bar, slow, products }: (typeof FX)[number]
   );
 }
 
-export function TabMotion2Board({ products: all }: { products: LabProduct[] }) {
+export function TabMotion2Board({ products: all, fxs = FX }: { products: LabProduct[]; fxs?: FxSpec[] }) {
   const products = active(all);
   const [bar, setBar] = useState<Bar>('jump');
   const [slow, setSlow] = useState(false);
@@ -232,11 +268,23 @@ export function TabMotion2Board({ products: all }: { products: LabProduct[] }) {
           </button>
         </div>
         <div className="flex gap-[60px]">
-          {FX.map((f) => (
+          {fxs.map((f) => (
             <Phone key={f.fx} {...f} bar={bar} slow={slow} products={products} />
           ))}
         </div>
       </div>
     </Stage7>
   );
+}
+
+/** Коло 3: «з глибини» (обрано 10.12) і три доробки поруч */
+const DEPTH: FxSpec[] = [
+  { fx: 'depth', name: '3 · як було', what: 'Коло 2: стара сторінка тоне й розмивається, блоки нової прилітають з глибини. Для порівняння.', dur: 0.75 },
+  { fx: 'focus', name: '3а · різкість', what: 'Старі блоки відпливають углиб по черзі, нові пливуть з глибини збоку вкладки, трохи перелітають і сідають; тінь під ними стискається, різкість наводиться. ~850 мс.', dur: 0.85 },
+  { fx: 'table', name: '3б · стіл', what: 'Стара сторінка лягає назад. Нова нахилена, як стіл: блоки опускаються на неї згори, як картки, й сторінка випрямляється. ~900 мс.', dur: 0.9 },
+  { fx: 'tunnel', name: '3в · тунель', what: 'Рух має напрям: до вкладки праворуч старі блоки пролітають повз камеру, нові підлітають з глибини; ліворуч — навпаки, ніби крок назад. ~850 мс.', dur: 0.85 },
+];
+
+export function TabMotion3Board({ products }: { products: LabProduct[] }) {
+  return <TabMotion2Board products={products} fxs={DEPTH} />;
 }
