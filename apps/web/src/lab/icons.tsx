@@ -209,10 +209,12 @@ const ICONS = {
     label: 'Закрити',
     use: 'Діалоги, очистити пошук',
     tint: 'warm',
-    parts: [
-      { d: 'M6 6l12 12', tap: 'snip-a .45s', hold: 'snip-a .6s infinite' },
-      { d: 'M18 6 6 18', tap: 'snip-b .45s', hold: 'snip-b .6s infinite' },
-    ],
+    // Хрестик закручується на чверть оберту, як кришка: стискається, проскакує далі й осідає. Кінцевий
+    // хрестик такий самий, як початковий, тож повернення непомітне; затиснутий — крутиться далі поштовхами
+    o: '12px 12px',
+    noPop: true,
+    g: { tap: 'twist .55s ease-in-out', hold: 'twist .9s ease-in-out infinite' },
+    parts: [{ d: 'M6 6l12 12' }, { d: 'M18 6 6 18' }],
   },
   menu: {
     label: 'Меню',
@@ -251,11 +253,11 @@ const ICONS = {
     o: '12px 20.5px',
     parts: [
       { d: 'M12 20.5s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z', tap: 'land .6s', hold: 'hop-land .8s infinite' },
-      { d: ring(12, 9.5, 2), tint: 'warm', fill: true, tap: 'land .6s', hold: 'hop-land .8s infinite' },
+      { d: ring(12, 9.5, 2), tint: 'cool', fill: true, tap: 'land .6s', hold: 'hop-land .8s infinite' },
       { d: 'M9.5 22.75h5', o: '12px 22.75px', hide: true, tap: 'ripple .6s', hold: 'ripple-loop .8s infinite' },
     ],
   },
-  chart: { label: 'Історія ціни', use: 'Сторінка товару', parts: [{ d: 'M3 3v18h18' }, { d: 'M7.5 14.5l3.5-3.5 3 3 5.5-5.5', draw: true, tap: 'draw .6s ease-out', hold: 'draw 1.2s ease-in-out infinite' }] },
+  chart: { label: 'Історія ціни', use: 'Сторінка товару', parts: [{ d: 'M3 3v18h18' }, { d: 'M7.5 14.5l3.5-3.5 3 3 5.5-5.5', tint: 'warm', draw: true, tap: 'draw .6s ease-out', hold: 'draw 1.2s ease-in-out infinite' }] },
   drop: {
     label: 'Ціна впала',
     use: 'Сповіщення, рядки мереж',
@@ -280,7 +282,7 @@ const ICONS = {
   currency: {
     label: 'Валюта',
     use: 'Шапка: у чому показані ціни',
-    parts: [{ d: 'M3 6.5h18v11H3V6.5Z' }, { d: 'M6.5 9.5v.01M17.5 14.5v.01' }, { d: ring(12, 12, 2.5), tap: 'flip .5s', hold: 'flip .8s infinite' }],
+    parts: [{ d: 'M3 6.5h18v11H3V6.5Z' }, { d: 'M6.5 9.5v.01M17.5 14.5v.01' }, { d: ring(12, 12, 2.5), tint: 'cool', tap: 'flip .5s', hold: 'flip .8s infinite' }],
   },
   clock: {
     label: 'Оновлено',
@@ -368,8 +370,7 @@ const MOTION_CSS = `
 ${flagFrames('flutter', [['0%', 0, 1.6], ['25%', Q, 1.6], ['50%', 2 * Q, 1.6], ['75%', 3 * Q, 1.6], ['100%', 4 * Q, 1.6]])}
 ${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], ['60%', 3 * Q, 1.1], ['80%', 4 * Q, 0.5], ['100%', 5 * Q, 0]])}
 ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
-@keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
-@keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
+@keyframes om-twist{0%{rotate:0deg;scale:1}45%{rotate:108deg;scale:.74}72%{rotate:84deg;scale:1.06}100%{rotate:90deg;scale:1}}
 @keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 @keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
 @keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
