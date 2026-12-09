@@ -75,26 +75,32 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'concept-3d', title: 'Концепт «креслення» — 3D-куля з кільцями, пласкі кольори', x: 1400, y: -1700, note: 'Справжня геометрія (промінь по SDF у шейдері): куля, два бублики й диск. Без світла — суцільні кольори й проміжки на перетинах, тож виглядає намальованим. «Світло дизерингом» — освітлення у дві фарби матрицею Байєра. Тягніть кулю, щоб обертати.', node: <OrbBoard /> },
   ];
   // Каркаси за етапами: кожне додавання — нові фрейми праворуч, стрілка від попередніх. Колонки:
-  // 1 · розмітка, 2 · + рух, 3 · + іконки; головна руху не отримала, тож іде з 1 одразу в 3.
-  const M = [0, 1000, 2000], D = [0, 1900, 3800];
+  // 1 · розмітка, 2 · + рух, 3 · + іконки, 4 · живі іконки; головна руху не отримала, тож іде з 1 одразу в 3.
+  const M = [0, 1000, 2000, 3000], D = [0, 1900, 3800, 5700];
   const Y = { path: -10100, hm: -9050, pm: -7300, hd: -4550, pd: -2700 };
   const S = STAGES;
-  const base = 'Лише чорний, білий і сірі: розмітка блоків без стилю. Номери — у легенді праворуч.';
+  const base = 'Лише чорний, білий і сірі: розмітка блоків без стилю. Пояснення — у легенді праворуч.';
   const motionNote = 'Поверх розмітки — рух з Liquid Glass UI: лінза у фасуванні, смаках і періоді історії, барабани порогу ціни, цифри ціни котяться.';
   const iconsNote = 'Поверх руху — іконки з набору: шапка, пошук і сканер, таб-бар, заголовки блоків, «Усі», рядки мереж, поділитися й обране на фото.';
+  const liveNote = 'Іконки з набору 2: частини не злипаються, країна й валюта — окремі перемикачі. Тисніть і затискайте таб-бар, шапку, фото; дзвіночок і годинник рухаються й у спокої.';
   const versions: Board[] = [
     { id: 'path', title: 'Шлях змін — гілки й версії', x: 0, y: Y.path, note: 'Карта всіх спроб: що стало тупиком, що беремо частково і звідки розвиваємось далі. Клік по вузлу — до фрейму.', node: <PathMap /> },
-    { id: 'icons', title: 'Іконки — набір застосунку', x: D[2], y: Y.path, status: 'alive', note: 'Усі іконки, які будуть у застосунку. Лінія 1,75 з прямими кінцями, як прямокутні кнопки; колір — від тексту.', node: <IconSet /> },
+    { id: 'icons', title: 'Іконки · набір 1', x: D[2], y: Y.path, status: 'old', note: 'Усі іконки, які будуть у застосунку. Лінія 1,75 з прямими кінцями, як прямокутні кнопки; колір — від тексту.', node: <IconSet v={1} /> },
+    { id: 'icons-2', title: 'Іконки · набір 2 — розділені, живі', x: D[2] + 1500, y: Y.path, from: 'icons', change: '+ зазори, прапор і валюта, рух', status: 'alive', note: 'Частини кожної іконки не торкаються. Глобус замінили прапором (країна) і банкнотою (валюта). Кожна відгукується на натискання й затискання; позначені «у спокої» рухаються й самі.', node: <IconSet v={2} /> },
     { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
-    { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'alive', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-home-mobile-4', title: 'Головна · телефон · 4 живі іконки', x: M[3], y: Y.hm, from: 'wf-home-mobile-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <HomeMobile products={products2} stage={S.live} /> },
     { id: 'wf-product-mobile', title: 'Товар · телефон · 1 розмітка', x: M[0], y: Y.pm, status: 'old', note: `${base} Найнижча ціна — справжня; ціни інших мереж, фасування й смаки — приклади.`, node: <ProductMobile products={products2} stage={S.base} /> },
     { id: 'wf-product-mobile-2', title: 'Товар · телефон · 2 + рух', x: M[1], y: Y.pm, from: 'wf-product-mobile', change: '+ рух', status: 'old', note: motionNote, node: <ProductMobile products={products2} stage={S.motion} /> },
-    { id: 'wf-product-mobile-3', title: 'Товар · телефон · 3 + іконки', x: M[2], y: Y.pm, from: 'wf-product-mobile-2', change: '+ іконки', status: 'alive', note: iconsNote, node: <ProductMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-product-mobile-3', title: 'Товар · телефон · 3 + іконки', x: M[2], y: Y.pm, from: 'wf-product-mobile-2', change: '+ іконки', status: 'old', note: iconsNote, node: <ProductMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-product-mobile-4', title: 'Товар · телефон · 4 живі іконки', x: M[3], y: Y.pm, from: 'wf-product-mobile-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <ProductMobile products={products2} stage={S.live} /> },
     { id: 'wf-home-desktop', title: 'Головна · десктоп · 1 розмітка', x: D[0], y: Y.hd, status: 'old', note: `${base} Та сама структура на 1280 px.`, node: <HomeDesktop products={products2} stage={S.base} /> },
-    { id: 'wf-home-desktop-3', title: 'Головна · десктоп · 3 + іконки', x: D[2], y: Y.hd, from: 'wf-home-desktop', change: '+ іконки (руху тут не додавали)', status: 'alive', note: iconsNote, node: <HomeDesktop products={products2} stage={S.icons} /> },
+    { id: 'wf-home-desktop-3', title: 'Головна · десктоп · 3 + іконки', x: D[2], y: Y.hd, from: 'wf-home-desktop', change: '+ іконки (руху тут не додавали)', status: 'old', note: iconsNote, node: <HomeDesktop products={products2} stage={S.icons} /> },
+    { id: 'wf-home-desktop-4', title: 'Головна · десктоп · 4 живі іконки', x: D[3], y: Y.hd, from: 'wf-home-desktop-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <HomeDesktop products={products2} stage={S.live} /> },
     { id: 'wf-product-desktop', title: 'Товар · десктоп · 1 розмітка', x: D[0], y: Y.pd, status: 'old', note: `${base} Дві колонки: галерея ліворуч, рішення праворуч; нижче таблиця мереж та історія ціни.`, node: <ProductDesktop products={products2} stage={S.base} /> },
     { id: 'wf-product-desktop-2', title: 'Товар · десктоп · 2 + рух', x: D[1], y: Y.pd, from: 'wf-product-desktop', change: '+ рух', status: 'old', note: motionNote, node: <ProductDesktop products={products2} stage={S.motion} /> },
-    { id: 'wf-product-desktop-3', title: 'Товар · десктоп · 3 + іконки', x: D[2], y: Y.pd, from: 'wf-product-desktop-2', change: '+ іконки', status: 'alive', note: iconsNote, node: <ProductDesktop products={products2} stage={S.icons} /> },
+    { id: 'wf-product-desktop-3', title: 'Товар · десктоп · 3 + іконки', x: D[2], y: Y.pd, from: 'wf-product-desktop-2', change: '+ іконки', status: 'old', note: iconsNote, node: <ProductDesktop products={products2} stage={S.icons} /> },
+    { id: 'wf-product-desktop-4', title: 'Товар · десктоп · 4 живі іконки', x: D[3], y: Y.pd, from: 'wf-product-desktop-3', change: '+ живі іконки', status: 'alive', note: liveNote, node: <ProductDesktop products={products2} stage={S.live} /> },
   ];
   const all: Board[] = [
     ...versions,

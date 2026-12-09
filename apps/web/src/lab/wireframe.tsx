@@ -6,19 +6,26 @@ import { Glyph, type IconName } from './icons';
 import { LensTabs, Odometer, ReelGroup } from './motion';
 
 /** Етап каркаса: що вже додано поверх розмітки. Кожен етап — окремий фрейм, старі лишаються. */
-export type Stage = { motion: boolean; icons: boolean };
+export type Stage = { motion: boolean; icons: boolean; live: boolean };
 export const STAGES = {
-  base: { motion: false, icons: false },
-  motion: { motion: true, icons: false },
-  icons: { motion: true, icons: true },
+  base: { motion: false, icons: false, live: false },
+  motion: { motion: true, icons: false, live: false },
+  icons: { motion: true, icons: true, live: false },
+  live: { motion: true, icons: true, live: true },
 } satisfies Record<string, Stage>;
-const StageCtx = createContext<Stage>(STAGES.icons);
+const StageCtx = createContext<Stage>(STAGES.live);
 const useStage = () => useContext(StageCtx);
+
+/** Іконка з набору етапу: до «живих» — набір 1 без руху, далі — набір 2, що відгукується на дотик */
+function G({ idle, ...props }: { name: IconName; size?: number; className?: string; idle?: boolean }) {
+  const { live } = useStage();
+  return <Glyph {...props} v={live ? 2 : 1} live={live} idle={live && idle} />;
+}
 
 /**
  * Каркаси сторінок (wireframes): лише чорний, білий і сірі. Мета — розмітка: які блоки, у якому
  * порядку, якого розміру й ваги. Без кольору, шрифтових рішень і декору — їх додамо, коли
- * структура влаштує. Кожен блок має номер; пояснення — у легенді праворуч від сторінки.
+ * структура влаштує. Пояснення блоків — у легенді праворуч від сторінки, згори вниз.
  */
 
 const fmt = (v: number, currency: string) => `${v.toFixed(2).replace('.', ',')} ${currency === 'EUR' ? '€' : '₴'}`;
@@ -28,13 +35,29 @@ function Num({ text, className = '' }: { text: string; className?: string }) {
   return useStage().motion ? <Odometer text={text} className={className} /> : <span className={`tabular-nums ${className}`}>{text}</span>;
 }
 
-/** Країна й валюта */
+/** Країна й валюта; з живими іконками — два окремі перемикачі */
 function Country({ small }: { small?: boolean }) {
-  const { icons } = useStage();
+  const { icons, live } = useStage();
+  const box = `flex items-center gap-1 border border-[#cfcfcf] ${small ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]'}`;
+  const i = small ? 14 : 16;
+  if (live)
+    return (
+      <span className="flex gap-1.5">
+        <span data-press data-no-pan className={box} title="Країна">
+          <G name="flag" size={i} />
+          UA
+          <G name="down" size={i - 2} />
+        </span>
+        <span data-press data-no-pan className={box} title="Валюта">
+          <G name="currency" size={i} />₴
+          <G name="down" size={i - 2} />
+        </span>
+      </span>
+    );
   return (
     <span className={`flex items-center gap-1 border border-[#cfcfcf] ${small ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]'}`}>
-      {icons && <Glyph name="globe" size={small ? 14 : 16} />}
-      UA · ₴{icons ? <Glyph name="down" size={small ? 12 : 14} /> : ' ▾'}
+      {icons && <G name="globe" size={small ? 14 : 16} />}
+      UA · ₴{icons ? <G name="down" size={small ? 12 : 14} /> : ' ▾'}
     </span>
   );
 }
@@ -70,7 +93,7 @@ function TitleAction({ children }: { children: ReactNode }) {
   return icons ? (
     <span className="flex items-center gap-0.5 text-[13px] font-semibold text-[#111]">
       {children}
-      <Glyph name="next" size={14} />
+      <G name="next" size={14} />
     </span>
   ) : (
     <span className="text-[13px] font-semibold text-[#111] underline underline-offset-4">{children}</span>
@@ -95,14 +118,14 @@ function Btn({ children, primary, wide }: { children: ReactNode; primary?: boole
 }
 
 /** Іконка: на етапі без іконок — квадрат-заглушка із символом, далі — справжня іконка з набору */
-function Icon({ g, name, size = 24 }: { g: string; name: IconName; size?: number }) {
+function Icon({ g, name, size = 24, idle }: { g: string; name: IconName; size?: number; idle?: boolean }) {
   const { icons } = useStage();
   if (icons) {
     // Великі (на фото) — на білому квадраті, щоб читались на будь-якому тлі
     const boxed = size >= 26;
     return (
-      <span className={`inline-flex shrink-0 items-center justify-center text-[#111] ${boxed ? 'bg-white' : ''}`} style={{ width: size, height: size }}>
-        <Glyph name={name} size={boxed ? Math.round(Math.min(24, size * 0.62)) : size} />
+      <span data-press data-no-pan className={`inline-flex shrink-0 items-center justify-center text-[#111] ${boxed ? 'bg-white' : ''}`} style={{ width: size, height: size }}>
+        <G name={name} size={boxed ? Math.round(Math.min(24, size * 0.62)) : size} idle={idle} />
       </span>
     );
   }
@@ -177,8 +200,8 @@ function TabBar() {
   return (
     <div className="grid grid-cols-4 border-t border-[#cfcfcf] bg-white">
       {TABS.map(([t, g], i) => (
-        <span key={t} className={`flex flex-col items-center gap-1 py-2 text-[11px] ${i === 0 ? 'font-semibold text-black' : 'text-[#8a8a8a]'}`}>
-          {icons ? <Glyph name={g} size={22} /> : <span className={`h-5 w-5 ${i === 0 ? 'bg-black' : 'border border-[#9a9a9a]'}`} />}
+        <span key={t} data-press data-no-pan className={`flex select-none flex-col items-center gap-1 py-2 text-[11px] ${i === 0 ? 'font-semibold text-black' : 'text-[#8a8a8a]'}`}>
+          {icons ? <G name={g} size={22} /> : <span className={`h-5 w-5 ${i === 0 ? 'bg-black' : 'border border-[#9a9a9a]'}`} />}
           {t}
         </span>
       ))}
@@ -190,7 +213,7 @@ function TabBar() {
 function Trust({ children }: { children: ReactNode }) {
   return (
     <>
-      {useStage().icons ? <Glyph name="clock" size={16} /> : <span className="h-2 w-2 bg-black" />}
+      {useStage().icons ? <G name="clock" size={16} idle /> : <span className="h-2 w-2 bg-black" />}
       {children}
     </>
   );
@@ -198,14 +221,14 @@ function Trust({ children }: { children: ReactNode }) {
 
 /** Кнопка сканера біля пошуку */
 function ScanButton() {
-  return <span className="flex h-11 w-11 items-center justify-center bg-black text-[13px] text-white">{useStage().icons ? <Glyph name="scan" size={22} /> : '▥'}</span>;
+  return <span className="flex h-11 w-11 items-center justify-center bg-black text-[13px] text-white">{useStage().icons ? <G name="scan" size={22} /> : '▥'}</span>;
 }
 
 /** Заголовок блоку; на етапі іконок — з іконкою зліва */
 function Head({ icon, children, size = 16 }: { icon: IconName; children: ReactNode; size?: number }) {
   return (
     <div className="flex items-center gap-2 font-bold" style={{ fontSize: size }}>
-      {useStage().icons && <Glyph name={icon} size={size + 2} />}
+      {useStage().icons && <G name={icon} size={size + 2} />}
       {children}
     </div>
   );
@@ -223,7 +246,7 @@ function DesktopHeader() {
       <span className="ml-auto">
         <Country />
       </span>
-      <Icon g="◎" name="bell" size={24} />
+      <Icon g="◎" name="bell" size={24} idle />
       <Btn>Увійти</Btn>
     </div>
   );
@@ -274,7 +297,7 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
           <span className="text-[19px] font-bold">OnniMart</span>
           <span className="flex items-center gap-2">
             <Country small />
-            <Icon g="◎" name="bell" size={24} />
+            <Icon g="◎" name="bell" size={24} idle />
           </span>
         </Block>
         <Block n={2} className="flex gap-2">
@@ -321,7 +344,7 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
                 <Img className="h-12 w-12" />
                 <span className="line-clamp-1 flex-1 text-[13px]">{p.name}</span>
                 <span className="text-[14px] font-bold tabular-nums">{fmt(p.price, p.currency)}</span>
-                {stage.icons && <Glyph name="next" size={16} className="text-[#9a9a9a]" />}
+                {stage.icons && <G name="next" size={16} className="text-[#9a9a9a]" />}
               </div>
             );
           })}
@@ -445,7 +468,7 @@ function BestPrice({ p, k, big = 32 }: { p: LabProduct; k: number; big?: number 
           <Num text={fmt(list[0].price, p.currency)} />
         </span>
         <span className="flex items-center gap-1 text-[14px] text-[#555]">
-          {useStage().icons && <Glyph name="store" size={16} />}у {p.chain}
+          {useStage().icons && <G name="store" size={16} />}у {p.chain}
         </span>
       </div>
       <div className="text-[13px] text-[#555] tabular-nums">
@@ -506,7 +529,7 @@ function ChainRows({ p, k }: { p: LabProduct; k: number }) {
             <Num text={fmt(o.price, p.currency)} className="text-[15px] font-bold" />
             {o.old && <div className="text-[11px] text-[#8a8a8a] line-through tabular-nums">{fmt(o.old, p.currency)}</div>}
           </div>
-          {icons ? <Glyph name="next" size={18} className="text-[#9a9a9a]" /> : <span className="text-[#9a9a9a]">›</span>}
+          {icons ? <G name="next" size={18} className="text-[#9a9a9a]" /> : <span className="text-[#9a9a9a]">›</span>}
         </div>
       ))}
     </div>
@@ -609,7 +632,7 @@ function Track({ p, k }: { p: LabProduct; k: number }) {
       </div>
       )}
       <Btn primary wide>
-        {icons && <Glyph name="bell" size={18} className="mr-2" />}
+        {icons && <G name="bell" size={18} className="mr-2" />}
         Стежити
       </Btn>
     </div>

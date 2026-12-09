@@ -25,9 +25,11 @@ const NODES: Node[] = [
   { id: 'concept', open: 'concept-kit', title: 'Концепт «креслення»', sub: 'стиль — ні; дизеринг і 3D беремо', status: 'partial', x: 330, y: 360 },
   { id: 'wf1', open: 'wf-product-mobile', title: '1 · розмітка', sub: 'сірі каркаси: головна й товар', status: 'old', x: 660, y: 200 },
   { id: 'wf2', open: 'wf-product-mobile-2', title: '2 · + рух', sub: 'лінза, барабан, лічильник ціни', status: 'old', x: 990, y: 200 },
-  { id: 'icons', open: 'icons', title: 'Набір іконок', sub: '33 іконки, сітка 24', status: 'alive', x: 990, y: 40 },
-  { id: 'wf3', open: 'wf-product-mobile-3', title: '3 · + іконки', sub: 'усі каркаси з іконками', status: 'alive', x: 1320, y: 200 },
-  { id: 'next', open: 'wf-product-mobile-3', title: 'далі', sub: 'колір, шрифт, справжні фото', planned: true, x: 1320, y: 400 },
+  { id: 'icons', open: 'icons', title: 'Іконки · набір 1', sub: '33 іконки, сітка 24', status: 'old', x: 990, y: 40 },
+  { id: 'wf3', open: 'wf-product-mobile-3', title: '3 · + іконки', sub: 'усі каркаси з іконками', status: 'old', x: 1320, y: 200 },
+  { id: 'icons2', open: 'icons-2', title: 'Іконки · набір 2', sub: 'зазори, прапор і валюта, рух', status: 'alive', x: 1650, y: 40 },
+  { id: 'wf4', open: 'wf-product-mobile-4', title: '4 · живі іконки', sub: 'натискання, затискання, спокій', status: 'alive', x: 1650, y: 200 },
+  { id: 'next', open: 'wf-product-mobile-4', title: 'далі', sub: 'колір, шрифт, справжні фото', planned: true, x: 1650, y: 400 },
 ];
 
 const EDGES: Edge[] = [
@@ -37,7 +39,10 @@ const EDGES: Edge[] = [
   { from: 'wf1', to: 'wf2', label: '+ рух' },
   { from: 'wf2', to: 'wf3', label: '+ іконки' },
   { from: 'icons', to: 'wf3' },
-  { from: 'wf3', to: 'next' },
+  { from: 'icons', to: 'icons2', label: '+ зазори, рух' },
+  { from: 'wf3', to: 'wf4', label: '+ живі' },
+  { from: 'icons2', to: 'wf4' },
+  { from: 'wf4', to: 'next' },
 ];
 
 /** Карта шляху: які гілки пробували, які стали тупиком і звідки розвиваємось далі. Клік — до фрейму. */
@@ -56,7 +61,7 @@ export function PathMap() {
           ))}
         </div>
       </div>
-      <div className="relative" style={{ width: 1320 + W, height: 400 + H }}>
+      <div className="relative" style={{ width: Math.max(...NODES.map((n) => n.x)) + W, height: Math.max(...NODES.map((n) => n.y)) + H }}>
         <svg className="absolute inset-0 overflow-visible" width="100%" height="100%" aria-hidden>
           <defs>
             <marker id="path-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
