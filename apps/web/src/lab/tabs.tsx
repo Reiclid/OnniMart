@@ -71,16 +71,16 @@ ${Array.from({ length: N }, (_, i) => `.omt[data-fx=spring] .omt-in .omx-stack>:
 .omt[data-fx=focus] .omt-out .omx-stack>*{animation:omt-f-out calc(.32s*var(--slow)) cubic-bezier(.5,0,.75,0) both}
 ${stagger('.omt[data-fx=focus] .omt-out .omx-stack>*', 0, 0.025)}
 @keyframes omt-f-out{to{transform:translateZ(-280px) translateX(calc(var(--d)*-40px));filter:blur(8px);opacity:0}}
-.omt[data-fx=focus] .omt-in{background:transparent;animation:omt-hold calc(.85s*var(--slow)) both}
+.omt[data-fx=focus] .omt-in{background:transparent;animation:omt-hold calc(1.06s*var(--slow)) both}
 .omt[data-fx=focus] .omt-in .omx-stack>*{animation:omt-f-in calc(.55s*var(--slow)) cubic-bezier(.25,1,.35,1) both}
 ${stagger('.omt[data-fx=focus] .omt-in .omx-stack>*', 0.14, 0.05)}
-@keyframes omt-f-in{0%{transform:translateZ(-440px) translateX(calc(var(--d)*70px));filter:blur(10px) drop-shadow(0 40px 22px rgba(0,0,40,.35));opacity:0}55%{opacity:1}78%{transform:translateZ(16px);filter:blur(0) drop-shadow(0 8px 8px rgba(0,0,40,.18))}100%{transform:none;filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
+@keyframes omt-f-in{0%{transform:translateZ(-440px) translateX(calc(var(--d)*70px));filter:blur(10px) drop-shadow(0 40px 22px rgba(0,0,40,.35));opacity:0}55%{opacity:1}78%{transform:translateZ(16px);filter:blur(0) drop-shadow(0 1.4px 1px rgba(0,0,40,.03))}100%{transform:none;filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
 
 /* Стіл: стара сторінка лягає назад, нова нахилена, блоки опускаються на неї, як картки на стіл, і сторінка випрямляється */
 .omt[data-fx=table] .omt-cam{perspective:900px;perspective-origin:50% 100%}
 .omt[data-fx=table] .omt-out{transform-origin:50% 100%;animation:omt-t-out calc(.42s*var(--slow)) cubic-bezier(.5,0,.75,0) both}
 @keyframes omt-t-out{to{transform:rotateX(60deg) translateZ(-140px);opacity:0}}
-.omt[data-fx=table] .omt-in{background:transparent;perspective:900px;perspective-origin:50% 0;animation:omt-hold calc(.9s*var(--slow)) both}
+.omt[data-fx=table] .omt-in{background:transparent;perspective:900px;perspective-origin:50% 0;animation:omt-hold calc(.94s*var(--slow)) both}
 .omt[data-fx=table] .omt-in .omx-stack{transform-style:preserve-3d;transform-origin:50% 0;animation:omt-t-cam calc(.85s*var(--slow)) cubic-bezier(.3,.8,.3,1) both}
 @keyframes omt-t-cam{from{transform:rotateX(34deg) translateY(30px)}to{transform:none}}
 .omt[data-fx=table] .omt-in .omx-stack>*{animation:omt-t-drop calc(.42s*var(--slow)) cubic-bezier(.5,0,.6,1) both}
@@ -93,7 +93,7 @@ ${stagger('.omt[data-fx=table] .omt-in .omx-stack>*', 0.08, 0.06)}
 .omt[data-fx=tunnel] .omt-out .omx-stack>*{animation:omt-n-out calc(.38s*var(--slow)) cubic-bezier(.55,0,.8,.3) both}
 ${stagger('.omt[data-fx=tunnel] .omt-out .omx-stack>*', 0, 0.03)}
 @keyframes omt-n-out{to{transform:translateZ(calc(var(--d)*380px));opacity:0;filter:blur(3px)}}
-.omt[data-fx=tunnel] .omt-in{background:transparent;animation:omt-hold calc(.85s*var(--slow)) both}
+.omt[data-fx=tunnel] .omt-in{background:transparent;animation:omt-hold calc(.96s*var(--slow)) both}
 .omt[data-fx=tunnel] .omt-in .omx-stack>*{animation:omt-n-in calc(.5s*var(--slow)) cubic-bezier(.2,.9,.3,1) both}
 ${stagger('.omt[data-fx=tunnel] .omt-in .omx-stack>*', 0.12, 0.045)}
 @keyframes omt-n-in{from{transform:translateZ(calc(var(--d)*-700px));opacity:0;filter:blur(6px)}40%{opacity:1}to{transform:none;filter:blur(0)}}
@@ -105,12 +105,11 @@ ${stagger('.omt[data-fx=tunnel] .omt-in .omx-stack>*', 0.12, 0.045)}
 .omt[data-fx=tf] .omt-out .omx-stack>*{animation:omt-tf-out calc(.34s*var(--slow)) cubic-bezier(.55,0,.8,.3) both}
 ${stagger('.omt[data-fx=tf] .omt-out .omx-stack>*', 0, 0.025)}
 @keyframes omt-tf-out{to{transform:translateZ(calc(var(--d)*360px));opacity:0;filter:blur(7px)}}
-.omt[data-fx=tf] .omt-in{background:transparent;animation:omt-hold calc(1.15s*var(--slow)) both}
-.omt[data-fx=tf] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both,omt-tf-fx calc(.75s*var(--slow)) cubic-bezier(.2,.7,.3,1) both}
+.omt[data-fx=tf] .omt-in{background:transparent;animation:omt-hold calc(.92s*var(--slow)) both}
+.omt[data-fx=tf] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both}
 ${stagger('.omt[data-fx=tf] .omt-in .omx-stack>*', 0.1, 0.04)}
-/* Тінь і різкість — окрема, довша анімація: тінь стискається плавно до нуля, а не обривається разом з рухом */
-@keyframes omt-tf-in{0%{transform:translateZ(calc(var(--d)*-620px));opacity:0}45%{opacity:1}80%{transform:translateZ(calc(var(--d)*10px))}100%{transform:none}}
-@keyframes omt-tf-fx{0%{filter:blur(10px) drop-shadow(0 36px 20px rgba(0,0,40,.32))}40%{filter:blur(0) drop-shadow(0 16px 12px rgba(0,0,40,.2));animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
+/* Тінь — у тих самих кадрах, що й рух: вона завжди пропорційна відстані до сторінки й зникає в мить, коли блок сідає */
+@keyframes omt-tf-in{0%{transform:translateZ(calc(var(--d)*-620px));opacity:0;filter:blur(10px) drop-shadow(0 36px 20px rgba(0,0,40,.32))}45%{opacity:1}80%{transform:translateZ(calc(var(--d)*10px));filter:blur(0) drop-shadow(0 .6px .4px rgba(0,0,40,.01))}100%{transform:none;filter:blur(0) drop-shadow(0 0 0 rgba(0,0,40,0))}}
 
 /* 4б · глибина, щодня: 3 швидше й тихіше — для частих перемикань; два кроки замість восьми, без перельоту */
 .omt[data-fx=calm] .omt-out{animation:omt-calm-out calc(.2s*var(--slow)) cubic-bezier(.4,0,1,1) both}
@@ -139,8 +138,8 @@ ${Array.from({ length: N }, (_, i) => `.omt[data-fx=vanish] .omt-in .omx-stack>:
 .omt[data-fx=layers] .omt-out .omx-stack>:first-child{animation:omt-l-out calc(.16s*var(--slow)) linear both}
 ${stagger('.omt[data-fx=layers] .omt-out .omx-stack>*', 0, 0.025)}
 @keyframes omt-l-out{to{opacity:0;transform:translateY(-6px)}}
-.omt[data-fx=layers] .omt-in{background:transparent;animation:omt-hold calc(1.15s*var(--slow)) both}
-.omt[data-fx=layers] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both,omt-tf-fx calc(.75s*var(--slow)) cubic-bezier(.2,.7,.3,1) both}
+.omt[data-fx=layers] .omt-in{background:transparent;animation:omt-hold calc(.92s*var(--slow)) both}
+.omt[data-fx=layers] .omt-in .omx-stack>*{animation:omt-tf-in calc(.5s*var(--slow)) cubic-bezier(.22,1,.36,1) both}
 ${stagger('.omt[data-fx=layers] .omt-in .omx-stack>*', 0.08, 0.04)}
 .omt[data-fx=layers] .omt-in .omx-stack>:first-child{animation:omt-l-in calc(.24s*var(--slow)) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.12s*var(--slow))}
 @keyframes omt-l-in{from{opacity:0;transform:translateY(8px)}}
@@ -327,9 +326,9 @@ export function TabMotion2Board({ products: all, fxs = FX }: { products: LabProd
 /** Коло 3: «з глибини» (обрано 10.12) і три доробки поруч */
 const DEPTH: FxSpec[] = [
   { fx: 'depth', name: '3 · як було', what: 'Коло 2: стара сторінка тоне й розмивається, блоки нової прилітають з глибини. Для порівняння.', dur: 0.75 },
-  { fx: 'focus', name: '3а · різкість', what: 'Старі блоки відпливають углиб по черзі, нові пливуть з глибини збоку вкладки, трохи перелітають і сідають; тінь під ними стискається, різкість наводиться. ~850 мс.', dur: 0.85 },
-  { fx: 'table', name: '3б · стіл', what: 'Стара сторінка лягає назад. Нова нахилена, як стіл: блоки опускаються на неї згори, як картки, й сторінка випрямляється. ~900 мс.', dur: 0.9 },
-  { fx: 'tunnel', name: '3в · тунель', what: 'Рух має напрям: до вкладки праворуч старі блоки пролітають повз камеру, нові підлітають з глибини; ліворуч — навпаки, ніби крок назад. ~850 мс.', dur: 0.85 },
+  { fx: 'focus', name: '3а · різкість', what: 'Старі блоки відпливають углиб по черзі, нові пливуть з глибини збоку вкладки, трохи перелітають і сідають; тінь під ними стискається, різкість наводиться. ~850 мс.', dur: 1.06 },
+  { fx: 'table', name: '3б · стіл', what: 'Стара сторінка лягає назад. Нова нахилена, як стіл: блоки опускаються на неї згори, як картки, й сторінка випрямляється. ~900 мс.', dur: 0.94 },
+  { fx: 'tunnel', name: '3в · тунель', what: 'Рух має напрям: до вкладки праворуч старі блоки пролітають повз камеру, нові підлітають з глибини; ліворуч — навпаки, ніби крок назад. ~850 мс.', dur: 0.96 },
 ];
 
 export function TabMotion3Board({ products }: { products: LabProduct[] }) {
@@ -338,10 +337,10 @@ export function TabMotion3Board({ products }: { products: LabProduct[] }) {
 
 /** Коло 4: власник обрав 3, 3а, 3в і таб-бар Т1 (10.12) — поєднання й доведення */
 const ROUND4: FxSpec[] = [
-  { fx: 'tf', name: '4а · тунель + різкість', what: 'Напрям від 3в (уперед — повз камеру, назад — углиб) і наведення різкості з тінню від 3а; блоки сідають з ледь помітним перельотом. ~650 мс.', dur: 1.15 },
+  { fx: 'tf', name: '4а · тунель + різкість', what: 'Напрям від 3в (уперед — повз камеру, назад — углиб) і наведення різкості з тінню від 3а; блоки сідають з ледь помітним перельотом. ~650 мс.', dur: 0.92 },
   { fx: 'calm', name: '4б · глибина щодня', what: '3, але для частих перемикань: стара сторінка гасне за 200 мс, нова випливає з глибини двома кроками (заголовок, решта), без перельоту. ~480 мс.', dur: 0.48 },
   { fx: 'vanish', name: '4в · з вкладки', what: 'Точка сходу — натиснута вкладка: блоки виходять з неї вгору й углиб (нижні першими), стара сторінка втягується назад. Разом зі стрибком Т1 — одна дія. ~650 мс.', dur: 0.75 },
-  { fx: 'layers', name: '4г · шари', what: 'Заголовок лишається на місці й лише змінюється, глибиною рухається тільки вміст — як 4а, але орієнтир не губиться. ~650 мс.', dur: 1.15 },
+  { fx: 'layers', name: '4г · шари', what: 'Заголовок лишається на місці й лише змінюється, глибиною рухається тільки вміст — як 4а, але орієнтир не губиться. ~650 мс.', dur: 0.92 },
 ];
 
 export function TabMotion4Board({ products }: { products: LabProduct[] }) {
