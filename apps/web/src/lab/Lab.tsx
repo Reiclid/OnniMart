@@ -1,12 +1,14 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FoilLayer } from './foil';
 import { boards, Playground, PlaygroundControls, type Board, type PlaygroundState } from './boards';
 import type { LabProduct } from './card';
 import { ConceptCards, ConceptHomes, ConceptKit, PhotoVariants } from './concept';
 import { OrbBoard } from './orb';
-import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile } from './wireframe';
+import { HomeDesktop, HomeMobile, ProductDesktop, ProductMobile, STAGES } from './wireframe';
+import { IconSet } from './icons';
+import { PathMap, StatusChip } from './path';
 import { PHOTO_MODES, type PhotoMode } from './photo';
 import { EditionsBoard, HarmonyBoard, HarmonyControls, type Tune } from './harmony';
 import { LIKED_HUE } from './palette';
@@ -72,16 +74,51 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     { id: 'concept-photo', title: 'Концепт «креслення» — як показати фото', x: 2800, y: -2700, note: 'Ліворуч — читабельні для карток: фото в справжніх кольорах на плашці кольору паперу палітри (біле тло фото множиться в папір), тінь дизерингом акцентом, кругле вікно, поява розчиненням Байєра. Праворуч — графіка для декору, анімацій і порожніх станів: SVG-фільтр перефарбовує фото у фарби палітри; наведіть — оригінал. Обробку для карток і головної можна вибрати тут.', node: <PhotoVariants products={[...products, ...euro]} /> },
     { id: 'concept-3d', title: 'Концепт «креслення» — 3D-куля з кільцями, пласкі кольори', x: 1400, y: -1700, note: 'Справжня геометрія (промінь по SDF у шейдері): куля, два бублики й диск. Без світла — суцільні кольори й проміжки на перетинах, тож виглядає намальованим. «Світло дизерингом» — освітлення у дві фарби матрицею Байєра. Тягніть кулю, щоб обертати.', node: <OrbBoard /> },
   ];
+  // Каркаси за етапами: кожне додавання — нові фрейми праворуч, стрілка від попередніх. Колонки:
+  // 1 · розмітка, 2 · + рух, 3 · + іконки; головна руху не отримала, тож іде з 1 одразу в 3.
+  const M = [0, 1000, 2000], D = [0, 1900, 3800];
+  const Y = { path: -10100, hm: -9050, pm: -7300, hd: -4550, pd: -2700 };
+  const S = STAGES;
+  const base = 'Лише чорний, білий і сірі: розмітка блоків без стилю. Номери — у легенді праворуч.';
+  const motionNote = 'Поверх розмітки — рух з Liquid Glass UI: лінза у фасуванні, смаках і періоді історії, барабани порогу ціни, цифри ціни котяться.';
+  const iconsNote = 'Поверх руху — іконки з набору: шапка, пошук і сканер, таб-бар, заголовки блоків, «Усі», рядки мереж, поділитися й обране на фото.';
+  const versions: Board[] = [
+    { id: 'path', title: 'Шлях змін — гілки й версії', x: 0, y: Y.path, note: 'Карта всіх спроб: що стало тупиком, що беремо частково і звідки розвиваємось далі. Клік по вузлу — до фрейму.', node: <PathMap /> },
+    { id: 'icons', title: 'Іконки — набір застосунку', x: D[2], y: Y.path, status: 'alive', note: 'Усі іконки, які будуть у застосунку. Лінія 1,75 з прямими кінцями, як прямокутні кнопки; колір — від тексту.', node: <IconSet /> },
+    { id: 'wf-home-mobile', title: 'Головна · телефон · 1 розмітка', x: M[0], y: Y.hm, status: 'old', note: base, node: <HomeMobile products={products2} stage={S.base} /> },
+    { id: 'wf-home-mobile-3', title: 'Головна · телефон · 3 + іконки', x: M[2], y: Y.hm, from: 'wf-home-mobile', change: '+ іконки (руху тут не додавали)', status: 'alive', note: iconsNote, node: <HomeMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-product-mobile', title: 'Товар · телефон · 1 розмітка', x: M[0], y: Y.pm, status: 'old', note: `${base} Найнижча ціна — справжня; ціни інших мереж, фасування й смаки — приклади.`, node: <ProductMobile products={products2} stage={S.base} /> },
+    { id: 'wf-product-mobile-2', title: 'Товар · телефон · 2 + рух', x: M[1], y: Y.pm, from: 'wf-product-mobile', change: '+ рух', status: 'old', note: motionNote, node: <ProductMobile products={products2} stage={S.motion} /> },
+    { id: 'wf-product-mobile-3', title: 'Товар · телефон · 3 + іконки', x: M[2], y: Y.pm, from: 'wf-product-mobile-2', change: '+ іконки', status: 'alive', note: iconsNote, node: <ProductMobile products={products2} stage={S.icons} /> },
+    { id: 'wf-home-desktop', title: 'Головна · десктоп · 1 розмітка', x: D[0], y: Y.hd, status: 'old', note: `${base} Та сама структура на 1280 px.`, node: <HomeDesktop products={products2} stage={S.base} /> },
+    { id: 'wf-home-desktop-3', title: 'Головна · десктоп · 3 + іконки', x: D[2], y: Y.hd, from: 'wf-home-desktop', change: '+ іконки (руху тут не додавали)', status: 'alive', note: iconsNote, node: <HomeDesktop products={products2} stage={S.icons} /> },
+    { id: 'wf-product-desktop', title: 'Товар · десктоп · 1 розмітка', x: D[0], y: Y.pd, status: 'old', note: `${base} Дві колонки: галерея ліворуч, рішення праворуч; нижче таблиця мереж та історія ціни.`, node: <ProductDesktop products={products2} stage={S.base} /> },
+    { id: 'wf-product-desktop-2', title: 'Товар · десктоп · 2 + рух', x: D[1], y: Y.pd, from: 'wf-product-desktop', change: '+ рух', status: 'old', note: motionNote, node: <ProductDesktop products={products2} stage={S.motion} /> },
+    { id: 'wf-product-desktop-3', title: 'Товар · десктоп · 3 + іконки', x: D[2], y: Y.pd, from: 'wf-product-desktop-2', change: '+ іконки', status: 'alive', note: iconsNote, node: <ProductDesktop products={products2} stage={S.icons} /> },
+  ];
   const all: Board[] = [
-    { id: 'wf-home-mobile', title: 'Каркас · головна · телефон', x: 0, y: -5200, note: 'Лише чорний, білий і сірі: розмітка блоків без стилю. Номери — у легенді праворуч.', node: <HomeMobile products={products2} /> },
-    { id: 'wf-home-desktop', title: 'Каркас · головна · десктоп', x: 800, y: -5200, note: 'Та сама структура на 1280 px.', node: <HomeDesktop products={products2} /> },
-    { id: 'wf-product-mobile', title: 'Каркас · сторінка товару · телефон', x: 0, y: -2900, note: 'Найнижча ціна з мінімальної ціни товару — справжня; ціни інших мереж, фасування й смаки — приклади.', node: <ProductMobile products={products2} /> },
-    { id: 'wf-product-desktop', title: 'Каркас · сторінка товару · десктоп', x: 800, y: -2900, note: 'Дві колонки: галерея ліворуч, рішення праворуч; нижче таблиця мереж та історія ціни.', node: <ProductDesktop products={products2} /> },
+    ...versions,
     ...stickers.filter((b) => !ARCHIVE.has(b.id)),
     // Архіви — далеко від робочих фреймів, щоб не заважали; код лишається
-    ...concept.map((b) => ({ ...b, x: b.x + 9000, archive: 'Архів: концепт «креслення»' })),
-    ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b) => ({ ...b, y: b.y + 5200, archive: 'Архів наклейок' })),
+    ...concept.map((b): Board => ({ ...b, x: b.x + 9000, archive: 'Архів: концепт «креслення»', status: 'partial', note: `Тупик як стиль, але дизеринг і 3D беремо для анімацій і графіків. ${b.note ?? ''}` })),
+    ...stickers.filter((b) => ARCHIVE.has(b.id)).map((b): Board => ({ ...b, y: b.y + 5200, archive: 'Архів наклейок', status: 'dead' })),
   ];
+
+  // Розміри фреймів для стрілок між версіями: міряємо після рендеру й коли вміст змінюється
+  const [rects, setRects] = useState<Record<string, { x: number; y: number; w: number; h: number }>>({});
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next: Record<string, { x: number; y: number; w: number; h: number }> = {};
+      world.current?.querySelectorAll<HTMLElement>('[data-board]').forEach((n) => {
+        next[n.dataset.board!] = { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight };
+      });
+      setRects((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    world.current?.querySelectorAll('[data-board]').forEach((n) => ro.observe(n));
+    return () => ro.disconnect();
+  }, [products, euro]);
 
   const apply = () => {
     const v = view.current;
@@ -124,6 +161,18 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     history.replaceState(null, '', id ? `#${id}` : location.pathname);
     if (id && zoom) fit([id]);
   };
+
+  // Посилання #id усередині фреймів (карта шляху) — до фрейму
+  useEffect(() => {
+    const onHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      setSelected(id);
+      fitRef.current([id]);
+    };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
 
   // Старт: фрейм з адреси або збережений вигляд
   useEffect(() => {
@@ -238,6 +287,7 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
     >
       <FoilLayer scaleRef={scaleRef} lightRef={lightRef}>
         <div ref={world} className="absolute top-0 left-0 origin-top-left" style={{ ['--k' as string]: 0.5 }}>
+          <Arrows boards={all} rects={rects} />
           {all.map((b) => (
             <Frame key={b.id} board={b} selected={b.id === selected} onPick={() => pick(b.id, true)}>
               {b.node}
@@ -255,8 +305,9 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
         {all.map((b, i) => (
           <Fragment key={b.id}>
             {b.archive && b.archive !== all[i - 1]?.archive && <div className="mt-3 px-2 pb-1 text-caption text-fg-muted">{b.archive}</div>}
-            <button type="button" onClick={() => pick(b.id, true)} className={`truncate px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'} ${b.archive ? 'text-fg-muted' : ''}`}>
-              {b.title}
+            <button type="button" onClick={() => pick(b.id, true)} className={`flex items-center gap-1.5 px-2 py-1 text-left ${b.id === selected ? 'bg-selected text-brand' : 'hover:bg-page'} ${b.archive ? 'text-fg-muted' : ''}`}>
+              <span className="truncate">{b.title}</span>
+              {b.status && b.status !== 'old' && <StatusChip status={b.status} />}
             </button>
           </Fragment>
         ))}
@@ -270,7 +321,15 @@ export function Lab({ products, euro, live }: { products: LabProduct[]; euro: La
         {board ? (
           <div className="space-y-3">
             <div>
-              <div className="font-semibold">{board.title}</div>
+              <div className="flex items-center gap-2 font-semibold">
+                {board.title}
+                {board.status && <StatusChip status={board.status} />}
+              </div>
+              {board.from && (
+                <button type="button" className="text-caption text-fg-muted hover:text-brand" onClick={() => pick(board.from!, true)}>
+                  ← з «{all.find((b) => b.id === board.from)?.title}» · {board.change}
+                </button>
+              )}
               <button type="button" className="font-mono text-caption text-fg-muted hover:text-brand" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/lab#${board.id}`)}>
                 /lab#{board.id} · копіювати
               </button>
@@ -323,6 +382,40 @@ function ToolButton({ children, onClick }: { children: ReactNode; onClick: () =>
   );
 }
 
+/** Стрілки між версіями фреймів: від попереднього до нового, з підписом, що додали */
+function Arrows({ boards, rects }: { boards: Board[]; rects: Record<string, { x: number; y: number; w: number; h: number }> }) {
+  return (
+    <>
+      <svg className="pointer-events-none absolute top-0 left-0 overflow-visible" width={1} height={1} aria-hidden>
+        <defs>
+          <marker id="lab-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M0 0L10 5L0 10" fill="none" stroke="#333" strokeWidth={1.5} />
+          </marker>
+        </defs>
+        {boards.map((b) => {
+          const a = b.from && rects[b.from], c = rects[b.id];
+          if (!a || !c) return null;
+          const y = Math.min(a.y, c.y) + 160;
+          return <path key={b.id} d={`M${a.x + a.w + 24} ${y}H${c.x - 24}`} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" markerEnd="url(#lab-head)" />;
+        })}
+      </svg>
+      {boards.map((b) => {
+        const a = b.from && rects[b.from], c = rects[b.id];
+        if (!a || !c || !b.change) return null;
+        return (
+          <div
+            key={b.id}
+            className="pointer-events-none absolute border border-[#333] bg-white px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-[#111]"
+            style={{ left: (a.x + a.w + c.x) / 2, top: Math.min(a.y, c.y) + 160, transform: 'translate(-50%, -50%) scale(calc(1 / var(--k)))' }}
+          >
+            {b.change}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function Frame({ board, selected, onPick, children }: { board: Board; selected: boolean; onPick: () => void; children: ReactNode }) {
   return (
     <section data-board={board.id} className="absolute w-max" style={{ left: board.x, top: board.y }}>
@@ -333,7 +426,10 @@ function Frame({ board, selected, onPick, children }: { board: Board; selected: 
         className={`absolute bottom-full left-0 mb-1 origin-bottom-left whitespace-nowrap ${selected ? 'text-brand' : 'text-fg-muted'}`}
         style={{ fontSize: 12, transform: 'scale(calc(1 / var(--k)))' }}
       >
-        {board.title}
+        <span className="flex items-center gap-1.5">
+          {board.title}
+          {board.status && <StatusChip status={board.status} />}
+        </span>
       </button>
       <div className={selected ? 'outline-2 outline-accent' : ''} style={selected ? { outlineWidth: 'calc(1.5px / var(--k))' } : undefined}>
         {children}
