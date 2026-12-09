@@ -44,7 +44,8 @@ const NODES: Node[] = [
   { id: 'medeo', open: 'medeo', title: 'Шрифт · Medeo', sub: 'Sans 400 + Sans 800 дисплейний', status: 'alive', x: 4290, y: 40 },
   { id: 'glyphs', open: 'glyphs', title: 'Свої літери', sub: 'відкладено', status: 'old', x: 3300, y: 360 },
   { id: 'menus', open: 'menus', title: 'Рух · списки', sub: 'список C, пошук B, категорії E3', status: 'alive', x: 4620, y: 40 },
-  { id: 'next', open: 'menus', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 4950, y: 200 },
+  { id: 'shapes', open: 'shapes', title: '3D · тіла', sub: 'куб, піраміда, октаедр', status: 'alive', x: 4950, y: 40 },
+  { id: 'next', open: 'shapes', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 5280, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -74,7 +75,8 @@ const EDGES: Edge[] = [
   { from: 'roles', to: 'roles2', label: '+ кругле «о»' },
   { from: 'roles2', to: 'medeo', label: '+ Medeo' },
   { from: 'medeo', to: 'menus', label: '+ списки й категорії' },
-  { from: 'menus', to: 'next' },
+  { from: 'menus', to: 'shapes', label: '+ 3D' },
+  { from: 'shapes', to: 'next' },
   { from: 'wf6s', to: 'next' },
 ];
 
