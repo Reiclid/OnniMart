@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { customVars, useAccent } from './wheel';
 
 /**
  * Іконки застосунку: сітка 24 px, лінія 1,75 з прямими кінцями й кутами (як прямокутні кнопки, без
@@ -48,7 +49,25 @@ const ICONS_V1 = {
  * tap — після короткого натискання, hold — поки затиснуто, idle — у спокої (лише в деяких).
  * Значення — CSS animation без префікса: 'swing .7s' → 'om-swing .7s'.
  */
-type Part = { d: string; o?: string; tap?: string; hold?: string; release?: string; idle?: string; hide?: boolean; draw?: boolean; fill?: boolean; dx?: number; dy?: number };
+/** Акцентне вкраплення: колір із кола (--tint-*); де змінних нема — звичайний колір лінії */
+type Tint = 'acc' | 'warm' | 'cool' | 'sun';
+type Part = {
+  d: string;
+  o?: string;
+  tap?: string;
+  hold?: string;
+  release?: string;
+  idle?: string;
+  hide?: boolean;
+  draw?: boolean;
+  fill?: boolean;
+  dx?: number;
+  dy?: number;
+  /** лінія (і заливка, якщо fill) кольором вкраплення */
+  tint?: Tint;
+  /** пляма-заливка без лінії під рештою частин; без змінних — невидима */
+  spot?: Tint;
+};
 type Def = {
   label: string;
   use: string;
@@ -152,7 +171,7 @@ const ICONS = {
     parts: [
       { d: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5' },
       { d: 'M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8' },
-      { d: 'M5 12h14', hide: true, tap: 'scan .6s ease-in-out', hold: 'scan 1s ease-in-out infinite', idle: 'scan-idle 4s ease-in-out 1s infinite' },
+      { d: 'M5 12h14', tint: 'warm', hide: true, tap: 'scan .6s ease-in-out', hold: 'scan 1s ease-in-out infinite', idle: 'scan-idle 4s ease-in-out 1s infinite' },
     ],
   },
   bell: {
@@ -160,12 +179,13 @@ const ICONS = {
     use: 'Шапка, таб-бар, «Стежити»',
     o: '12px 3.5px',
     parts: [
+      { d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17Z', spot: 'sun', tap: 'swing .7s', hold: 'swing .7s infinite', idle: 'ring 6s 1s infinite' },
       { d: 'M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15L6 17Z', tap: 'swing .7s', hold: 'swing .7s infinite', idle: 'ring 6s 1s infinite' },
       { d: 'M10.5 21.75h3', tap: 'swing .7s .07s', hold: 'swing .7s .07s infinite', idle: 'ring 6s 1.07s infinite' },
     ],
   },
-  heart: { label: 'В обране', use: 'Картка, сторінка товару', o: '12px 13px', parts: [{ d: HEART, tap: 'beat .6s', hold: 'beat .9s infinite' }] },
-  heartOn: { label: 'В обраному', use: 'Те саме, вибрано', o: '12px 13px', parts: [{ d: HEART, fill: true, tap: 'beat .6s', hold: 'beat .9s infinite' }] },
+  heart: { label: 'В обране', use: 'Картка, сторінка товару', o: '12px 13px', parts: [{ d: HEART, tint: 'warm', tap: 'beat .6s', hold: 'beat .9s infinite' }] },
+  heartOn: { label: 'В обраному', use: 'Те саме, вибрано', o: '12px 13px', parts: [{ d: HEART, fill: true, tint: 'warm', tap: 'beat .6s', hold: 'beat .9s infinite' }] },
   home: {
     label: 'Головна',
     use: 'Таб-бар',
@@ -228,7 +248,7 @@ const ICONS = {
     o: '12px 20.5px',
     parts: [
       { d: 'M12 20.5s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z', tap: 'land .6s', hold: 'hop-land .8s infinite' },
-      { d: ring(12, 9.5, 2), tap: 'land .6s', hold: 'hop-land .8s infinite' },
+      { d: ring(12, 9.5, 2), tint: 'cool', fill: true, tap: 'land .6s', hold: 'hop-land .8s infinite' },
       { d: 'M9.5 22.75h5', o: '12px 22.75px', hide: true, tap: 'ripple .6s', hold: 'ripple-loop .8s infinite' },
     ],
   },
@@ -282,12 +302,12 @@ const ICONS = {
     parts: [],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
-  info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
+  info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tint: 'acc', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5', tint: 'acc' }] },
   alert: {
     label: 'Увага',
     use: 'Помилки, застарілі ціни',
     g: { tap: 'shake .4s', hold: 'shake .5s infinite' },
-    parts: [{ d: 'M12 3.5 21.5 20h-19L12 3.5Z' }, { d: 'M12 9.5V13' }, { d: 'M12 16.25v.01', idle: 'blink 2.4s infinite' }],
+    parts: [{ d: 'M12 3.5 21.5 20h-19L12 3.5Z', spot: 'sun' }, { d: 'M12 3.5 21.5 20h-19L12 3.5Z' }, { d: 'M12 9.5V13' }, { d: 'M12 16.25v.01', idle: 'blink 2.4s infinite' }],
   },
   trash: {
     label: 'Видалити',
@@ -560,7 +580,8 @@ export function Glyph({ name, size = 24, className = '', v = 2, live = false, id
             <path
               key={i}
               d={p.d}
-              fill={p.fill ? 'currentColor' : undefined}
+              fill={p.spot ? `var(--tint-${p.spot}, none)` : p.fill ? (p.tint ? `var(--tint-${p.tint}, currentColor)` : 'currentColor') : undefined}
+              stroke={p.spot ? 'none' : p.tint ? `var(--tint-${p.tint}, currentColor)` : undefined}
               pathLength={p.draw ? 1 : undefined}
               strokeDasharray={p.draw ? '1 1' : undefined}
               style={{ ...motion(phase && p[phase], p.o ?? def.o), opacity: p.hide ? 0 : undefined, ['--dx' as string]: `${p.dx ?? 0}px`, ['--dy' as string]: `${p.dy ?? 0}px` }}
@@ -581,8 +602,10 @@ const IDLE = new Set((Object.keys(ICONS) as Name2[]).filter((n) => {
 export function IconSet({ v = 2 }: { v?: 1 | 2 }) {
   const names = (v === 1 ? Object.keys(ICONS_V1) : Object.keys(ICONS)) as IconName[];
   const info = (n: IconName) => (v === 1 ? ICONS_V1[n as keyof typeof ICONS_V1] : ICONS[n as Name2]);
+  // Набір 2 — з акцентними вкрапленнями з кола «Палітра 3»
+  const accent = customVars(useAccent());
   return (
-    <div className="w-[1080px] bg-white p-8 font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]">
+    <div className="w-[1080px] bg-white p-8 font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]" style={v === 2 ? accent : undefined}>
       <div className="mb-6 flex items-baseline justify-between gap-6">
         <h2 className="text-[22px] font-bold">
           Іконки · набір {v} · {names.length}

@@ -10,21 +10,32 @@ import { maxChroma } from './accent';
  * будь-яку можна тягнути, схема крутиться цілою. Каркаси «свій акцент» беруть колір звідси наживо.
  */
 
-export const WHEEL_SCHEMES = {
+type SchemeDef = {
+  name: string;
+  offsets: readonly number[];
+  /** Світлість окремих партнерів незалежно від перемикача: own — своя для тону, same — як в акценту */
+  light?: Readonly<Record<number, 'own' | 'same'>>;
+};
+type SchemeKey = 'chosen' | 'single' | 'complementary' | 'analogous' | 'split' | 'triad' | 'square';
+
+export const WHEEL_SCHEMES: Record<SchemeKey, SchemeDef> = {
+  // Обрано 09.12: трикутник на світлості акценту + протилежний на своїй (жовтий світлий, не оливковий)
+  chosen: { name: 'Трикутник + протилежний', offsets: [0, 120, 240, 180], light: { 120: 'same', 240: 'same', 180: 'own' } },
   single: { name: 'Лише акцент', offsets: [0] },
   complementary: { name: 'Протилежний', offsets: [0, 180] },
   analogous: { name: 'Сусідні', offsets: [0, -30, 30] },
   split: { name: 'Розщеплений', offsets: [0, 150, 210] },
   triad: { name: 'Трикутник', offsets: [0, 120, 240] },
   square: { name: 'Квадрат', offsets: [0, 90, 180, 270] },
-} as const;
-export type WheelScheme = keyof typeof WHEEL_SCHEMES;
+};
+export type WheelScheme = SchemeKey;
 
 /** own — кожен партнер схеми на своїй найкращій світлості; same — на світлості акценту */
 export type Accent = { hue: number; l: number; c: number; scheme: WheelScheme; partners: 'own' | 'same' };
 
 const KEY = 'onnimart-lab-accent';
-const DEFAULT: Accent = { hue: 255, l: 0.55, c: 1, scheme: 'complementary', partners: 'own' };
+/** Типовий — кобальт концепту «креслення» (#0a4bff) зі схемою, яку обрав власник */
+const DEFAULT: Accent = { hue: 264, l: 0.52, c: 0.98, scheme: 'chosen', partners: 'same' };
 const INK = '#111111';
 const WHITE = '#ffffff';
 
@@ -103,13 +114,30 @@ function cusp(h: number) {
  * тону, бо жовтий на світлості кобальту стає оливковим. Зсув світлості акценту від його вершини переносимо
  * на партнерів наполовину — темніший акцент дає трохи темніших партнерів.
  */
+const partnerL = (a: Accent, o: number, mode: 'own' | 'same') =>
+  o === 0 || mode === 'same' ? a.l : Math.min(0.92, Math.max(0.4, cusp(norm(a.hue + o)) + (a.l - cusp(a.hue)) / 2));
+
 export function schemeColors(a: Accent) {
-  const shift = (a.l - cusp(a.hue)) / 2;
-  return WHEEL_SCHEMES[a.scheme].offsets.map((o, i) => {
+  const def = WHEEL_SCHEMES[a.scheme];
+  return def.offsets.map((o) => {
     const hue = norm(a.hue + o);
-    const l = i === 0 || a.partners === 'same' ? a.l : Math.min(0.92, Math.max(0.4, cusp(hue) + shift));
+    const l = partnerL(a, o, def.light?.[o] ?? a.partners);
     return { o, hue, l, hex: tone(l, hue, a.c) };
   });
+}
+
+/**
+ * Вкраплення в іконках — завжди з обраної схеми, хоч би яку схему показує коло: «тепле» (+120°, з кобальтом —
+ * червоний) і «холодне» (+240°, зелений) — на світлості акценту, «сонце» (протилежний, жовтий) — лише як
+ * заливка під лініями, бо на білому світлий жовтий не читається лінією.
+ */
+export function tintVars(a: Accent, accText: string): CSSProperties {
+  return {
+    ['--tint-acc' as string]: accText,
+    ['--tint-warm' as string]: tone(a.l, a.hue + 120, a.c),
+    ['--tint-cool' as string]: tone(a.l, a.hue + 240, a.c),
+    ['--tint-sun' as string]: tone(partnerL(a, 180, 'own'), a.hue + 180, a.c),
+  };
 }
 
 /** Ролі акценту для каркаса: заливка, текст на ній, акцент-текст на білому (≥ 4,5:1), відтінки тла */
@@ -128,6 +156,7 @@ export function customVars(a: Accent): CSSProperties {
     ['--acc-text' as string]: text,
     ['--acc-soft' as string]: tone(0.94, a.hue, Math.min(a.c, 0.4)),
     ['--acc-tint' as string]: tone(0.975, a.hue, Math.min(a.c, 0.3)),
+    ...tintVars(a, text),
   };
 }
 
