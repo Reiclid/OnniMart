@@ -73,7 +73,6 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixLine = (p: Line, q: Line, t: number): Line => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), a: lerp(p.a, q.a, t), l: lerp(p.l, q.l, t) });
 const unit = (a: number) => [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)] as const;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** Вертикаль плюса → довге плече галочки (9,5 17 → 19 7); коротке плече — 5 12,5 → 9,5 17 */
 const PLUS_V: Line = { x: 12, y: 12, a: 90, l: 14 };
