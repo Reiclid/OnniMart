@@ -366,10 +366,37 @@ ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2],
 type State = 'rest' | 'down' | 'hold' | 'tap' | 'release';
 const HOLD_MS = 420;
 
-/** Перетікання ліній за станом натискання: тап — туди, пауза, назад; затиснув — туди; відпустив — назад.
- *  Анімація не обривається, коли натискання повертається в спокій: її скасовує лише новий жест. */
+type Track = [number, number][];
+const TO_CHECK = 420;
+const TO_PLUS = 450;
+/** Удар на галочці: різко більша, легкий відскок нижче норми, на місце */
+const POP: Track = [
+  [0, 1],
+  [110, 1.22],
+  [230, 0.95],
+  [330, 1],
+];
+const shift = (track: Track, by: number): Track => track.map(([ms, v]) => [ms + by, v]);
+
+/** Значення доріжки в момент e: лінійно (morph має власне згасання) або з плавним кроком (масштаб) */
+function sample(track: Track, e: number, smooth: boolean) {
+  if (e <= track[0][0]) return track[0][1];
+  for (let i = 1; i < track.length; i++) {
+    if (e < track[i][0]) {
+      const [a, va] = track[i - 1];
+      const [b, vb] = track[i];
+      const x = (e - a) / (b - a);
+      return va + (vb - va) * (smooth ? x * x * (3 - 2 * x) : x);
+    }
+  }
+  return track[track.length - 1][1];
+}
+
+/** Перетікання ліній за станом натискання: тап — швидко в галочку, удар, назад у плюс; затиснув — у галочку
+ *  з ударом; відпустив — назад. Анімація не обривається, коли натискання повертається в спокій: її скасовує
+ *  лише новий жест. */
 function MorphLines({ k, n, shape }: { k: State; n: number; shape: (t: number) => Line[] }) {
-  const [t, setT] = useState(0);
+  const [view, setView] = useState({ t: 0, scale: 1 });
   const cur = useRef(0);
   const raf = useRef(0);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -377,54 +404,51 @@ function MorphLines({ k, n, shape }: { k: State; n: number; shape: (t: number) =
     if (k !== 'tap' && k !== 'hold' && k !== 'release') return;
     cancelAnimationFrame(raf.current);
     const t0 = cur.current;
-    const keys: [number, number][] =
-      k === 'tap'
-        ? [
-            [0, t0],
-            [900, 1],
-            [1400, 1],
-            [2300, 0],
-          ]
-        : k === 'hold'
+    let morph: Track;
+    let scale: Track = [[0, 1]];
+    if (k === 'release') {
+      morph = [
+        [0, t0],
+        [TO_PLUS * t0, 0],
+      ];
+    } else {
+      const there = TO_CHECK * (1 - t0);
+      const popEnd = there + POP[POP.length - 1][0];
+      scale = shift(POP, there);
+      morph =
+        k === 'tap'
           ? [
               [0, t0],
-              [900 * (1 - t0), 1],
+              [there, 1],
+              [popEnd, 1],
+              [popEnd + TO_PLUS, 0],
             ]
           : [
               [0, t0],
-              [900 * t0, 0],
+              [there, 1],
             ];
+    }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cur.current = k === 'hold' ? 1 : 0;
-      raf.current = requestAnimationFrame(() => setT(cur.current));
+      raf.current = requestAnimationFrame(() => setView({ t: cur.current, scale: 1 }));
       return;
     }
     const start = performance.now();
-    const end = keys[keys.length - 1][0];
+    const end = Math.max(morph[morph.length - 1][0], scale[scale.length - 1][0]);
     const tick = (now: number) => {
       const e = now - start;
-      let v = keys[keys.length - 1][1];
-      for (let i = 1; i < keys.length; i++) {
-        if (e < keys[i][0]) {
-          const [a, va] = keys[i - 1];
-          const [b, vb] = keys[i];
-          // Поступ лінійний: згасання — усередині кожної дії форми
-          v = va + (vb - va) * ((e - a) / (b - a));
-          break;
-        }
-      }
-      cur.current = v;
-      setT(v);
+      cur.current = sample(morph, e, false);
+      setView({ t: cur.current, scale: sample(scale, e, true) });
       if (e < end) raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
   }, [k, n]);
   return (
-    <>
-      {shape(t).map((p, i) => (
+    <g style={{ scale: view.scale, transformOrigin: '12px 12px', transformBox: 'view-box' }}>
+      {shape(view.t).map((p, i) => (
         <path key={i} d={lineD(p)} />
       ))}
-    </>
+    </g>
   );
 }
 
