@@ -15,6 +15,8 @@ export const STAGES = {
   live: { motion: true, icons: true, live: true },
   ocean: { motion: true, icons: true, live: true, palette: 'ocean' },
   sky: { motion: true, icons: true, live: true, palette: 'sky' },
+  ocean2: { motion: true, icons: true, live: true, palette: 'ocean2' },
+  sky2: { motion: true, icons: true, live: true, palette: 'sky2' },
 } satisfies Record<string, Stage>;
 const StageCtx = createContext<Stage>(STAGES.live);
 const useStage = () => useContext(StageCtx);

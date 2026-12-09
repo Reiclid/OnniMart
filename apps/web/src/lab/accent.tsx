@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
-import { contrast, oklchToHex } from '@/design/color';
+import { contrast, hexToOklch, oklchToHex } from '@/design/color';
 
 /**
  * Палітра акценту: дві гілки — «синій океан» (глибокий, насичений) і «блакитне небо» (світлий,
  * повітряний). Шкала в OKLCH: рівні кроки світлості, тон сталий. Нейтральні — ті самі сірі каркаса;
  * акцент приходить лише туди, де дія або вибір.
  */
-export type PaletteName = 'ocean' | 'sky';
+export type PaletteName = 'ocean' | 'sky' | 'ocean2' | 'sky2';
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 type Step = (typeof STEPS)[number];
@@ -18,10 +18,33 @@ function ramp(h: number, lc: [number, number][]): Record<Step, string> {
   return Object.fromEntries(STEPS.map((s, i) => [s, oklchToHex({ l: lc[i][0], c: lc[i][1], h })])) as Record<Step, string>;
 }
 
+/** Найбільша насиченість, яку sRGB ще показує на цій світлості й тоні (пошук поділом навпіл) */
+function maxChroma(l: number, h: number): number {
+  let lo = 0;
+  let hi = 0.4;
+  for (let i = 0; i < 24; i++) {
+    const c = (lo + hi) / 2;
+    const back = hexToOklch(oklchToHex({ l, c, h }));
+    if (Math.abs(back.c - c) < 0.004 && Math.abs(back.l - l) < 0.004) lo = c;
+    else hi = c;
+  }
+  return lo;
+}
+
+/** Насичена шкала: на кожному кроці майже межа sRGB; тон зсувається від світлих (h0) до темних (h1) */
+function vivid(ls: number[], h0: number, h1: number, k = 0.96): Record<Step, string> {
+  return Object.fromEntries(
+    STEPS.map((s, i) => {
+      const h = h0 + ((h1 - h0) * i) / (STEPS.length - 1);
+      return [s, oklchToHex({ l: ls[i], c: maxChroma(ls[i], h) * k, h })];
+    }),
+  ) as Record<Step, string>;
+}
+
 type Palette = {
   label: string;
   idea: string;
-  hue: number;
+  hue: string;
   ramp: Record<Step, string>;
   /** Заливка кнопок, лінзи, вибраного */
   fill: Step;
@@ -35,7 +58,7 @@ export const PALETTES: Record<PaletteName, Palette> = {
   ocean: {
     label: 'Синій океан',
     idea: 'Глибокий синій: впевнений, «банківський» спокій; біла кнопка-заливка читається звідусіль.',
-    hue: 255,
+    hue: '255°',
     ramp: ramp(255, [
       [0.975, 0.012],
       [0.94, 0.03],
@@ -55,7 +78,7 @@ export const PALETTES: Record<PaletteName, Palette> = {
   sky: {
     label: 'Блакитне небо',
     idea: 'Світлий блакитний: легкий і дружній; заливка світла, тож текст на ній темний, а посилання — глибшим тоном.',
-    hue: 228,
+    hue: '228°',
     ramp: ramp(228, [
       [0.98, 0.012],
       [0.955, 0.03],
@@ -69,6 +92,24 @@ export const PALETTES: Record<PaletteName, Palette> = {
       [0.28, 0.055],
     ]),
     fill: 300,
+    onFill: INK,
+    text: 700,
+  },
+  ocean2: {
+    label: 'Океан · насичений',
+    idea: 'Кобальт на межі sRGB: світлі кроки тягнуть у бірюзу, темні — в ультрамарин, як вода від мілини до глибини.',
+    hue: '236° → 266°',
+    ramp: vivid([0.975, 0.94, 0.88, 0.8, 0.7, 0.6, 0.52, 0.44, 0.36, 0.28], 236, 266),
+    fill: 600,
+    onFill: WHITE,
+    text: 600,
+  },
+  sky2: {
+    label: 'Небо · насичене',
+    idea: 'Яскрава лазур у полудень: заливка світла й гучна, текст на ній темний; посилання — глибшою лазуррю.',
+    hue: '222° → 250°',
+    ramp: vivid([0.98, 0.955, 0.91, 0.85, 0.78, 0.71, 0.62, 0.52, 0.42, 0.32], 222, 250),
+    fill: 500,
     onFill: INK,
     text: 700,
   },
@@ -105,7 +146,7 @@ function Column({ name }: { name: PaletteName }) {
       <div>
         <div className="flex items-baseline gap-3">
           <h3 className="text-[19px] font-bold">{p.label}</h3>
-          <span className="font-mono text-[11px] text-[#767676]">oklch · тон {p.hue}°</span>
+          <span className="font-mono text-[11px] text-[#767676]">oklch · тон {p.hue}</span>
         </div>
         <p className="mt-1 max-w-[460px] text-[13px] leading-snug text-[#555]">{p.idea}</p>
       </div>
@@ -183,17 +224,18 @@ function Column({ name }: { name: PaletteName }) {
   );
 }
 
-/** Фрейм палітри: обидві гілки поруч, з контрастом WCAG */
-export function PaletteBoard() {
+/** Фрейм палітри: гілки поруч, з контрастом WCAG */
+export function PaletteBoard({ names = ['ocean', 'sky'], title = 'Палітра · акцент' }: { names?: PaletteName[]; title?: string }) {
   return (
     <div className="w-[1180px] bg-white p-8 font-sans text-[#111] shadow-[0_0_0_1px_#cfcfcf]">
       <div className="mb-6 flex items-baseline justify-between gap-6">
-        <h2 className="text-[22px] font-bold">Палітра · акцент</h2>
+        <h2 className="text-[22px] font-bold">{title}</h2>
         <span className="text-[13px] text-[#767676]">нейтральні — сірі каркаса · акцент один · контраст за WCAG 2.2</span>
       </div>
       <div className="flex gap-10">
-        <Column name="ocean" />
-        <Column name="sky" />
+        {names.map((n) => (
+          <Column key={n} name={n} />
+        ))}
       </div>
     </div>
   );

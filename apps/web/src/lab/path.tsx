@@ -29,10 +29,13 @@ const NODES: Node[] = [
   { id: 'wf3', open: 'wf-product-mobile-3', title: '3 · + іконки', sub: 'усі каркаси з іконками', status: 'old', x: 1320, y: 200 },
   { id: 'icons2', open: 'icons-2', title: 'Іконки · набір 2', sub: 'зазори, прапор і валюта, рух', status: 'alive', x: 1650, y: 40 },
   { id: 'wf4', open: 'wf-product-mobile-4', title: '4 · живі іконки', sub: 'натискання, затискання, спокій', status: 'old', x: 1650, y: 200 },
-  { id: 'palette', open: 'palette', title: 'Палітра · акцент', sub: 'дві гілки, контраст WCAG', status: 'alive', x: 1980, y: 40 },
-  { id: 'wf5o', open: 'wf-product-mobile-5o', title: '5 · синій океан', sub: 'глибока заливка, білий текст', status: 'alive', x: 1980, y: 200 },
-  { id: 'wf5s', open: 'wf-product-mobile-5s', title: '5 · блакитне небо', sub: 'світла заливка, темний текст', status: 'alive', x: 1980, y: 360 },
-  { id: 'next', open: 'palette', title: 'далі', sub: 'вибрати гілку; шрифт, фото', planned: true, x: 2310, y: 280 },
+  { id: 'palette', open: 'palette', title: 'Палітра 1', sub: 'тьмяний океан, бліде небо', status: 'dead', x: 1980, y: 40 },
+  { id: 'wf5o', open: 'wf-product-mobile-5o', title: '5 · синій океан', sub: 'тьмяно', status: 'dead', x: 1980, y: 200 },
+  { id: 'wf5s', open: 'wf-product-mobile-5s', title: '5 · блакитне небо', sub: 'блідо', status: 'dead', x: 1980, y: 360 },
+  { id: 'palette2', open: 'palette-2', title: 'Палітра 2 · насичені', sub: 'межа sRGB, тон зсувається', status: 'alive', x: 2310, y: 40 },
+  { id: 'wf6o', open: 'wf-product-mobile-6o', title: '6 · океан насичений', sub: 'кобальт, білий текст', status: 'alive', x: 2310, y: 200 },
+  { id: 'wf6s', open: 'wf-product-mobile-6s', title: '6 · небо насичене', sub: 'лазур, темний текст', status: 'alive', x: 2310, y: 360 },
+  { id: 'next', open: 'palette-2', title: 'далі', sub: 'вибрати гілку; шрифт, фото', planned: true, x: 2640, y: 280 },
 ];
 
 const EDGES: Edge[] = [
@@ -48,8 +51,12 @@ const EDGES: Edge[] = [
   { from: 'wf4', to: 'wf5o', label: '+ океан' },
   { from: 'wf4', to: 'wf5s', label: '+ небо' },
   { from: 'palette', to: 'wf5o' },
-  { from: 'wf5o', to: 'next' },
-  { from: 'wf5s', to: 'next' },
+  { from: 'palette', to: 'palette2', label: '+ насиченість' },
+  { from: 'palette2', to: 'wf6o' },
+  { from: 'wf5o', to: 'wf6o', label: 'насиченіше' },
+  { from: 'wf5s', to: 'wf6s', label: 'насиченіше' },
+  { from: 'wf6o', to: 'next' },
+  { from: 'wf6s', to: 'next' },
 ];
 
 /** Карта шляху: які гілки пробували, які стали тупиком і звідки розвиваємось далі. Клік — до фрейму. */
