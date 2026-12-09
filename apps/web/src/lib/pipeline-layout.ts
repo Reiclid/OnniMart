@@ -280,3 +280,47 @@ export function pipelineBusy(data: PipelineDto): boolean {
     (q !== null && q.tasks + q.results + q.resultsProcessing + q.matchingRequests > 0)
   );
 }
+
+/** Видима частина схеми в координатах SVG (viewBox) */
+export interface View {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Масштаб: 1 — уся схема, більше — ближче */
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 6;
+
+export const fullView = (width: number, height: number): View => ({ x: 0, y: 0, w: width, h: height });
+
+export const zoomOf = (view: View, full: View): number => full.w / view.w;
+
+/** Масштаб у межах і схема не виїжджає за край: пропорції завжди як у всієї схеми */
+export function clampView(view: View, full: View): View {
+  const zoom = Math.min(Math.max(zoomOf(view, full), MIN_ZOOM), MAX_ZOOM);
+  const w = full.w / zoom;
+  const h = full.h / zoom;
+  return {
+    x: Math.min(Math.max(view.x, full.x), full.x + full.w - w),
+    y: Math.min(Math.max(view.y, full.y), full.y + full.h - h),
+    w,
+    h,
+  };
+}
+
+/** Змінити масштаб у factor разів так, щоб точка (px, py) лишилась під курсором */
+export function zoomAt(view: View, full: View, factor: number, px: number, py: number): View {
+  const zoom = Math.min(Math.max(zoomOf(view, full) * factor, MIN_ZOOM), MAX_ZOOM);
+  const w = full.w / zoom;
+  const h = full.h / zoom;
+  const rx = (px - view.x) / view.w;
+  const ry = (py - view.y) / view.h;
+  return clampView({ x: px - rx * w, y: py - ry * h, w, h }, full);
+}
+
+/** Пересунути на dx, dy одиниць SVG (перетягування: рух миші в протилежний бік) */
+export function panBy(view: View, full: View, dx: number, dy: number): View {
+  return clampView({ ...view, x: view.x + dx, y: view.y + dy }, full);
+}

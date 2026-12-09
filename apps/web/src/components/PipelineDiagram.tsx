@@ -1,7 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import type { PipelineChainDto, PipelineDto, PipelineStageDto } from '@/api/generated/model';
 import { RunProgress } from '@/components/RunProgress';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -9,9 +18,14 @@ import { formatDateTime, formatDuration, formatNumber } from '@/lib/format';
 import {
   CHAIN_STATE,
   chainFraction,
+  clampView,
   countryName,
   freshErrors,
+  fullView,
   layoutPipeline,
+  panBy,
+  zoomAt,
+  zoomOf,
   QUEUE_INFO,
   STAGE_ABOUT,
   STAGE_STATUS,
@@ -19,6 +33,7 @@ import {
   type Box,
   type NodeKey,
   type QueueKey,
+  type View,
 } from '@/lib/pipeline-layout';
 
 /** Схема конвеєра: SVG з вузлами стадій, черг і мереж; клік по вузлу відкриває деталі під схемою */
@@ -30,6 +45,86 @@ export function PipelineDiagram({ data }: { data: PipelineDto }) {
     setSelected(key);
     // Деталі під схемою: на невисокому екрані їх треба показати
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  };
+
+  // Масштаб і пересування: null — уся схема
+  const full = useMemo(() => fullView(layout.width, layout.height), [layout.width, layout.height]);
+  const [rawView, setView] = useState<View | null>(null);
+  const view = rawView ? clampView(rawView, full) : full;
+  const zoom = zoomOf(view, full);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+
+  /** Масштаб у factor разів навколо точки екрана (частки ширини й висоти схеми) */
+  const zoomBy = (factor: number, fx = 0.5, fy = 0.5) =>
+    setView((prev) => {
+      const v = prev ? clampView(prev, full) : full;
+      return zoomAt(v, full, factor, v.x + fx * v.w, v.y + fy * v.h);
+    });
+
+  // Колесо з Ctrl/⌘ і щипок тачпада (браузер шле його як колесо з ctrlKey). React вішає
+  // wheel пасивно, а тут треба preventDefault, інакше масштабується вся сторінка
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = element.getBoundingClientRect();
+      const fx = (event.clientX - rect.left) / rect.width;
+      const fy = (event.clientY - rect.top) / rect.height;
+      const factor = Math.exp(-event.deltaY * 0.0025);
+      setView((prev) => {
+        const v = prev ? clampView(prev, full) : full;
+        return zoomAt(v, full, factor, v.x + fx * v.w, v.y + fy * v.h);
+      });
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, [full]);
+
+  // Перетягування мишею; дотик лишаємо сторінці, щоб на телефоні вона прокручувалась
+  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0 || event.pointerType === 'touch') return;
+    drag.current = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: false };
+  };
+  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = event.clientX - d.x;
+    const dy = event.clientY - d.y;
+    if (!d.moved) {
+      // Дрібне тремтіння руки — ще клік, а не перетягування
+      if (Math.hypot(dx, dy) < 4) return;
+      d.moved = true;
+      event.currentTarget.setPointerCapture(d.id);
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    d.x = event.clientX;
+    d.y = event.clientY;
+    setView((prev) => {
+      const v = prev ? clampView(prev, full) : full;
+      return panBy(v, full, (-dx / rect.width) * v.w, (-dy / rect.height) * v.h);
+    });
+  };
+  const onPointerUp = () => {
+    dragged.current = drag.current?.moved ?? false;
+    drag.current = null;
+  };
+  // Клік, яким закінчилось перетягування, не відкриває вузол
+  const onClickCapture = (event: MouseEvent) => {
+    if (!dragged.current) return;
+    dragged.current = false;
+    event.stopPropagation();
+  };
+  const onZoomKey = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '+' || event.key === '=') zoomBy(1.25);
+    else if (event.key === '-' || event.key === '_') zoomBy(0.8);
+    else if (event.key === '0') setView(null);
+    else return;
+    event.preventDefault();
   };
 
   const stages = new Map(data.stages.map((s) => [`stage:${s.stage}` as NodeKey, s]));
@@ -50,12 +145,24 @@ export function PipelineDiagram({ data }: { data: PipelineDto }) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div
+        className="relative overflow-hidden rounded-lg border border-slate-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        tabIndex={0}
+        onKeyDown={onZoomKey}
+        aria-label="Схема конвеєра: + і − — масштаб, 0 — уся схема"
+      >
+        <ZoomControls zoom={zoom} onZoom={zoomBy} onFit={() => setView(null)} />
         <svg
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
-          className="block min-w-[1100px] text-slate-900"
+          ref={svg}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          className={`block select-none text-slate-900 ${zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
           role="group"
           aria-label="Схема конвеєра даних"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onClickCapture={onClickCapture}
         >
           <style>{`
             .flow { stroke-dasharray: 6 6; animation: pipeline-flow 0.9s linear infinite; }
@@ -527,6 +634,28 @@ function Legend() {
         <p>Червоний кружок з числом — помилки за останню добу, сірий — давніші.</p>
         <p>Натисніть на вузол, щоб побачити фазу, лічильники, підсумок і тексти помилок.</p>
       </div>
+    </div>
+  );
+}
+
+function ZoomControls({ zoom, onZoom, onFit }: { zoom: number; onZoom: (factor: number) => void; onFit: () => void }) {
+  const button =
+    'h-8 min-w-8 rounded border border-slate-200 bg-white px-2 text-sm text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40';
+  return (
+    <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+      <span className="hidden text-xs text-slate-400 lg:inline">
+        Ctrl + колесо або щипок — масштаб, перетягування — пересування
+      </span>
+      <button type="button" className={button} onClick={() => onZoom(0.8)} disabled={zoom <= 1} aria-label="Віддалити">
+        −
+      </button>
+      <span className="w-12 text-center text-xs tabular-nums text-slate-600">{Math.round(zoom * 100)} %</span>
+      <button type="button" className={button} onClick={() => onZoom(1.25)} disabled={zoom >= 6} aria-label="Наблизити">
+        +
+      </button>
+      <button type="button" className={button} onClick={onFit} disabled={zoom <= 1}>
+        Уся схема
+      </button>
     </div>
   );
 }

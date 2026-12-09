@@ -1,5 +1,15 @@
 import type { PipelineDto, PipelineStageDto } from '@/api/generated/model';
-import { chainFraction, freshErrors, layoutPipeline, pipelineBusy } from './pipeline-layout';
+import {
+  chainFraction,
+  freshErrors,
+  fullView,
+  layoutPipeline,
+  MAX_ZOOM,
+  panBy,
+  pipelineBusy,
+  zoomAt,
+  zoomOf,
+} from './pipeline-layout';
 
 const stage = (name: PipelineStageDto['stage'], patch: Partial<PipelineStageDto> = {}): PipelineStageDto => ({
   stage: name,
@@ -119,5 +129,29 @@ describe('chainFraction', () => {
     expect(chainFraction({ ...chain, progress })).toBeCloseTo(0.25);
     expect(chainFraction({ ...chain, progress: { ...progress, lastPage: null } })).toBeCloseTo(0.2);
     expect(chainFraction({ ...chain, progress: null })).toBeNull();
+  });
+});
+
+describe('масштаб і пересування', () => {
+  const full = fullView(1000, 500);
+
+  it('масштаб навколо курсора: точка під ним лишається на місці', () => {
+    const view = zoomAt(full, full, 2, 250, 100);
+    expect(zoomOf(view, full)).toBe(2);
+    expect(view).toEqual({ x: 125, y: 50, w: 500, h: 250 });
+    // Та сама частка ширини й висоти — під курсором та сама точка
+    expect((250 - view.x) / view.w).toBeCloseTo(250 / 1000);
+  });
+
+  it('масштаб не виходить за межі, а віддалення повертає всю схему', () => {
+    expect(zoomOf(zoomAt(full, full, 100, 500, 250), full)).toBe(MAX_ZOOM);
+    expect(zoomAt(zoomAt(full, full, 3, 900, 400), full, 0.01, 0, 0)).toEqual(full);
+  });
+
+  it('пересування не виводить схему за край', () => {
+    const view = zoomAt(full, full, 2, 500, 250);
+    expect(panBy(view, full, -1000, -1000)).toMatchObject({ x: 0, y: 0 });
+    expect(panBy(view, full, 1000, 1000)).toMatchObject({ x: 500, y: 250 });
+    expect(panBy(full, full, 100, 0)).toEqual(full);
   });
 });
