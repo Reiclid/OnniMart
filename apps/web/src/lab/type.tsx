@@ -145,17 +145,69 @@ function Specimen({ p }: { p: Pair }) {
   );
 }
 
+/**
+ * Друге коло (09.12): з першого власнику ближча «Етикетка», але жодна пара не подобається. Тримаємо її кістяк —
+ * гострий заголовок + ціна як надрукована на ціннику — і пробуємо інші шрифти для обох ролей.
+ */
+export const PAIRS_2: Pair[] = [
+  {
+    id: 'tag-sharp',
+    name: 'Етикетка, гостріша',
+    idea: 'Та сама Geologica, але важча й щільніша; ціни — вузькі моноширинні (Martian Mono на найменшій ширині), як вибиті на стрічці.',
+    display: { family: 'var(--f-geologica)', vars: "'SHRP' 100, 'CRSV' 0", weight: 800, tracking: '-0.025em' },
+    price: { family: 'var(--f-martian)', vars: "'wdth' 75", weight: 700, tracking: '-0.05em' },
+    text: { family: 'var(--f-geologica)', vars: "'SHRP' 0, 'CRSV' 0" },
+    fonts: 'Geologica + Martian Mono',
+  },
+  {
+    id: 'tag-plex',
+    name: 'Етикетка, спокійніша',
+    idea: 'Гострий заголовок лишається, а ціни — IBM Plex Mono: класичніші, менше «програмістські», ніж JetBrains.',
+    display: { family: 'var(--f-geologica)', vars: "'SHRP' 80, 'CRSV' 0", weight: 700, tracking: '-0.015em' },
+    price: { family: 'var(--f-plex-mono)', weight: 600, tracking: '-0.04em' },
+    text: { family: 'var(--f-geologica)', vars: "'SHRP' 0, 'CRSV' 0" },
+    fonts: 'Geologica + IBM Plex Mono',
+  },
+  {
+    id: 'cut',
+    name: 'Зрізані кути',
+    idea: 'Tektur — кути зрізані в усіх літерах, як у вирубаних наліпок і наших прямокутних кнопок; текст — IBM Plex Sans.',
+    display: { family: 'var(--f-tektur)', vars: "'wdth' 88", weight: 700, tracking: '-0.01em' },
+    price: { family: 'var(--f-tektur)', vars: "'wdth' 80", weight: 800, tracking: '-0.02em' },
+    text: { family: 'var(--f-plex-sans)', vars: "'wdth' 100" },
+    fonts: 'Tektur + IBM Plex Sans',
+  },
+  {
+    id: 'shelf',
+    name: 'Ціновик',
+    idea: 'Високі вузькі цифри, як на справжніх цінниках у залі: Sofia Sans Extra Condensed для цін і заголовків, звичайна Sofia Sans — для тексту.',
+    display: { family: 'var(--f-sofia-xc)', weight: 800, tracking: '0' },
+    price: { family: 'var(--f-sofia-xc)', weight: 900, tracking: '-0.01em' },
+    text: { family: 'var(--f-sofia)' },
+    fonts: 'Sofia Sans Extra Condensed + Sofia Sans',
+  },
+  {
+    id: 'receipt',
+    name: 'Чек',
+    idea: 'Ціни крапковою матрицею, як на касовому чеку чи табло цінника; заголовки й текст — гостра Geologica.',
+    display: { family: 'var(--f-geologica)', vars: "'SHRP' 100, 'CRSV' 0", weight: 700, tracking: '-0.015em' },
+    price: { family: 'var(--f-handjet)', vars: "'ELSH' 2, 'ELGR' 1", weight: 600, tracking: '0.02em' },
+    text: { family: 'var(--f-geologica)', vars: "'SHRP' 0, 'CRSV' 0" },
+    fonts: 'Geologica + Handjet',
+  },
+];
+
 /** Фрейм «Шрифт · пари» */
-export function TypePairsBoard() {
+export function TypePairsBoard({ pairs = PAIRS, title = 'Шрифт · пари', sub = 'перший — характер: заголовки, ціни, капітелі · другий — текст · усі з українською кирилицею, OFL' }: { pairs?: Pair[]; title?: string; sub?: string }) {
   const vars = customVars(useAccent());
   return (
     <div className={`${FONT_VARS} bg-[#f7f7f5] p-8 text-[#111]`} style={vars}>
       <div className="mb-6 flex items-baseline justify-between gap-6">
-        <h2 className="text-[22px] font-bold">Шрифт · пари</h2>
-        <span className="text-[13px] text-[#767676]">перший — характер: заголовки, ціни, капітелі · другий — текст · усі з українською кирилицею, OFL</span>
+        <h2 className="text-[22px] font-bold">{title}</h2>
+        <span className="text-[13px] text-[#767676]">{sub}</span>
       </div>
       <div className="flex gap-6">
-        {PAIRS.map((p) => (
+        {pairs.map((p) => (
           <Specimen key={p.id} p={p} />
         ))}
       </div>
