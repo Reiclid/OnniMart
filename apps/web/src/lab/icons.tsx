@@ -68,12 +68,12 @@ const flagFrames = (name: string, frames: [string, number, number][]) =>
   `@keyframes om-${name}{${frames.map(([at, ph, amp]) => `${at}{d:path("${flagD(ph, amp)}")}`).join('')}}`;
 const Q = Math.PI / 2;
 
-const CLOSE_ARMS: [number, number][] = [
-  [-6, -6],
-  [6, -6],
-  [6, 6],
-  [-6, 6],
-];
+/** Плюс і галочка з однаковою будовою (дві лінії), щоб одне перетікало в інше */
+const PLUS_D = 'M12 5L12 19M5 12L19 12';
+const plusFrames = (name: string, frames: [string, string][]) => `@keyframes om-${name}{${frames.map(([at, d]) => `${at}{d:path("${d}")}`).join('')}}`;
+const DOT = 'M9.5 15L9.5 15M9.5 15L9.5 15';
+const ARM = 'M5 12.5L9.5 17M9.5 17L9.5 17';
+const CHECK = 'M5 12.5L9.5 17M9.5 17L19 7';
 
 const TILES: [number, number, number, number][] = [
   [4, 4, -1, -1],
@@ -126,10 +126,10 @@ const ICONS = {
   close: {
     label: 'Закрити',
     use: 'Діалоги, очистити пошук',
-    // Вихор: хрестик крутиться на пів оберту, стягуючись у точку, і розкривається з пружиною;
-    // затиснутий — вертушка, промені по черзі вдихають
-    g: { tap: 'twirl .65s cubic-bezier(.34,1.56,.64,1)', hold: 'spin 1.4s linear infinite' },
-    parts: CLOSE_ARMS.map(([dx, dy], i) => ({ d: `M12 12l${dx} ${dy}`, tap: 'retract .65s', hold: `flex .7s ease-in-out ${i * 0.175}s infinite` })),
+    parts: [
+      { d: 'M6 6l12 12', tap: 'snip-a .45s', hold: 'snip-a .6s infinite' },
+      { d: 'M18 6 6 18', tap: 'snip-b .45s', hold: 'snip-b .6s infinite' },
+    ],
   },
   menu: {
     label: 'Меню',
@@ -214,12 +214,9 @@ const ICONS = {
   plus: {
     label: 'Додати',
     use: 'Кількість, порівняння',
-    // «+1»: плюс клацає, а його маленька копія злітає вгору-вправо й тане; затиснутий — копії летять чергою
-    parts: [
-      { d: 'M12 5v14M5 12h14', tap: 'click .5s', hold: 'click .5s infinite' },
-      { d: 'M12 5v14M5 12h14', hide: true, tap: 'ghost .7s ease-out', hold: 'ghost .5s ease-out infinite' },
-      { d: 'M12 5v14M5 12h14', hide: true, hold: 'ghost .5s ease-out .25s infinite' },
-    ],
+    // Додано: плюс стягується в точку, з неї малюється галочка, підстрибує й перетікає назад у плюс;
+    // затиснутий — галочка тримається, поки не відпустиш
+    parts: [{ d: PLUS_D, tap: 'plus-check 1.5s ease-in-out, check-pop 1.5s', hold: 'to-check .55s ease-in-out forwards' }],
   },
   minus: { label: 'Прибрати', use: 'Кількість', parts: [{ d: 'M5 12h14', tap: 'scalex .4s', hold: 'scalex .8s infinite' }] },
   info: { label: 'Пояснення', use: '«Як ми рахуємо ціни»', parts: [{ d: ring(12, 12, 9) }, { d: 'M12 7.75v.01', tap: 'hop .45s', hold: 'hop .7s infinite' }, { d: 'M12 11v5.5' }] },
@@ -286,11 +283,11 @@ const MOTION_CSS = `
 ${flagFrames('flutter', [['0%', 0, 1.6], ['25%', Q, 1.6], ['50%', 2 * Q, 1.6], ['75%', 3 * Q, 1.6], ['100%', 4 * Q, 1.6]])}
 ${flagFrames('wave-once', [['0%', 0, 0], ['20%', Q, 1.6], ['40%', 2 * Q, 1.6], ['60%', 3 * Q, 1.1], ['80%', 4 * Q, 0.5], ['100%', 5 * Q, 0]])}
 ${flagFrames('flutter-idle', [['0%', 0, 0], ['6%', Q, 1.2], ['12%', 2 * Q, 1.2], ['18%', 3 * Q, 0.8], ['24%', 4 * Q, 0.35], ['30%', 5 * Q, 0], ['100%', 5 * Q, 0]])}
-@keyframes om-twirl{from{rotate:0deg}to{rotate:180deg}}
-@keyframes om-retract{0%,100%{scale:1}45%{scale:.12}}
-@keyframes om-flex{0%,100%{scale:1}50%{scale:.55}}
-@keyframes om-click{0%,100%{scale:1}25%{scale:.72}60%{scale:1.15}}
-@keyframes om-ghost{0%{opacity:0;translate:0 0;scale:.9}15%{opacity:.9}100%{opacity:0;translate:7px -10px;scale:.35}}
+@keyframes om-snip-a{0%,100%{rotate:0deg}35%{rotate:22deg}70%{rotate:-6deg}}
+@keyframes om-snip-b{0%,100%{rotate:0deg}35%{rotate:-22deg}70%{rotate:6deg}}
+${plusFrames('plus-check', [['0%', PLUS_D], ['14%', DOT], ['26%', ARM], ['40%', CHECK], ['74%', CHECK], ['90%', PLUS_D], ['100%', PLUS_D]])}
+${plusFrames('to-check', [['0%', PLUS_D], ['30%', DOT], ['55%', ARM], ['100%', CHECK]])}
+@keyframes om-check-pop{0%,40%,58%,100%{scale:1}48%{scale:1.18}}
 @keyframes om-trace{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 @keyframes om-head{0%,45%{scale:0}65%{scale:1.3}80%{scale:.95}100%{scale:1}}
 @keyframes om-trace-idle{0%{stroke-dashoffset:0}1%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
