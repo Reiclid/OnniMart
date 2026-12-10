@@ -43,7 +43,7 @@ export default async function ProfilePage() {
       </nav>
 
       <nav className={s.card}>
-        <RowLink href="/settings/country" icon="flag" label={t('profile.countryCurrency')} value={`${countryName} · ${currencySymbol(currency)}`} />
+        <RowLink href="/settings/country" icon="flag" label={t('profile.countryCurrency')} value={`${countryName}, ${currencySymbol(currency)}`} />
         <RowLink href="/settings" icon="sliders" label={t('profile.settings')} />
       </nav>
 

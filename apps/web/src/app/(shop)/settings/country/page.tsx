@@ -36,7 +36,7 @@ export default async function CountrySettingsPage() {
           <RowLink
             href="/settings/currency"
             label={t('countrySettings.pricesIn')}
-            value={`${auto ? t('currencySettings.auto') : new Intl.DisplayNames([intl], { type: 'currency' }).of(currency)} · ${symbol}`}
+            value={`${auto ? t('currencySettings.auto') : new Intl.DisplayNames([intl], { type: 'currency' }).of(currency)}, ${symbol}`}
           />
         </div>
         <p className={s.hint}>

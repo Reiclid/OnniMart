@@ -7,7 +7,7 @@ import { PriceDropScene } from '@/components/scenes';
 import { EmptyState, listStyles, ProductImage } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
-import { formatMoney, formatShown, relativeTime, targetProgress } from '@/lib/format';
+import { dotless, formatMoney, formatShown, relativeTime, targetProgress } from '@/lib/format';
 import { currentMoney, requireUser } from '@/lib/session';
 import { readAllNotifications, removeSubscription, setSubscriptionActive } from '../actions';
 
@@ -116,8 +116,9 @@ export default async function AlertsPage() {
     if (!p) {
       return (
         <div className="min-w-0 flex-1">
-          <div className="text-body font-medium">{n.title}</div>
-          <div className="text-body-sm text-fg-muted">{n.body} · {meta}</div>
+          <div className="text-body font-medium">{dotless(n.title)}</div>
+          <div className="text-body-sm text-fg-muted">{dotless(n.body)}</div>
+          <div className="text-body-sm text-fg-muted">{meta}</div>
         </div>
       );
     }
@@ -125,15 +126,15 @@ export default async function AlertsPage() {
     const old = !target && p.discount ? p.price / (1 - p.discount / 100) : null;
     return (
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="line-clamp-2 text-body font-semibold">{p.product}</div>
+        <div className="line-clamp-2 text-body font-semibold">{dotless(p.product)}</div>
         <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
           <span className="text-title-sm font-bold">{formatMoney(p.price, p.currency)}</span>
           {old && <span className="text-body-sm text-fg-muted line-through">{formatMoney(old, p.currency)}</span>}
           {old && <span className="text-body-sm font-semibold text-danger">−{p.discount}%</span>}
         </div>
         <div className="text-body-sm text-fg-muted">
-          {target && `${t('alerts.noticeTarget', { target: formatMoney(p.target!, p.targetCurrency ?? p.currency) })} · `}
-          {p.chain} · {meta}
+          {target && `${t('alerts.noticeTarget', { target: formatMoney(p.target!, p.targetCurrency ?? p.currency) })}, `}
+          {p.chain}, {meta}
         </div>
       </div>
     );

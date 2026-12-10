@@ -68,7 +68,7 @@ function Country({ small }: { small?: boolean }) {
   return (
     <span className={`flex items-center gap-1 border border-[#cfcfcf] ${small ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]'}`}>
       {icons && <G name="globe" size={small ? 14 : 16} />}
-      UA · ₴{icons ? <G name="down" size={small ? 12 : 14} /> : ' ▾'}
+      UA ₴{icons ? <G name="down" size={small ? 12 : 14} /> : ' ▾'}
     </span>
   );
 }
@@ -300,9 +300,9 @@ function Footer() {
     <div className="grid grid-cols-4 gap-8 border-t border-[#cfcfcf] bg-[#f5f5f5] px-8 py-8 text-[13px] text-[#555]">
       {[
         ['OnniMart', 'Порівняння цін 14 мереж України й Німеччини'],
-        ['Каталог', 'Категорії · Знижки · Сканер'],
-        ['Акаунт', 'Обране · Переглянуте · Сповіщення'],
-        ['Про сервіс', 'Як ми рахуємо ціни · Мережі · Приватність'],
+        ['Каталог', 'Категорії, знижки, сканер'],
+        ['Акаунт', 'Обране, переглянуте, сповіщення'],
+        ['Про сервіс', 'Як ми рахуємо ціни, мережі, приватність'],
       ].map(([h, t]) => (
         <div key={h} className="space-y-1.5">
           <div className="font-semibold text-[#111]">{h}</div>
@@ -354,7 +354,7 @@ export function HomeMobile({ products, stage = STAGES.icons }: { products: LabPr
   const rest = (
     <>
       <Block n={4} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-3 py-2.5 text-[12px] text-[#555]">
-        <Trust>Ціни 14 мереж · оновлено сьогодні о 08:40</Trust>
+        <Trust>Ціни 14 мереж оновлено сьогодні о 08:40</Trust>
       </Block>
       <Block n={5} className="space-y-3">
         <Title action="Усі">Гарячі знижки</Title>
@@ -466,7 +466,7 @@ export function HomeDesktop({ products, stage = STAGES.icons }: { products: LabP
           ))}
         </Block>
         <Block n={3} className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-4 py-3 text-[13px] text-[#555]">
-          <Trust>Ціни 14 мереж України й Німеччини · оновлено сьогодні о 08:40</Trust>
+          <Trust>Ціни 14 мереж України й Німеччини оновлено сьогодні о 08:40</Trust>
         </Block>
         <Block n={4} className="space-y-3">
           <Title action="Усі знижки">Гарячі знижки</Title>
@@ -575,10 +575,10 @@ function Choose({ items, value, onChange, label, stretch }: { items: { label: st
 function Packs({ p, c }: { p: LabProduct; c: Choice }) {
   const per = PACKS.map((x) => (p.price * x.k * FLAVOURS[c.flavour].k) / x.litres);
   const best = per.indexOf(Math.min(...per));
-  const items = PACKS.map((x, i) => ({ label: x.label, sub: `${fmt(per[i], p.currency)}/л${i === best ? ' ·' : ''}` }));
+  const items = PACKS.map((x, i) => ({ label: x.label, sub: `${fmt(per[i], p.currency)}/л` }));
   return (
     <div className="space-y-2">
-      <div className="text-[13px] font-semibold text-[#555]">Фасування · крапка — найвигідніше за літр</div>
+      <div className="text-[13px] font-semibold text-[#555]">Фасування <span className="ml-3 font-normal">Найвигідніше за літр: {PACKS[best].label}</span></div>
       <Choose label="Фасування" items={items} value={c.pack} onChange={c.setPack} stretch />
     </div>
   );
@@ -602,7 +602,7 @@ function ChainRows({ p, k }: { p: LabProduct; k: number }) {
           <Img className="h-9 w-9" />
           <div className="flex-1">
             <div className="text-[14px] font-semibold">{o.chain}</div>
-            <div className="text-[12px] text-[#8a8a8a]">{i === 0 ? 'найдешевше · ' : ''}оновлено сьогодні</div>
+            <div className="text-[12px] text-[#8a8a8a]">{i === 0 ? 'найдешевше, ' : ''}оновлено сьогодні</div>
           </div>
           {o.old && <span className="border border-black px-1 text-[11px] font-bold tabular-nums">−{Math.round((1 - o.price / o.old) * 100)}%</span>}
           <div className="text-right">

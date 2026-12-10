@@ -264,7 +264,7 @@ export function HomeRoot({ products }: P) {
         <span data-accent className="text-[19px]">OnniMart</span>
         <span className="flex items-center gap-1.5 border border-[#cfcfcf] px-2 py-1 text-[12px]">
           <G name="flag" size={14} />
-          UA · ₴
+          UA ₴
         </span>
       </div>
       <div className="flex gap-2">
@@ -278,7 +278,7 @@ export function HomeRoot({ products }: P) {
       </div>
       <div className="flex items-center gap-2 bg-[var(--acc-tint,#f5f5f5)] px-3 py-2.5 text-[12px] text-[#555]">
         <G name="clock" size={16} />
-        Ціни 3 мереж · оновлено сьогодні о 08:40
+        Ціни 3 мереж оновлено сьогодні о 08:40
       </div>
       <div className="space-y-3">
         <h2 className="text-[19px]">Гарячі знижки</h2>
@@ -426,7 +426,7 @@ function SearchTyping({ products }: P) {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px]">{p.name}</div>
                   <div className="text-[12px] text-[#767676] tabular-nums">
-                    від {fmt(p.price, p.currency)} · {Math.max(2, p.chains)} мережі
+                    від {fmt(p.price, p.currency)} у {Math.max(2, p.chains)} мережах
                   </div>
                 </div>
               </div>
@@ -523,7 +523,7 @@ export function AlertsRoot({ products }: P) {
         <h1 className="text-[26px] leading-none">Сповіщення</h1>
         <span className="text-[13px] font-semibold text-[var(--acc-text,#111)]">Прочитати всі</span>
       </div>
-      <Group label="Ціна впала · 2 нові">
+      <Group label="Ціна впала: 2 нові">
         <Box>
           {[0, 1, 2].map((i) => {
             const p = at(products, i);
@@ -539,7 +539,7 @@ export function AlertsRoot({ products }: P) {
                     <span className="font-semibold text-[var(--acc-text,#111)]">−{Math.round((1 - p.price / old) * 100)}%</span>
                   </div>
                   <div className="text-[12px] text-[#8a8a8a]">
-                    {CHAINS[i]} · {['12 хв тому', '2 год тому', 'учора'][i]}
+                    {CHAINS[i]}, {['12 хв тому', '2 год тому', 'учора'][i]}
                   </div>
                 </div>
                 {i < 2 && <span className="mt-1 h-2 w-2 shrink-0 bg-[var(--acc,#000)]" />}
@@ -548,7 +548,7 @@ export function AlertsRoot({ products }: P) {
           })}
         </Box>
       </Group>
-      <Group label="Стежу · 3">
+      <Group label="Стежу: 3">
         <Box>
           {[3, 4, 5].map((n, i) => {
             const p = at(products, n);
@@ -601,7 +601,7 @@ export function ProfileRoot() {
       </Group>
       <Group label="Налаштування">
         <Box>
-          <Row first icon="flag" label="Країна й валюта" value="Україна · ₴" />
+          <Row first icon="flag" label="Країна й валюта" value="Україна, ₴" />
           <Row icon="sliders" label="Налаштування" />
         </Box>
       </Group>
@@ -706,7 +706,7 @@ function CountryCurrency() {
       </Group>
       <Group label="Валюта" foot="«Автоматично» — за країною. Мережі тримають свої ціни; перерахунок — поруч, за курсом НБУ / ЄЦБ на сьогодні.">
         <Box>
-          <Row first label="Ціни в" value="Автоматично · ₴" />
+          <Row first label="Ціни в" value="Автоматично, ₴" />
         </Box>
       </Group>
       <Group label="Приклад">
@@ -714,7 +714,7 @@ function CountryCurrency() {
           <div className="flex items-center gap-3 px-3 py-3">
             <span className="flex h-9 w-9 items-center justify-center bg-[var(--acc-tint,#f5f5f5)] text-[13px] font-bold text-[var(--acc-text,#111)]">M</span>
             <div className="flex-1">
-              <div className="text-[14px] font-semibold">METRO · Молоко 2,5 %</div>
+              <div className="text-[14px] font-semibold">METRO, молоко 2,5 %</div>
               <div className="text-[12px] text-[#767676] tabular-nums">у магазині: 1,19 €</div>
             </div>
             <span className="text-[15px] font-bold tabular-nums">≈ {uah(57.9)}</span>
@@ -757,10 +757,10 @@ function Currency() {
     <div className="flex flex-col gap-4 px-4 pt-4">
       <Top title="Валюта" />
       <Group label="Показувати ціни в">
-        <Pick mark="tick" items={[{ label: 'Автоматично', value: 'за країною · ₴' }]} />
+        <Pick mark="tick" items={[{ label: 'Автоматично', value: 'за країною, ₴' }]} />
       </Group>
       <Group label="Популярні" foot="Курси: ЄЦБ і НБУ для гривні. Оновлюємо щодня.">
-        <Pick mark="tick" start={-1} items={['Гривня · ₴', 'Євро · €', 'Долар США · $', 'Фунт · £', 'Злотий · zł'].map((label) => ({ label }))} />
+        <Pick mark="tick" start={-1} items={['Гривня, ₴', 'Євро, €', 'Долар США, $', 'Фунт, £', 'Злотий, zł'].map((label) => ({ label }))} />
       </Group>
     </div>
   );
@@ -798,7 +798,7 @@ function NotifySettings() {
       </Group>
       <Group label="Інші пристрої">
         <Box>
-          <Row first label="Ноутбук · Chrome" end={<span className="text-[13px] font-semibold text-[#d22]">Вимкнути</span>} />
+          <Row first label="Ноутбук, Chrome" end={<span className="text-[13px] font-semibold text-[#d22]">Вимкнути</span>} />
         </Box>
       </Group>
     </div>
@@ -866,7 +866,7 @@ function AlertsOptIn({ products }: P) {
                   <span className="shrink-0 text-[11px] font-normal text-[#8a8a8a]">{i ? '2 год' : 'зараз'}</span>
                 </div>
                 <div className="text-[12px] text-[#555] tabular-nums">
-                  {fmt(p.price, p.currency)} у {CHAINS[i]} · −{12 + i * 11}%
+                  {fmt(p.price, p.currency)} у {CHAINS[i]}, −{12 + i * 11}%
                 </div>
               </div>
             </div>

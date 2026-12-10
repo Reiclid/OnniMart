@@ -192,7 +192,7 @@ function VariantsTile() {
       </Stage>
       <div className="absolute inset-x-0 bottom-0 space-y-3 p-5">
         <div className="flex items-baseline justify-between text-[14px]">
-          <span>Coca-Cola · {p.label}</span>
+          <span>Coca-Cola, {p.label}</span>
           <span className="font-semibold tabular-nums">{ua(p.price)} ₴</span>
         </div>
         <div className="flex items-baseline justify-between text-[12px] opacity-80">
@@ -255,7 +255,7 @@ function RollingTile() {
             </span>
           </div>
         ))}
-        <div className="pt-2 text-[12px] opacity-80">{done === 3 ? 'Усе свіже · 08:40' : `Оновлено ${done} з 3`}</div>
+        <div className="pt-2 text-[12px] opacity-80">{done === 3 ? 'Усе свіже, 08:40' : `Оновлено ${done} з 3`}</div>
       </div>
     </Tile>
   );
@@ -333,7 +333,7 @@ function DropTile() {
         <Bars fallen={fallen} />
       </Stage>
       <div className="absolute inset-x-0 bottom-0 space-y-3 p-5">
-        <div className="text-[13px]">METRO · Coca-Cola 1 л</div>
+        <div className="text-[13px]">METRO, Coca-Cola 1 л</div>
         <button type="button" data-no-pan onClick={play} className="h-9 w-full text-[14px] font-semibold" style={btn(false)}>
           {fallen ? 'Ще раз' : 'Ціна впала'}
         </button>
@@ -487,7 +487,7 @@ function MockHome() {
               <Roller onRoll={() => setN((v) => v + 1)} />
             </Stage>
           </D3>
-          <span className="tabular-nums">{done === 3 ? 'Ціни 14 мереж · оновлено о 08:40' : `Оновлюю ціни · ${CHAINS[done]}…`}</span>
+          <span className="tabular-nums">{done === 3 ? 'Ціни 14 мереж оновлено о 08:40' : `Оновлюю ціни: ${CHAINS[done]}…`}</span>
         </div>
         <div className="text-[19px]" data-accent>
           Найвигідніше
@@ -510,9 +510,9 @@ function MockHome() {
             </Stage>
           </D3>
           <div className="min-w-0 text-[13px] leading-tight">
-            <div className="font-semibold">METRO · Coca-Cola 1 л</div>
+            <div className="font-semibold">METRO, Coca-Cola 1 л</div>
             <div className="tabular-nums">
-              <s className="text-[#8a8a8a]">49,90</s> → <b className="text-[#ff5b1f]">43,90 ₴</b> · −12 %
+              <s className="text-[#8a8a8a]">49,90</s> → <b className="text-[#ff5b1f]">43,90 ₴</b>, −12 %
             </div>
           </div>
         </div>

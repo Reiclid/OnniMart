@@ -87,7 +87,7 @@ export function offersOf(sub: SubscriptionWithOffers): AlertOffer[] {
 
 export function subscriptionTitle(sub: SubscriptionWithOffers): string {
   return sub.variant
-    ? `${sub.variant.product.name} · ${sub.variant.label}`
+    ? `${sub.variant.product.name}, ${sub.variant.label}`
     : (sub.product?.name ?? '');
 }
 

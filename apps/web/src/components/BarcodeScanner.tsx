@@ -223,7 +223,7 @@ function FactsSheet({
         <ProductImage src={facts.imageUrl} className="size-18 shrink-0 border border-line" />
         <div className="min-w-0 space-y-0.5">
           {facts.brands[0] && <div className="text-body-sm font-semibold text-brand">{facts.brands[0]}</div>}
-          <p className="line-clamp-2 text-body font-semibold">{[facts.name, facts.quantity].filter(Boolean).join(' · ')}</p>
+          <p className="line-clamp-2 text-body font-semibold">{[facts.name, facts.quantity].filter(Boolean).join(', ')}</p>
           <p className="text-body-sm text-fg-muted">{t('scanner.notInPrices')}</p>
         </div>
       </div>

@@ -333,7 +333,7 @@ function Suggest({ q, active, setActive, choose }: { q: string; active: number; 
                   <Hit text={it.name} q={query} />
                 </span>
                 <span className="block text-[12px] text-[#767676] tabular-nums">
-                  від <b className="font-semibold text-[#111]">{ru(it.price)}</b> · {it.chains} {it.chains === 1 ? 'мережа' : 'мережі'}
+                  від <b className="font-semibold text-[#111]">{ru(it.price)}</b> у {it.chains} {it.chains === 1 ? 'мережі' : 'мережах'}
                 </span>
               </span>
             </>
@@ -348,7 +348,7 @@ function Suggest({ q, active, setActive, choose }: { q: string; active: number; 
                 <G name="catalog" size={18} />
               </span>
               <span className="flex-1 text-[14px]">
-                <Hit text={c} q={query} /> <span className="text-[12px] text-[#8a8a8a]">· категорія</span>
+                <Hit text={c} q={query} /> <span className="text-[12px] text-[#8a8a8a]">категорія</span>
               </span>
             </>
           ),

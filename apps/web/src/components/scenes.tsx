@@ -311,7 +311,7 @@ export function Bars({ fallen, labels = true, mini }: { fallen: boolean; labels?
           {fallen && (
             <N t={`translate3d(${lastX + BW / 2 + 12}px, ${-barH(NOW)}px, 0)`}>
               <div className="om3-pop absolute -translate-y-1/2 text-[15px] font-bold whitespace-nowrap tabular-nums" style={{ color: c.hot }}>
-                {ua(NOW)} ₴ · −12 %
+                {ua(NOW)} ₴, −12 %
               </div>
             </N>
           )}

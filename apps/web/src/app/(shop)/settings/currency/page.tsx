@@ -20,7 +20,7 @@ export default async function CurrencyPage() {
   const narrow = known.map((c) => currencySymbol(c));
   const label = (code: string) => {
     const symbol = currencySymbol(code);
-    return `${names.of(code) ?? code} · ${narrow.filter((n) => n === symbol).length > 1 ? currencySymbol(code, 'symbol') : symbol}`;
+    return `${names.of(code) ?? code}, ${narrow.filter((n) => n === symbol).length > 1 ? currencySymbol(code, 'symbol') : symbol}`;
   };
   const popular = POPULAR_CURRENCIES.filter((c) => known.includes(c));
   const rest = known.filter((c) => !popular.includes(c)).sort((a, b) => label(a).localeCompare(label(b), INTL_LOCALE[locale]));

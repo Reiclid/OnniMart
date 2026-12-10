@@ -46,6 +46,7 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
   const country = await currentCountry();
   const home = COUNTRIES[country].currency;
   const { offers, cheapest, sizes, updatedAt, variant } = productView(product, v, home);
+  const bestSize = sizes.find((x) => x.best);
   const flavours = product.line?.products ?? [];
   // Валюта показу: головні цінники перераховано, під ними справжня ціна мережі (у БД — рідна валюта)
   const [user, { t, locale }, money] = await Promise.all([currentUser(), getI18n(), currentMoney(country)]);
@@ -71,7 +72,7 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
   return (
     <div className="space-y-8 max-md:-mt-4">
       <RecordView productId={product.id} />
-      <div className="grid gap-5 md:grid-cols-2 md:gap-12">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-12">
         <div className="relative max-md:-mx-4 md:sticky md:top-6 md:self-start">
           {/* Обране фасування — лише його фото (PRD-34), без вибору — фото всіх мереж (PRD-33) */}
           <ProductGallery images={v && variant?.images.length ? variant.images : product.images} fallback={product.images} />
@@ -129,7 +130,7 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
             <section className="space-y-2">
               <h2 className="text-body-sm font-semibold text-fg-muted">
                 {t('product.packSize')}
-                {sizes.some((x) => x.best) && ` · ${t('product.bestHint')}`}
+                {bestSize && <span className="ml-3 font-normal">{t('product.bestHint', { size: bestSize.label })}</span>}
               </h2>
               <LensLinks
                 grid
@@ -139,7 +140,7 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
                   id: x.id,
                   href: `?v=${x.id}`,
                   label: x.label,
-                  sub: x.unit ? `${formatUnitPrice(x.unit)}${x.best ? ' ·' : ''}` : undefined,
+                  sub: (x.unit && formatUnitPrice(x.unit)) || undefined,
                   note: x.best ? t('product.best') : undefined,
                 }))}
               />

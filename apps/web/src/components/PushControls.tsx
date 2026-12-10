@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { removePushDevice, sendTestPush } from '@/app/(shop)/actions';
 import type { DeviceDto } from '@/api/generated/model';
 import { useT } from '@/i18n/client';
+import { dotless } from '@/lib/format';
 import { Toggle } from './Switch';
 import { listStyles as s } from './ui';
 import { usePush } from './usePush';
@@ -72,7 +73,7 @@ export function PushControls({ publicKey, devices, middle }: { publicKey: string
           <div className={s.card}>
             {others.map((d) => (
               <div key={d.id} className={s.row}>
-                <span className="flex-1">{d.label ?? t('notificationSettings.browser')}</span>
+                <span className="flex-1">{d.label ? dotless(d.label) : t('notificationSettings.browser')}</span>
                 <RemoveDevice id={d.id} />
               </div>
             ))}

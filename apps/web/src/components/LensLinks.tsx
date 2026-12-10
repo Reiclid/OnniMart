@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { frameLoop, HOVER_X, PRESS, reducedMotion, stepSpring, type Spring } from '@/lib/spring';
 
-/** `note` — лише для читача екрана: що означає крапка біля ціни */
+/** `note` — лише для читача екрана */
 export type LensItem = { id: string; href: string; label: string; sub?: string; note?: string };
 
 /** Передній край лінзи швидкий і майже без відскоку, задній — повільний і хиткий: у русі лінза тягнеться, як крапля */
