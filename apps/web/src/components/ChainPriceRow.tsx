@@ -19,7 +19,7 @@ export async function ChainPriceRow({ offer, cheapest, money }: { offer: Listing
         {offer.chainName.charAt(0)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-body font-semibold">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body font-semibold">
           {offer.chainName}
           {cheapest && (
             <span className="bg-brand px-1.5 py-0.5 text-caption font-semibold text-white">{t('chainRow.cheapest')}</span>
@@ -29,7 +29,7 @@ export async function ChainPriceRow({ offer, cheapest, money }: { offer: Listing
         {/* Справжня ціна мережі — ліворуч, окремо від перерахованих цін праворуч */}
         {price?.original && <span className="block text-body-sm text-fg-muted tabular-nums">{t('chainRow.inStore', { price: price.original })}</span>}
       </span>
-      <span className="text-right tabular-nums">
+      <span className="shrink-0 text-right tabular-nums">
         <span className="flex items-baseline justify-end gap-2">
           {regular && <span className="text-body-sm text-fg-muted line-through">{regular}</span>}
           {price && <span className="text-body font-bold">{price.text}</span>}
