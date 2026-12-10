@@ -16,6 +16,7 @@ import { deviceLabel } from '@/lib/push';
 import {
   COUNTRY_COOKIE,
   CURRENCY_COOKIE,
+  DENSE_COOKIE,
   INTERESTS_COOKIE,
   isCountry,
   ONBOARDED_COOKIE,
@@ -113,6 +114,14 @@ export async function setCurrency(form: FormData) {
   else jar.delete(CURRENCY_COOKIE);
   if (jar.has(SESSION_COOKIE)) await updateMe({ currencyCode: currency });
   revalidatePath('/', 'layout');
+}
+
+/** Щільний каталог — лише на цьому пристрої */
+export async function setDense(form: FormData) {
+  const jar = await cookies();
+  if (form.has('dense')) jar.set(DENSE_COOKIE, '1', onboardingCookie);
+  else jar.delete(DENSE_COOKIE);
+  revalidatePath('/products');
 }
 
 /** Country & currency (Figma 17): cookie пристрою й, якщо покупець увійшов, акаунт */

@@ -1,4 +1,4 @@
-/** Назва пристрою в Settings → Notifications: «Chrome · Android». Невідоме — лише те, що впізнали */
+/** Назва пристрою в Settings → Notifications: «Chrome, Android». Невідоме — лише те, що впізнали */
 export function deviceLabel(userAgent: string | null): string | null {
   const ua = userAgent ?? '';
   const browser = [
@@ -17,7 +17,7 @@ export function deviceLabel(userAgent: string | null): string | null {
     [/Mac OS X/, 'Mac'],
     [/Linux/, 'Linux'],
   ].find(([re]) => (re as RegExp).test(ua))?.[1];
-  return [browser, os].filter(Boolean).join(' · ') || null;
+  return [browser, os].filter(Boolean).join(', ') || null;
 }
 
 /** VAPID-ключ base64url → байти для pushManager.subscribe({ applicationServerKey }) */

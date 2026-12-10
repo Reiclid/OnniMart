@@ -4,6 +4,7 @@ import type { ListingSummaryDto, ProductSummaryDto } from '@/api/generated/model
 import type { T } from '@/i18n';
 import type { Money } from '@/lib/country';
 import { formatShown, splitProductName } from '@/lib/format';
+import { LinkPending } from './LinkPending';
 import { ProductImage } from './ui';
 
 export interface ProductCardData {
@@ -33,45 +34,60 @@ export const cascade = (i: number, { limit = 4, stagger = 30, y = 12 } = {}) =>
     ? { className: 'appear', style: { '--i': i, '--stagger': `${stagger}ms`, '--appear-y': `${y}px` } as CSSProperties }
     : undefined;
 
-/**
- * Картка товару (Figma: Product card C): фото зі знижкою, назва, ціна ("from" — якщо є дорожчі), мережа й "найнижча з N".
- * `bare` — без рамки, для білих сторінок (рамка лише при наведенні)
- */
-export function ProductCard({ card, motion, bare }: { card: ProductCardData; motion?: ReturnType<typeof cascade>; bare?: boolean }) {
+const discountOf = ({ price, oldPrice }: ProductCardData) => (price !== null && oldPrice ? Math.round((1 - price / oldPrice) * 100) : 0);
+
+function Price({ card, size }: { card: ProductCardData; size: string }) {
   const { price, oldPrice, currency, money } = card;
-  const shown = price !== null ? formatShown(price, currency, money) : null;
-  const discount = price !== null && oldPrice ? Math.round((1 - price / oldPrice) * 100) : 0;
+  if (price === null) return null;
+  const shown = formatShown(price, currency, money);
   return (
-    <Link
-      href={card.href}
-      style={motion?.style}
-      className={`press-card flex flex-col items-center gap-2.5 rounded-xl border bg-surface px-2 pt-2 pb-3 text-center ${bare ? 'border-transparent hover:border-line' : 'border-line-strong hover:border-fg-muted'} ${motion?.className ?? ''}`}
-    >
-      <div className="relative w-full p-2">
-        <ProductImage src={card.imageUrl} fallbacks={card.images} className="h-31 w-full" />
-        {discount > 0 && (
-          <span className="absolute top-1 right-1 text-body-sm font-semibold text-danger tabular-nums">−{discount}%</span>
-        )}
+    <span className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+      {card.from && <span className="text-body-sm text-fg-muted">{card.from}</span>}
+      <span className={`whitespace-nowrap font-bold ${size}`}>{shown.text}</span>
+      {discountOf(card) > 0 && (
+        <span className="whitespace-nowrap text-body-sm text-fg-muted line-through">{formatShown(oldPrice!, currency, money).text.replace('≈ ', '')}</span>
+      )}
+      {shown.original && <span className="basis-full text-caption text-fg-muted">{shown.original}</span>}
+    </span>
+  );
+}
+
+/** Картка товару: квадратне фото зі знижкою, ціна ("from" — якщо є дорожчі), назва, мережа й "найнижча з N" */
+export function ProductCard({ card, motion }: { card: ProductCardData; motion?: ReturnType<typeof cascade> }) {
+  const discount = discountOf(card);
+  return (
+    <Link href={card.href} style={motion?.style} className={`press-card group flex flex-col gap-1.5 ${motion?.className ?? ''}`}>
+      <div className="relative w-full">
+        <ProductImage src={card.imageUrl} fallbacks={card.images} className="aspect-square w-full" />
+        {discount > 0 && <span className="absolute top-2 left-2 bg-fg px-1.5 py-0.5 text-body-sm font-bold text-white tabular-nums">−{discount}%</span>}
       </div>
-      <div className="flex w-full flex-1 flex-col gap-2 px-1">
-        <span className="line-clamp-2 text-body font-medium">{card.name}</span>
-        {shown && (
-          <span className="mt-auto flex flex-wrap items-baseline justify-center gap-x-1.5 tabular-nums">
-            {card.from && <span className="text-body-sm text-fg-muted">{card.from}</span>}
-            <span className={`whitespace-nowrap text-title-sm font-bold ${discount > 0 ? 'text-danger' : ''}`}>{shown.text}</span>
-            {discount > 0 && (
-              <span className="whitespace-nowrap text-body-sm text-fg-muted line-through">{formatShown(oldPrice!, currency, money).text.replace('≈ ', '')}</span>
-            )}
-            {shown.original && <span className="basis-full text-caption text-fg-muted">{shown.original}</span>}
-          </span>
-        )}
+      <Price card={card} size="text-title-sm" />
+      <span className="line-clamp-2 text-body-sm group-hover:text-brand">{card.name}</span>
+      {(card.caption || card.note) && (
+        <span className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</span>
+      )}
+      <LinkPending />
+    </Link>
+  );
+}
+
+/** Рядок товару: щільний каталог — більше товарів на екран */
+export function ProductRow({ card, motion }: { card: ProductCardData; motion?: ReturnType<typeof cascade> }) {
+  const discount = discountOf(card);
+  return (
+    <Link href={card.href} style={motion?.style} className={`press-card flex gap-3 border-b border-line py-3 ${motion?.className ?? ''}`}>
+      <div className="relative shrink-0">
+        <ProductImage src={card.imageUrl} fallbacks={card.images} className="size-18" />
+        {discount > 0 && <span className="absolute top-0 left-0 bg-fg px-1 text-caption font-bold text-white tabular-nums">−{discount}%</span>}
+      </div>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="line-clamp-2 text-body">{card.name}</div>
+        <Price card={card} size="text-title-sm" />
         {(card.caption || card.note) && (
-          <span className={`flex items-baseline justify-between gap-2 text-body-sm ${shown ? '' : 'mt-auto'}`}>
-            <span className="truncate font-medium">{card.caption}</span>
-            {card.note && <span className="shrink-0 text-fg-muted tabular-nums">{card.note}</span>}
-          </span>
+          <div className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</div>
         )}
       </div>
+      <LinkPending />
     </Link>
   );
 }

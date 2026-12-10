@@ -6,20 +6,22 @@ import { moreProducts } from '@/app/(shop)/actions';
 import { useT } from '@/i18n/client';
 import type { CatalogFilters } from '@/lib/catalog-filters';
 import type { Money } from '@/lib/country';
-import { cascade, productCard } from './ProductCard';
+import { cascade, productCard, ProductRow } from './ProductCard';
 import { ProductMasonry } from './ProductMasonry';
 
-/** Каталог у дві колонки (Figma: For you); наступні сторінки — під час прокручування */
+/** Каталог у дві колонки, щільний — рядками (Налаштування → Вигляд); наступні сторінки — під час прокручування */
 export function ProductGrid({
   first,
   total,
   filters,
   money,
+  dense,
 }: {
   first: ProductSummaryDto[];
   total: number;
   filters: CatalogFilters;
   money: Money;
+  dense: boolean;
 }) {
   const t = useT();
   const [items, setItems] = useState(first);
@@ -58,12 +60,19 @@ export function ProductGrid({
     // Після кожної сторінки — заново: якщо кінець списку ще видно, підвантажимо далі
   }, [hasMore, items.length, filters]);
 
+  const cards = items.map((product, i) => ({ card: productCard(product, t, money), motion: cascade(i - pageStart, { limit: 6, stagger: 20, y: 8 }) }));
+
   return (
     <>
-      <ProductMasonry
-        bare
-        items={items.map((product, i) => ({ card: productCard(product, t, money), motion: cascade(i - pageStart, { limit: 6, stagger: 20, y: 8 }) }))}
-      />
+      {dense ? (
+        <div className="gap-x-8 md:grid md:grid-cols-2 lg:grid-cols-3">
+          {cards.map(({ card, motion }) => (
+            <ProductRow key={card.id} card={card} motion={motion} />
+          ))}
+        </div>
+      ) : (
+        <ProductMasonry items={cards} />
+      )}
       {hasMore && (
         <div ref={end} className="py-6 text-center text-body-sm text-fg-muted" aria-live="polite">
           {t('catalog.loadingMore')}

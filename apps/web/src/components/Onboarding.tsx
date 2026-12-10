@@ -5,6 +5,7 @@ import { finishOnboarding } from '@/app/(shop)/actions';
 import { useT } from '@/i18n/client';
 import type { Country } from '@/lib/country';
 import { CountryOptions } from './CountryOptions';
+import { Glyph } from './Glyph';
 import { buttonStyles } from './ui';
 
 const STEPS = 3;
@@ -35,8 +36,8 @@ export function Onboarding({
           {Array.from({ length: STEPS }, (_, i) => (
             <span
               key={i}
-              className={`h-2 rounded-full transition-[width,background-color] duration-(--duration-spring-smooth) ease-spring-smooth ${
-                i + 1 === step ? 'w-5 bg-brand' : 'w-2 bg-line-strong'
+              className={`h-1 transition-[width,background-color] duration-(--duration-spring-smooth) ease-spring-smooth ${
+                i + 1 === step ? 'w-6 bg-brand' : 'w-3 bg-line-medium'
               }`}
             />
           ))}
@@ -50,23 +51,24 @@ export function Onboarding({
       <div className="flex flex-1 flex-col justify-center pb-8 *:transition-[opacity,translate] *:duration-(--duration-base) *:ease-enter *:starting:translate-y-3 *:starting:opacity-0">
         <section hidden={step !== 1} className="space-y-6">
           {hero}
-          <h1 className="text-display font-bold whitespace-pre-line">{t('onboarding.welcome')}</h1>
+          <h1 className="heading text-display whitespace-pre-line">{t('onboarding.welcome')}</h1>
         </section>
 
         <section hidden={step !== 2} className="space-y-6">
-          <h1 className="text-display font-bold">{t('onboarding.country')}</h1>
+          <h1 className="heading text-display">{t('onboarding.country')}</h1>
           <CountryOptions countries={countries} defaultCountry={defaultCountry} />
         </section>
 
         <section hidden={step !== 3} className="space-y-6">
-          <h1 className="text-display font-bold">{t('onboarding.interests')}</h1>
+          <h1 className="heading text-display">{t('onboarding.interests')}</h1>
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
               <label
                 key={c.slug}
-                className="press cursor-pointer rounded-full border border-line bg-surface px-3.5 py-2 text-body-sm font-semibold [--press-scale:0.96] has-checked:border-accent has-checked:bg-selected has-checked:text-brand"
+                className="press flex cursor-pointer items-center gap-1.5 border-[1.5px] border-line-medium bg-surface px-3 py-2 text-body [--press-scale:0.96] has-checked:border-brand has-checked:bg-brand has-checked:font-semibold has-checked:text-white"
               >
-                <input type="checkbox" name="interest" value={c.slug} className="sr-only" />
+                <input type="checkbox" name="interest" value={c.slug} className="peer sr-only" />
+                <Glyph name="check" size={14} className="hidden peer-checked:block" />
                 {c.name}
               </label>
             ))}

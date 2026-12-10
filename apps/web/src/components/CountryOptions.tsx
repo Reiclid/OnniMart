@@ -1,11 +1,10 @@
 'use client';
 
 import type { Country } from '@/lib/country';
+import { RadioDot, RadioDrop } from './ChoiceRow';
+import { listStyles } from './ui';
 
-/**
- * Картки країн (Figma 15 Onboarding, 17 Country & currency): код у колі, назва, радіо.
- * `submitOnChange` — у налаштуваннях вибір зберігається одразу.
- */
+/** Вибір країни: радіо, назва, код. `submitOnChange` — у налаштуваннях вибір зберігається одразу. */
 export function CountryOptions({
   countries,
   defaultCountry,
@@ -16,12 +15,9 @@ export function CountryOptions({
   submitOnChange?: boolean;
 }) {
   return (
-    <div className="space-y-2">
+    <RadioDrop className={listStyles.card}>
       {countries.map(({ code, name }) => (
-        <label
-          key={code}
-          className="press-card flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3.5 [--press-scale:0.99] has-checked:border-accent has-checked:bg-selected"
-        >
+        <label key={code} className={`${listStyles.row} ${listStyles.link} min-h-15 cursor-pointer has-checked:bg-selected has-checked:font-semibold`}>
           <input
             type="radio"
             name="country"
@@ -30,15 +26,11 @@ export function CountryOptions({
             onChange={submitOnChange ? (e) => e.currentTarget.form?.requestSubmit() : undefined}
             className="peer sr-only"
           />
-          <span className="grid size-10 place-items-center rounded-full bg-page text-body-sm font-semibold peer-checked:bg-brand peer-checked:text-white">
-            {code}
-          </span>
-          <span className="flex-1 text-body font-semibold">{name}</span>
-          <span className="grid size-[22px] place-items-center rounded-full border-2 border-line-strong peer-checked:border-accent peer-checked:*:scale-100">
-            <span className="size-2.5 scale-0 rounded-full bg-brand transition-[scale] duration-(--duration-spring-snappy) ease-spring-snappy" />
-          </span>
+          <RadioDot />
+          <span className="flex-1">{name}</span>
+          <span className="text-body-sm font-normal text-fg-muted">{code}</span>
         </label>
       ))}
-    </div>
+    </RadioDrop>
   );
 }

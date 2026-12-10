@@ -1,7 +1,8 @@
 import { getFavourites } from '@/api/generated/me/me';
 import { productCard } from '@/components/ProductCard';
 import { ProductMasonry } from '@/components/ProductMasonry';
-import { PageHeader } from '@/components/ui';
+import { EmptyBoxScene } from '@/components/scenes';
+import { EmptyState, PageHeader } from '@/components/ui';
 import { getT } from '@/i18n/server';
 import { currentCountry, currentMoney, localized, requireUser } from '@/lib/session';
 
@@ -14,11 +15,11 @@ export default async function FavouritesPage() {
   const favourites = localized(data, country);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader back="/profile" backLabel={t('nav.back')} title={t('favourites.title')} />
       <p className="text-body-sm text-fg-muted">{t('favourites.hint')}</p>
       {favourites.length === 0 ? (
-        <p className="py-8 text-center text-body text-fg-muted">{t('favourites.empty')}</p>
+        <EmptyState scene={<EmptyBoxScene />}>{t('favourites.empty')}</EmptyState>
       ) : (
         <ProductMasonry items={favourites.map((p) => ({ card: productCard(p, t, money) }))} />
       )}

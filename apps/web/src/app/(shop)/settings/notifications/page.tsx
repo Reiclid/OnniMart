@@ -1,8 +1,7 @@
-import Link from 'next/link';
 import { getDevices } from '@/api/generated/me/me';
 import { getPushKey } from '@/api/generated/push/push';
 import { PushControls } from '@/components/PushControls';
-import { listStyles as s, PageHeader } from '@/components/ui';
+import { listStyles as s, PageHeader, RowLink } from '@/components/ui';
 import { getT } from '@/i18n/server';
 import { requireUser } from '@/lib/session';
 
@@ -27,11 +26,7 @@ export default async function NotificationSettingsPage() {
           <section className="space-y-2">
             <h2 className={s.heading}>{t('notificationSettings.discounts')}</h2>
             <div className={s.card}>
-              <Link href="/settings/discount" className={`${s.row} ${s.link}`}>
-                <span className="flex-1">{t('notificationSettings.from')}</span>
-                <span className={s.value}>{user.minDiscount ? `${user.minDiscount} %` : t('settings.anyDiscount')}</span>
-                <span aria-hidden className="text-fg-muted">›</span>
-              </Link>
+              <RowLink href="/settings/discount" label={t('notificationSettings.from')} value={user.minDiscount ? `${user.minDiscount} %` : t('settings.anyDiscount')} />
             </div>
           </section>
         }

@@ -4,8 +4,8 @@ import { I18nProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
 import "./globals.css";
 
-// Шрифт лежить у репозиторії (OFL, fonts/Inter-LICENSE.txt): збірка не залежить від Google Fonts
-const inter = localFont({ src: "./fonts/InterVariable.woff2", variable: "--font-inter", weight: "100 900" });
+// Medeo Sans (DNF Studio, OFL — fonts/Medeo-LICENSE.txt) лежить у репозиторії: збірка не залежить від Google Fonts
+const medeo = localFont({ src: "./fonts/MedeoSansVariable.woff2", variable: "--font-medeo", weight: "100 900" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { locale } = await getI18n();
   return (
-    <html lang={locale} className={`${inter.variable} h-full antialiased`}>
+    <html lang={locale} className={`${medeo.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {/* Без JS фото не дочекаються decode() — показуємо одразу */}
         <noscript>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { searchSuggestions, type SearchSuggestions } from '@/app/(shop)/actions';
 import { useT } from '@/i18n/client';
 import { catalogHref, type CatalogFilters } from '@/lib/catalog-filters';
@@ -13,6 +13,8 @@ const RECENT_KEY = 'onnimart:recent-searches';
 /** Підказки — з другої літери й після паузи у введенні */
 const MIN_LENGTH = 2;
 const DELAY_MS = 150;
+/** Відступ поля від верху екрана, коли пошук відкрито на телефоні (p-4) */
+const TOP = 16;
 
 function readRecent(): string[] {
   try {
@@ -36,13 +38,17 @@ type Row = { key: string; href: string; query?: string; content: ReactNode; icon
 /**
  * Пошук за назвою або штрихкодом; сканер живе тут. Фільтри каталогу (`filters`) їдуть з
  * запитом прихованими полями — новий чи стертий пошук їх не скидає. У фокусі — список під
- * полем (Figma: Search — opened / typing): недавні й популярні, під час введення — підказки.
+ * полем: недавні й популярні, під час введення — підказки. На телефоні пошук відкривається на весь екран:
+ * поле їде зі свого місця вгору, сканер поступається кнопці «Скасувати» (docs/07-motion.md §4.1).
  */
 export function SearchField({ q, filters = {} }: { q?: string; filters?: CatalogFilters }) {
   const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
   const [value, setValue] = useState(q ?? '');
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
@@ -71,6 +77,15 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
     const outside = (e: PointerEvent) => !form.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  // Рядок поля перелітає між своїм місцем на сторінці й верхом екрана (лише там, де форма стає на весь екран)
+  useLayoutEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    if (!place.current || !row.current || matchMedia('(min-width: 48rem), (prefers-reduced-motion: reduce)').matches) return;
+    const shift = Math.max(place.current.getBoundingClientRect().top, TOP) - TOP;
+    row.current.animate([{ transform: `translateY(${open ? shift : -shift}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }, [open]);
 
   const kept = Object.entries({ category: filters.category, chain: filters.chain, onPromo: filters.onPromo && 'true', multiChain: filters.multiChain && 'true' }).filter(
@@ -135,8 +150,7 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
   }
 
   return (
-    <>
-      {showPanel && <div aria-hidden onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-fg/25 md:bg-transparent" />}
+    <div ref={place} className="relative h-11">
       <form
         ref={form}
         action="/products"
@@ -145,9 +159,15 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
           saveRecent(value);
           setOpen(false);
         }}
-        className={`relative flex h-13 items-center gap-3 rounded-lg border bg-surface pl-4 pr-1.5 border-line focus-within:border-brand focus-within:ring-1 focus-within:ring-brand ${showPanel ? 'z-40' : ''}`}
+        className={`relative ${
+          open
+            ? 'z-40 max-md:fixed max-md:inset-0 max-md:z-50 max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-surface max-md:p-4 max-md:pt-[max(1rem,env(safe-area-inset-top))]'
+            : ''
+        }`}
       >
-        <SearchIcon className="shrink-0 text-icon-muted" />
+        <div ref={row} className="flex h-11 gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 border border-line-strong bg-surface pl-3 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand">
+        <SearchIcon width={18} className="shrink-0 text-icon-muted" />
         <input
           ref={input}
           name="q"
@@ -197,21 +217,28 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
               // Був запит — показуємо каталог з тими самими фільтрами без нього
               if (q) router.push(catalogHref({ ...filters, q: undefined }));
             }}
-            className="grid size-8 shrink-0 place-items-center rounded-full text-icon-muted hover:text-fg"
+            className="grid size-10 shrink-0 place-items-center text-icon-muted hover:text-fg"
           >
             <CloseIcon width={18} height={18} />
           </button>
         )}
-        <Link href="/scan" aria-label={t('search.scan')} className="grid size-10 shrink-0 place-items-center rounded-md bg-brand text-white">
-          <ScanIcon />
-        </Link>
+          </div>
+          <Link href="/scan" aria-label={t('search.scan')} className={`press size-11 shrink-0 place-items-center bg-brand text-white ${open ? 'hidden md:grid' : 'grid'}`}>
+            <ScanIcon />
+          </Link>
+          {open && (
+            <button type="button" onClick={() => setOpen(false)} className="shrink-0 pl-1 text-body font-semibold text-brand md:hidden">
+              {t('settings.cancel')}
+            </button>
+          )}
+        </div>
 
         {showPanel && (
           <div
             id="search-suggestions"
             role="listbox"
             style={{ '--appear-y': '-6px' } as CSSProperties}
-            className="appear absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface py-2 shadow-floating"
+            className="appear mt-3 bg-surface py-1 max-md:-mx-4 md:absolute md:inset-x-0 md:top-full md:mt-2 md:max-h-[60vh] md:overflow-y-auto md:border md:border-brand md:shadow-floating"
           >
             {typed.length === 0 && recent.length > 0 && <Heading>{t('search.recent')}</Heading>}
             {rows.map((row, i) => (
@@ -225,7 +252,7 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
                 <div
                   role="option"
                   aria-selected={i === active}
-                  className={`flex items-center gap-3 px-4 text-body ${i === active ? 'bg-page' : 'hover:bg-page'}`}
+                  className={`flex items-center gap-3 px-4 text-body ${i === active ? 'bg-selected' : 'hover:bg-selected'}`}
                 >
                   {row.icon && <span className="shrink-0 text-icon-muted">{row.icon}</span>}
                   <Link
@@ -266,7 +293,7 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
                         key={p}
                         type="button"
                         onClick={() => go({ key: p, href: search(p), query: p, content: p })}
-                        className="press rounded-full border border-line bg-surface px-3.5 py-2 text-body-sm font-semibold hover:border-line-strong"
+                        className="press border border-line-medium bg-surface px-2.5 py-2 text-body-sm hover:border-line-strong"
                       >
                         {p}
                       </button>
@@ -277,7 +304,7 @@ export function SearchField({ q, filters = {} }: { q?: string; filters?: Catalog
           </div>
         )}
       </form>
-    </>
+    </div>
   );
 }
 

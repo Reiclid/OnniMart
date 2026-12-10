@@ -36,4 +36,5 @@ export async function proxy(request: NextRequest) {
   return new NextResponse('Not found', { status: 404, headers: ADMIN_HEADERS });
 }
 
-export const config = { matcher: '/admin/:path*' };
+// /lab — лабораторія дизайну: доступ той самий, що в адмінки
+export const config = { matcher: ['/admin/:path*', '/lab/:path*'] };

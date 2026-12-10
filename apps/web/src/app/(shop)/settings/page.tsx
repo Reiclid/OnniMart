@@ -1,11 +1,13 @@
+import { cookies } from 'next/headers';
 import { getChains } from '@/api/generated/monitoring/monitoring';
-import Link from 'next/link';
 import { DeleteAccount } from '@/components/DeleteAccount';
-import { listStyles as s, PageHeader } from '@/components/ui';
+import { Switch } from '@/components/Switch';
+import { listStyles as s, PageHeader, RowLink } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
-import { countryList } from '@/lib/country';
+import { countryList, DENSE_COOKIE } from '@/lib/country';
 import { currentCountry, requireUser } from '@/lib/session';
+import { setDense } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,13 +16,8 @@ export default async function SettingsPage() {
   const user = await requireUser('/settings');
   const [{ data: chains }, { t, locale }, country] = await Promise.all([getChains({ status: ['ACTIVE'] }), getI18n(), currentCountry()]);
   const preferred = chains.filter((c) => user.chainIds.includes(c.id)).map((c) => c.name);
-  const link = (href: string, label: string, value?: string) => (
-    <Link href={href} className={`${s.row} ${s.link}`}>
-      <span className="flex-1">{label}</span>
-      {value && <span className={s.value}>{value}</span>}
-      <span aria-hidden className="text-fg-muted">›</span>
-    </Link>
-  );
+  const dense = (await cookies()).has(DENSE_COOKIE);
+  const link = (href: string, label: string, value?: string) => <RowLink href={href} label={label} value={value} />;
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
@@ -40,6 +37,17 @@ export default async function SettingsPage() {
           {link('/settings/country', t('settings.country'), countryList(INTL_LOCALE[locale]).find((c) => c.code === country)?.name)}
           {link('/settings/chains', t('settings.preferredChains'), preferred.length > 0 ? preferred.join(', ') : t('settings.allChains'))}
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className={s.heading}>{t('settings.appearance')}</h2>
+        <form action={setDense} className={s.card}>
+          <label className={`${s.row} cursor-pointer`}>
+            <span className="flex-1">{t('settings.dense')}</span>
+            <Switch name="dense" defaultChecked={dense} label={t('settings.dense')} />
+          </label>
+        </form>
+        <p className={s.hint}>{t('settings.denseHint')}</p>
       </section>
 
       <section className="space-y-2">

@@ -5,29 +5,34 @@
  * не редагуйте його вручну. Правила: docs/06-design-system.md.
  */
 @theme static {
-  --font-sans: var(--font-inter), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-medeo), system-ui, Arial, sans-serif;
 
-  --color-page: oklch(97.72% 0.0068 247.89); /* #f4f8fc · color/bg/page, color/bg/subtle */
+  --color-page: oklch(97.02% 0 0); /* #f5f5f5 · color/bg/page, color/bg/subtle */
   --color-surface: oklch(100% 0 0); /* #ffffff · color/bg/surface, color/text/on-brand */
-  --color-selected: oklch(96.48% 0.0178 245.38); /* #eaf5ff · color/bg/selected */
-  --color-brand: oklch(54.35% 0.1556 251.49); /* #0c71c6 · color/bg/brand, color/text/brand */
-  --color-accent: oklch(68.43% 0.1754 247.62); /* #1a9fff · color/bg/accent, color/icon/brand, color/border/brand */
-  --color-danger: oklch(58.48% 0.2182 26.35); /* #e0262b · color/bg/danger, color/text/danger */
-  --color-danger-subtle: oklch(95.79% 0.0208 21.17); /* #ffeceb · color/bg/danger-subtle */
-  --color-fg: oklch(18.22% 0 0); /* #121212 · color/text/primary, color/bg/inverse */
-  --color-fg-muted: oklch(52.82% 0.0684 247.18); /* #4a6f91 · color/text/secondary */
-  --color-icon: oklch(31.32% 0 0); /* #313131 · color/icon/default */
-  --color-icon-muted: oklch(59.21% 0.0706 247.11); /* #5b82a6 · color/icon/muted */
-  --color-line: oklch(94.15% 0.0173 248.01); /* #e3edf7 · color/border/default */
-  --color-line-strong: oklch(86.98% 0.0218 245.88); /* #c9d6e2 · color/border/strong */
+  --color-selected: oklch(97.55% 0.0045 258.32); /* #f5f7fa · color/bg/selected */
+  --color-brand-soft: oklch(93.96% 0.0129 266.7); /* #e7ebf4 · color/bg/brand-soft */
+  --color-brand: oklch(51.81% 0.2691 263.81); /* #0a4bff · color/bg/brand, color/text/brand */
+  --color-accent: oklch(51.81% 0.2691 263.81); /* #0a4bff · color/bg/accent, color/icon/brand, color/border/brand */
+  --color-danger: oklch(52.11% 0.2108 24.15); /* #c60023 · color/bg/danger, color/text/danger */
+  --color-danger-subtle: oklch(95.71% 0.0186 9.3); /* #fdecee · color/bg/danger-subtle */
+  --color-fg: oklch(17.76% 0 0); /* #111111 · color/text/primary, color/bg/inverse */
+  --color-fg-muted: oklch(52.78% 0 0); /* #6b6b6b · color/text/secondary */
+  --color-icon: oklch(17.76% 0 0); /* #111111 · color/icon/default */
+  --color-icon-muted: oklch(66.65% 0 0); /* #949494 · color/icon/muted */
+  --color-line: oklch(92.19% 0 0); /* #e5e5e5 · color/border/default */
+  --color-line-medium: oklch(85.45% 0 0); /* #cfcfcf · color/border/medium */
+  --color-line-strong: oklch(66.65% 0 0); /* #949494 · color/border/strong */
+  --color-tint-warm: oklch(52.11% 0.2108 24.15); /* #c60023 · color/icon/tint-warm */
+  --color-tint-cool: oklch(52.31% 0.1741 143.17); /* #00810d · color/icon/tint-cool */
+  --color-tint-sun: oklch(87.13% 0.1422 85.34); /* #ffcd5a · color/icon/tint-sun */
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 
-  --shadow-floating: 0 4px 16px rgb(13 64 128 / 0.08); /* Elevation/1 — floating */
-  --shadow-overlay: 0 8px 32px rgb(13 64 128 / 0.16); /* Elevation/2 — overlay */
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.12); /* Elevation/1 — floating */
+  --shadow-overlay: 0 8px 32px rgb(0 0 0 / 0.16); /* Elevation/2 — overlay */
 
   --text-display-lg: 36px; /* Display/L */
   --text-display-lg--line-height: 44px;
@@ -76,13 +81,23 @@
 }
 
 body {
-  background: var(--color-page);
+  background: var(--color-surface);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  /* Форми літер Medeo, обрані власником; нуль без риски */
+  font-feature-settings: 'ss03', 'ss04', 'ss05', 'ss06';
+  /* Вкраплення в іконках (components/Glyph.tsx) */
+  --tint-acc: var(--color-brand);
+  --tint-warm: var(--color-tint-warm);
+  --tint-cool: var(--color-tint-cool);
+  --tint-sun: var(--color-tint-sun);
 }
-/* Головна, каталог і товар — на білому (Figma: 01 Home, 02 Search, 03 Product): картки там без рамки */
-body:has([data-white]) {
-  background: var(--color-surface);
+
+/* Акцентний голос того самого шрифту: заголовки й логотип. Ціни — робочим (font-bold tabular-nums) */
+@utility heading {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 32;
+  letter-spacing: -0.035em;
 }
 
 /*
@@ -127,6 +142,279 @@ body:has([data-white]) {
 }
 @utility pop-in {
   animation: pop-in var(--duration-spring-pop) var(--ease-spring-pop);
+}
+
+/* Перемикач S3 (components/Switch.tsx): бігунок сплющується на ходу, акцент заливає рамку слідом */
+.sw {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 54px;
+  height: 28px;
+}
+.sw input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sw input:disabled {
+  cursor: default;
+}
+.sw input:disabled ~ .sw-box {
+  opacity: 0.5;
+}
+.sw input:focus-visible ~ .sw-box {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.sw-box {
+  position: relative;
+  display: block;
+  height: 100%;
+  border: 1.5px solid var(--color-brand);
+  background: var(--color-surface);
+}
+.sw-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.3s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.sw-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  background: var(--color-brand);
+  transform-origin: 0 50%;
+  transition: translate 0.3s cubic-bezier(0.3, 1.25, 0.5, 1), background-color 0.2s;
+}
+.sw input:checked ~ .sw-box .sw-fill {
+  clip-path: inset(0);
+}
+.sw input:checked ~ .sw-box .sw-thumb {
+  translate: 26px;
+  background: var(--color-surface);
+  transform-origin: 100% 50%;
+}
+.sw[data-touched] input:checked ~ .sw-box .sw-thumb {
+  animation: sw-on 0.4s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.sw[data-touched] input:not(:checked) ~ .sw-box .sw-thumb {
+  animation: sw-off 0.4s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+/* Два однакові рухи з різними іменами — щоб анімація запускалась і вмикаючи, і вимикаючи */
+@keyframes sw-on {
+  45% { scale: 1.7 0.78; }
+  75% { scale: 0.9 1.08; }
+}
+@keyframes sw-off {
+  45% { scale: 1.7 0.78; }
+  75% { scale: 0.9 1.08; }
+}
+
+/* Галочка C2 (components/ChoiceRow.tsx): квадрат б'є, як штамп, і галочка домальовується */
+.ck {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--color-line-strong);
+  color: var(--color-surface);
+}
+.ck path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+input:checked ~ .ck {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+}
+input:checked ~ .ck path {
+  stroke-dashoffset: 0;
+}
+[data-touched] input:checked ~ .ck {
+  animation: ck-stamp 0.34s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+[data-touched] input:checked ~ .ck path {
+  animation: ck-draw 0.22s 0.16s ease-out backwards;
+}
+@keyframes ck-stamp {
+  0% { scale: 1.9; opacity: 0; }
+  55% { scale: 0.86; opacity: 1; }
+  78% { scale: 1.06; }
+  100% { scale: 1; }
+}
+@keyframes ck-draw {
+  from { stroke-dashoffset: 24; }
+}
+
+/* Таб-бар T1: іконка вибраної вкладки підстрибує, підпис доїжджає слідом */
+.tab-jump .tab-icon {
+  animation: tab-jump 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.tab-jump .tab-label {
+  animation: tab-label 0.4s 0.1s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes tab-jump {
+  20% { transform: translateY(2px) scale(1.2, 0.8); }
+  45% { transform: translateY(-12px) scale(0.88, 1.15); }
+  70% { transform: translateY(1px) scale(1.18, 0.84); }
+  85% { transform: translateY(-2px) scale(0.96, 1.04); }
+}
+@keyframes tab-label {
+  from { transform: translateY(5px); opacity: 0; }
+}
+
+/* Список вибору C: росте з кута кнопки з легким перельотом, рядки проявляються слідом */
+.grow-menu {
+  transform-origin: top right;
+  scale: 0.7 0.4;
+  opacity: 0;
+  visibility: hidden;
+  transition: scale 0.14s ease-in, opacity 0.12s, visibility 0s 0.14s;
+}
+.grow-menu[data-open] {
+  scale: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: scale 0.3s cubic-bezier(0.3, 1.35, 0.5, 1), opacity 0.12s;
+}
+.grow-menu li {
+  opacity: 0;
+  transition: opacity 0.08s;
+}
+.grow-menu[data-open] li {
+  opacity: 1;
+  transition: opacity 0.2s calc(var(--i) * 25ms + 90ms);
+}
+/* Значення на кнопці котиться вгору, як цифри ціни */
+.roll-in {
+  display: inline-block;
+  animation: roll-in 0.26s var(--ease-enter) both;
+}
+@keyframes roll-in {
+  from { translate: 0 70%; opacity: 0; }
+}
+
+/* Стрічка категорій E3 (components/CategoryStrip.tsx). Ширина назви — за тонким накресленням (::before),
+   тож вибрана наливається на місці й нікого не зсуває; їде лише .cat-track — одним шаром */
+.cat-strip {
+  /* Тло обов'язкове: у польоті (перехід 4а) стрічка — окремий шар, і без нього розмита копія лягає поверх різкої */
+  background: var(--color-surface);
+  /* Краї тануть під білим (тло сторінки), а не маскою: маску рухомої стрічки телефон рахує щокадру */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    width: 30%;
+    pointer-events: none;
+    backdrop-filter: blur(1.2px);
+  }
+  &::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--color-surface), transparent 73%);
+    mask-image: linear-gradient(90deg, #000 40%, transparent);
+  }
+  &::after {
+    right: 0;
+    background: linear-gradient(-90deg, var(--color-surface), transparent 73%);
+    mask-image: linear-gradient(-90deg, #000 40%, transparent);
+  }
+}
+.cat-track {
+  will-change: transform;
+  &:not([data-ready]) {
+    visibility: hidden;
+  }
+  a {
+    position: relative;
+    padding: 0 13px;
+    font-size: 14px;
+    line-height: 40px;
+    white-space: nowrap;
+    color: var(--color-fg-muted);
+  }
+  a::before,
+  a::after {
+    content: attr(data-label);
+  }
+  a::before {
+    visibility: hidden;
+  }
+  /* Тонка назва й жирна поверх: міняються прозорістю, а не накресленням — інакше текст складався б щокадру */
+  span,
+  a::after {
+    position: absolute;
+    left: 50%;
+    translate: -50%;
+    transition:
+      opacity 0.22s,
+      scale 0.22s;
+  }
+  a::after {
+    /* Для читача екрана назва — одна */
+    content: attr(data-label) / '';
+    font-weight: 800;
+    color: var(--color-brand);
+    opacity: 0;
+    scale: 0.9;
+  }
+  a[data-on] span {
+    opacity: 0;
+    scale: 1.2;
+  }
+  a[data-on]::after {
+    opacity: 1;
+    scale: 1.12;
+  }
+  @media (hover: hover) {
+    a:not([data-on]):hover span {
+      color: var(--color-fg);
+    }
+  }
+}
+/* Сервер ще малює нову категорію: риска біжить, а стара сторінка під стрічкою одразу блідне */
+.cat-line {
+  transition: scale 0.25s var(--ease-standard);
+}
+.cat-strip[data-pending] .cat-line {
+  scale: var(--wait, 4) 1;
+  animation: cat-wait 0.9s ease-in-out infinite alternate;
+}
+.cat-strip ~ * {
+  transition: opacity 0.15s;
+}
+.cat-strip[data-pending] ~ * {
+  opacity: 0.45;
+}
+@keyframes cat-wait {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* Посилання чекає на сервер (components/LinkPending.tsx) */
+a:has([data-pending]) {
+  animation: link-wait 0.2s 0.08s both;
+}
+@keyframes link-wait {
+  to {
+    opacity: 0.45;
+  }
 }
 
 /* Фото проявляється після decode(); до того — плашка page */

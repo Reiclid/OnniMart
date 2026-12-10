@@ -1,5 +1,6 @@
-import Link from 'next/link';
 import { getFavouriteIds, getSubscriptions, getViews } from '@/api/generated/me/me';
+import { Glyph } from '@/components/Glyph';
+import { listStyles as s, RowLink } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { countryList } from '@/lib/country';
@@ -8,8 +9,6 @@ import { currentCountry, currentCurrency, requireUser } from '@/lib/session';
 import { signOut } from '../actions';
 
 export const dynamic = 'force-dynamic';
-
-const row = 'flex items-center gap-2 px-4 py-3.5 text-body transition-colors duration-(--duration-fast) hover:bg-page active:bg-page';
 
 export default async function ProfilePage() {
   const user = await requireUser('/profile');
@@ -22,13 +21,13 @@ export default async function ProfilePage() {
   ]);
   const countryName = countryList(INTL_LOCALE[locale]).find((c) => c.code === country)?.name;
   const { currency } = await currentCurrency(country);
-  const active = subscriptions.filter((s) => s.isActive).length;
+  const active = subscriptions.filter((x) => x.isActive).length;
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <h1 className="text-display font-bold">{t('profile.title')}</h1>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
-        <span className="grid size-14 place-items-center rounded-full bg-brand text-title font-bold text-white" aria-hidden>
+      <h1 className="heading text-[26px] leading-8">{t('profile.title')}</h1>
+      <div className={`${s.card} flex items-center gap-3 p-3`}>
+        <span className="grid size-11 place-items-center bg-brand text-title-sm font-bold text-white" aria-hidden>
           {(user.name ?? user.email).charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0">
@@ -37,30 +36,20 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <nav className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-        <Link href="/alerts" className={row}>
-          <span className="flex-1">{t('profile.priceAlerts')}</span>
-          <span className="text-body-sm text-fg-muted tabular-nums">{t('profile.active', { count: active })}</span>›
-        </Link>
-        <Link href="/profile/favourites" className={row}>
-          <span className="flex-1">{t('favourites.title')}</span>
-          <span className="text-body-sm text-fg-muted tabular-nums">{t('favourites.items', { count: favourites })}</span>›
-        </Link>
-        <Link href="/profile/viewed" className={row}>
-          <span className="flex-1">{t('viewed.title')}</span>
-          <span className="text-body-sm text-fg-muted tabular-nums">{t('viewed.items', { count: viewed })}</span>›
-        </Link>
-        <Link href="/settings/country" className={row}>
-          <span className="flex-1">{t('profile.countryCurrency')}</span>
-          <span className="text-body-sm text-fg-muted">{countryName} · {currencySymbol(currency)}</span>›
-        </Link>
-        <Link href="/settings" className={row}>
-          <span className="flex-1">{t('profile.settings')}</span>›
-        </Link>
+      <nav className={s.card}>
+        <RowLink href="/alerts" icon="bell" label={t('profile.priceAlerts')} value={t('profile.active', { count: active })} />
+        <RowLink href="/profile/favourites" icon="heart" label={t('favourites.title')} value={t('favourites.items', { count: favourites })} />
+        <RowLink href="/profile/viewed" icon="clock" label={t('viewed.title')} value={t('viewed.items', { count: viewed })} />
       </nav>
 
-      <form action={signOut}>
-        <button type="submit" className={`${row} w-full rounded-lg border border-line bg-surface`}>
+      <nav className={s.card}>
+        <RowLink href="/settings/country" icon="flag" label={t('profile.countryCurrency')} value={`${countryName}, ${currencySymbol(currency)}`} />
+        <RowLink href="/settings" icon="sliders" label={t('profile.settings')} />
+      </nav>
+
+      <form action={signOut} className={s.card}>
+        <button type="submit" className={`${s.row} ${s.link} font-semibold text-danger`}>
+          <Glyph name="logout" size={20} live />
           {t('profile.signOut')}
         </button>
       </form>

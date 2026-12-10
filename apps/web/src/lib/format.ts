@@ -103,6 +103,9 @@ export function splitProductName(name: string, brand: string | null): { kind: st
   return { kind, title: name.slice(at) };
 }
 
+/** Назви з бази ділить крапка («банан · 3,9%»); на вітрині її не показуємо — кома */
+export const dotless = (text: string) => text.replaceAll(' · ', ', ');
+
 /** Підпис різновиду в лінійці ("Zero", "банан"); якщо він не унікальний — повна назва */
 export function lineChipLabel(
   product: { name: string; variantLabel: string | null },
@@ -110,7 +113,7 @@ export function lineChipLabel(
 ): string {
   return product.variantLabel &&
     lineProducts.filter((other) => other.variantLabel === product.variantLabel).length === 1
-    ? product.variantLabel
+    ? dotless(product.variantLabel)
     : product.name;
 }
 

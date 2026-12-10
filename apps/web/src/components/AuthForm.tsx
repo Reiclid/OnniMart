@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { authenticate } from '@/app/(shop)/actions';
 import { useT } from '@/i18n/client';
+import { Glyph } from './Glyph';
 import { buttonStyles, ChevronLeftIcon, EyeIcon, EyeOffIcon } from './ui';
 
-const field = 'h-13 w-full rounded-md border bg-surface px-4 text-body outline-none placeholder:text-fg-muted focus:border-accent';
+const field = 'h-12 w-full border-[1.5px] bg-surface px-3 text-body outline-none placeholder:text-fg-muted focus:border-brand';
 
 /** Вхід або реєстрація (Figma 22–24): заголовок, Google, email і пароль по центру, кнопка знизу */
 export function AuthForm({ mode, next, google, error }: { mode: 'login' | 'register'; next: string; google: boolean; error: string | null }) {
@@ -21,17 +22,17 @@ export function AuthForm({ mode, next, google, error }: { mode: 'login' | 'regis
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="next" value={next} />
       <div className="flex h-25 items-center">
-        <Link href="/" aria-label={t('nav.back')} className="press grid size-11 place-items-center rounded-md bg-surface text-icon">
+        <Link href="/" aria-label={t('nav.back')} className="press grid size-11 place-items-center border border-line-medium bg-surface text-icon">
           <ChevronLeftIcon width={22} height={22} />
         </Link>
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-4 pb-8">
-        <h1 className="mb-1 text-center text-display-lg font-bold">{t(register ? 'auth.createAccount' : 'auth.signIn')}</h1>
+        <h1 className="heading mb-3 text-center text-display-lg">{t(register ? 'auth.createAccount' : 'auth.signIn')}</h1>
         {google && (
           <>
             {/* Обробник маршруту веде на Google — звичайне посилання, не клієнтський перехід */}
-            <a href={`/auth/google?${new URLSearchParams({ next })}`} className={`${buttonStyles.secondary} h-13 w-full border-line-strong`}>
+            <a href={`/auth/google?${new URLSearchParams({ next })}`} className="press inline-flex h-12 w-full items-center justify-center gap-2 border-[1.5px] border-line-medium bg-surface text-body font-semibold hover:border-line-strong">
               <GoogleLogo />
               {t('auth.google')}
             </a>
@@ -57,7 +58,8 @@ export function AuthForm({ mode, next, google, error }: { mode: 'login' | 'regis
         />
         {register && <PasswordField name="password2" label={t('auth.repeatPassword')} autoComplete="new-password" invalid={false} />}
         {message && (
-          <p role="alert" className="text-body-sm font-medium text-danger">
+          <p role="alert" className="flex items-center gap-1.5 text-body-sm text-danger">
+            <Glyph name="alert" size={16} />
             {message}
           </p>
         )}
@@ -88,7 +90,7 @@ function PasswordField({ name, label, autoComplete, invalid }: { name: string; l
         placeholder={label}
         aria-label={label}
         aria-invalid={invalid || undefined}
-        className={`${field} pr-12 ${invalid ? 'border-2 border-danger' : 'border-line-strong'}`}
+        className={`${field} pr-12 ${invalid ? 'border-danger' : 'border-line-strong'}`}
       />
       <button
         type="button"

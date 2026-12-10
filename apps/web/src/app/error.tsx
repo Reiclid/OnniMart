@@ -1,5 +1,7 @@
 'use client';
 
+import { buttonStyles } from '@/components/ui';
+
 export default function Error({
   error,
   reset,
@@ -8,17 +10,17 @@ export default function Error({
   reset: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-xl space-y-4 rounded-lg border border-red-200 bg-white p-6">
-      <h1 className="text-xl font-bold text-red-700">Не вдалося отримати дані</h1>
-      <p className="text-sm text-slate-600">{error.message}</p>
-      <p className="text-sm text-slate-600">
+    <div className="mx-auto max-w-xl space-y-4 border border-line-medium bg-surface p-6">
+      <h1 className="heading text-title text-danger">Не вдалося отримати дані</h1>
+      <p className="text-body-sm text-fg-muted">{error.message}</p>
+      <p className="text-body-sm text-fg-muted">
         Перевірте, що запущені інфраструктура (<code>bun run infra:up</code>) та API (
         <code>bun run dev:api</code>, порт 3001).
       </p>
       <button
         type="button"
         onClick={reset}
-        className="rounded bg-slate-900 px-4 py-1.5 text-sm font-medium text-white"
+        className={buttonStyles.primary}
       >
         Спробувати ще раз
       </button>

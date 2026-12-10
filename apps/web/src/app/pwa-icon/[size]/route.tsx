@@ -16,7 +16,7 @@ export async function GET(_request: Request, ctx: RouteContext<'/pwa-icon/[size]
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: primitives['blue/700'],
+          background: primitives['cobalt/600'],
           color: primitives.white,
           fontSize: size * 0.5,
           fontWeight: 700,
