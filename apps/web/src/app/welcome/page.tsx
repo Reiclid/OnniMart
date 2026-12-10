@@ -30,7 +30,7 @@ export default async function WelcomePage() {
         .map((c) => ({ slug: c.slug, name: c.name }))}
       hero={
         offers.length > 0 && (
-          <div className="space-y-2 rounded-xl bg-selected p-4">
+          <div className="border border-line-medium *:last:border-b-0">
             {offers.map((offer, i) => (
               <ChainPriceRow key={offer.id} offer={offer} cheapest={i === 0} />
             ))}

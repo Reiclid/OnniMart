@@ -3,7 +3,8 @@ import { getProductsByIds } from '@/api/generated/catalog/catalog';
 import { getNotifications, getSubscriptions } from '@/api/generated/me/me';
 import type { NotificationDto, SubscriptionDto } from '@/api/generated/model';
 import { Switch } from '@/components/Switch';
-import { ProductImage } from '@/components/ui';
+import { PriceDropScene } from '@/components/scenes';
+import { EmptyState, listStyles, ProductImage } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { formatMoney, formatShown, relativeTime, targetProgress } from '@/lib/format';
@@ -12,8 +13,8 @@ import { readAllNotifications, removeSubscription, setSubscriptionActive } from 
 
 export const dynamic = 'force-dynamic';
 
-const card = 'flex items-start gap-3 rounded-lg border border-line bg-surface p-3.5';
-const thumb = 'size-14 shrink-0 border border-line p-1';
+const row = 'flex items-start gap-3 p-3';
+const thumb = 'size-12 shrink-0';
 
 /** Сповіщення (Figma: 05 Alerts — redesign): що спрацювало, далі підписки з прогресом до цілі */
 export default async function AlertsPage() {
@@ -34,9 +35,9 @@ export default async function AlertsPage() {
   const unread = notifications.filter((n) => !n.readAt).length;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-2">
       <div className="flex items-center justify-between">
-        <h1 className="text-display font-bold">{t('alerts.title')}</h1>
+        <h1 className="heading text-[26px] leading-8">{t('alerts.title')}</h1>
         {unread > 0 && (
           <form action={readAllNotifications}>
             <button type="submit" className="text-body-sm font-semibold text-brand">{t('alerts.markAllRead')}</button>
@@ -44,36 +45,39 @@ export default async function AlertsPage() {
         )}
       </div>
 
-      <h2 className="flex items-center gap-2 pt-2 text-body-sm font-semibold text-fg-muted">
+      <h2 className={`${listStyles.heading} flex items-center gap-2 pt-2`}>
         {t('alerts.priceDrops')}
         {unread > 0 && (
-          <span className="rounded-full bg-danger px-2 py-0.5 text-caption text-white tabular-nums">{t('alerts.newCount', { count: unread })}</span>
+          <span className="bg-danger px-1.5 py-0.5 text-caption tracking-normal text-white normal-case tabular-nums">{t('alerts.newCount', { count: unread })}</span>
         )}
       </h2>
       {notifications.length === 0 ? (
-        <p className="text-body text-fg-muted">{t('alerts.emptyTriggered')}</p>
+        <EmptyState scene={<PriceDropScene />}>{t('alerts.emptyTriggered')}</EmptyState>
       ) : (
-        notifications.map((n) => (
-          <Link key={n.id} href={n.productId ? `/products/${n.productId}` : '/alerts'} className={`${card} press-card hover:border-line-strong`}>
-            <ProductImage src={(n.productId && photos.get(n.productId)) || null} className={thumb} />
-            <Notice n={n} meta={ago(n.createdAt)} />
-            {!n.readAt && <span aria-label={t('alerts.unread')} className="mt-1.5 size-2.5 shrink-0 rounded-full bg-brand" />}
-          </Link>
-        ))
+        <div className={listStyles.card}>
+          {notifications.map((n) => (
+            <Link key={n.id} href={n.productId ? `/products/${n.productId}` : '/alerts'} className={`${row} ${listStyles.link}`}>
+              <ProductImage src={(n.productId && photos.get(n.productId)) || null} className={thumb} />
+              <Notice n={n} meta={ago(n.createdAt)} />
+              {!n.readAt && <span aria-label={t('alerts.unread')} className="mt-1.5 size-2 shrink-0 bg-brand" />}
+            </Link>
+          ))}
+        </div>
       )}
 
-      <h2 className="pt-4 text-body-sm font-semibold text-fg-muted">{t('alerts.watching', { count: subscriptions.length })}</h2>
+      <h2 className={`${listStyles.heading} pt-4`}>{t('alerts.watching', { count: subscriptions.length })}</h2>
       {subscriptions.length === 0 && (
         <p className="text-body text-fg-muted">
           {rich('alerts.emptyWatching', { action: <span key="action" className="font-semibold">{t('product.trackPrice')}</span> })}
         </p>
       )}
+      {subscriptions.length > 0 && <div className={listStyles.card}>
       {subscriptions.map((s) => (
-        <div key={s.id} className={`${card} ${s.isActive ? '' : 'opacity-60'}`}>
-          <ProductImage src={s.imageUrl} className={thumb} />
-          <Link href={`/products/${s.productId}`} className="min-w-0 flex-1 space-y-1.5">
-            <div className="line-clamp-2 text-body font-medium">{s.title}</div>
-            <span className={`inline-block rounded-sm px-2 py-0.5 text-caption font-semibold ${s.isActive ? 'bg-selected text-brand' : 'bg-page text-fg-muted'}`}>
+        <div key={s.id} className={row}>
+          <ProductImage src={s.imageUrl} className={`${thumb} ${s.isActive ? '' : 'opacity-50'}`} />
+          <Link href={`/products/${s.productId}`} className={`min-w-0 flex-1 space-y-1 ${s.isActive ? '' : 'opacity-50'}`}>
+            <div className="line-clamp-2 text-body font-semibold">{s.title}</div>
+            <span className={`inline-block px-1.5 py-0.5 text-caption font-semibold ${s.isActive ? 'bg-selected text-brand' : 'bg-page text-fg-muted'}`}>
               {!s.isActive
                 ? t('alerts.paused')
                 : s.targetPrice !== null
@@ -101,6 +105,7 @@ export default async function AlertsPage() {
           </div>
         </div>
       ))}
+      </div>}
       {subscriptions.length > 0 && <p className="pt-2 text-center text-body-sm text-fg-muted">{rich('alerts.emptyWatching', { action: <span key="action" className="font-semibold">{t('product.trackPrice')}</span> })}</p>}
     </div>
   );
@@ -120,9 +125,9 @@ export default async function AlertsPage() {
     const old = !target && p.discount ? p.price / (1 - p.discount / 100) : null;
     return (
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="line-clamp-2 text-body font-medium">{p.product}</div>
+        <div className="line-clamp-2 text-body font-semibold">{p.product}</div>
         <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
-          <span className={`text-title-sm font-bold ${target ? 'text-brand' : 'text-danger'}`}>{formatMoney(p.price, p.currency)}</span>
+          <span className="text-title-sm font-bold">{formatMoney(p.price, p.currency)}</span>
           {old && <span className="text-body-sm text-fg-muted line-through">{formatMoney(old, p.currency)}</span>}
           {old && <span className="text-body-sm font-semibold text-danger">−{p.discount}%</span>}
         </div>
@@ -140,8 +145,8 @@ export default async function AlertsPage() {
     const { progress, left } = targetProgress(s.targetPrice, s.lowest.price);
     return (
       <div className="space-y-1">
-        <div className="h-1 overflow-hidden rounded-full bg-page">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <div className="h-1 bg-line">
+          <div className="h-full bg-brand" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
         <div className="text-caption text-fg-muted tabular-nums">
           {left > 0 ? t('alerts.toGo', { price: formatShown(left, s.lowest.currency, money).text }) : t('alerts.reached')}

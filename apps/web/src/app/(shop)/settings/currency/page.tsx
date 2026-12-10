@@ -1,4 +1,4 @@
-import { ChoiceRow } from '@/components/ChoiceRow';
+import { ChoiceRow, RadioDrop } from '@/components/ChoiceRow';
 import { listStyles as s, PageHeader } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
@@ -34,7 +34,8 @@ export default async function CurrencyPage() {
   return (
     <div className="mx-auto max-w-lg space-y-6">
       <PageHeader back="/settings/country" backLabel={t('nav.back')} title={t('currencySettings.title')} />
-      <form action={setCurrency} className="space-y-6">
+      <form action={setCurrency}>
+        <RadioDrop className="space-y-6">
         <section className="space-y-2">
           <h2 className={s.heading}>{t('currencySettings.display')}</h2>
           <div className={s.card}>
@@ -57,6 +58,7 @@ export default async function CurrencyPage() {
             <p className={s.hint}>{t('currencySettings.hint')}</p>
           </section>
         )}
+        </RadioDrop>
       </form>
     </div>
   );

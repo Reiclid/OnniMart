@@ -1,6 +1,7 @@
 import { productCard } from '@/components/ProductCard';
 import { ProductMasonry } from '@/components/ProductMasonry';
-import { PageHeader } from '@/components/ui';
+import { EmptyBoxScene } from '@/components/scenes';
+import { EmptyState, PageHeader } from '@/components/ui';
 import { getT } from '@/i18n/server';
 import { currentMoney, currentUser, recentlyViewed } from '@/lib/session';
 import { clearHistory } from '../../actions';
@@ -13,7 +14,7 @@ export default async function RecentlyViewedPage() {
   const viewed = await recentlyViewed(user);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader
         back={user ? '/profile' : '/'}
         backLabel={t('nav.back')}
@@ -28,7 +29,7 @@ export default async function RecentlyViewedPage() {
       />
       <p className="text-body-sm text-fg-muted">{t('viewed.hint')}</p>
       {viewed.length === 0 ? (
-        <p className="py-8 text-center text-body text-fg-muted">{t('viewed.empty')}</p>
+        <EmptyState scene={<EmptyBoxScene />}>{t('viewed.empty')}</EmptyState>
       ) : (
         <ProductMasonry items={viewed.map((p) => ({ card: productCard(p, t, money) }))} />
       )}

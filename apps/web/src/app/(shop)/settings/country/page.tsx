@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { CountryOptions } from '@/components/CountryOptions';
-import { listStyles as s, PageHeader } from '@/components/ui';
+import { listStyles as s, PageHeader, RowLink } from '@/components/ui';
 import { INTL_LOCALE } from '@/i18n';
 import { getI18n } from '@/i18n/server';
 import { convertPrice, countryList } from '@/lib/country';
@@ -34,13 +33,11 @@ export default async function CountrySettingsPage() {
       <section className="space-y-2">
         <h2 className={s.heading}>{t('countrySettings.currency')}</h2>
         <div className={s.card}>
-          <Link href="/settings/currency" className={`${s.row} ${s.link}`}>
-            <span className="flex-1">{t('countrySettings.pricesIn')}</span>
-            <span className={s.value}>
-              {auto ? t('currencySettings.auto') : new Intl.DisplayNames([intl], { type: 'currency' }).of(currency)} · {symbol}
-            </span>
-            <span aria-hidden className="text-fg-muted">›</span>
-          </Link>
+          <RowLink
+            href="/settings/currency"
+            label={t('countrySettings.pricesIn')}
+            value={`${auto ? t('currencySettings.auto') : new Intl.DisplayNames([intl], { type: 'currency' }).of(currency)} · ${symbol}`}
+          />
         </div>
         <p className={s.hint}>
           {t('countrySettings.currencyHint', { currency: symbol })}
