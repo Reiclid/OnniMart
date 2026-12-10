@@ -61,11 +61,9 @@ export const uk: Catalog = {
     cheapestAt: 'Найдешевше в {chain}',
   },
   product: {
-    moreChains: { one: 'Ще в {count} мережі — до {price}', few: 'Ще в {count} мережах — до {price}', many: 'Ще в {count} мережах — до {price}', other: 'Ще в {count} мережі — до {price}' },
     breadcrumb: 'Навігація',
     lowestPrice: 'Найнижча ціна — {chain}',
     packSize: 'Фасування',
-    bestHint: 'Найвигідніше за одиницю: {size}',
     best: 'найвигідніше',
     photos: 'Фото товару',
     photoOf: 'Фото {current} з {total}',

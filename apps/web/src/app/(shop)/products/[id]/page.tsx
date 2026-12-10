@@ -46,7 +46,6 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
   const country = await currentCountry();
   const home = COUNTRIES[country].currency;
   const { offers, cheapest, sizes, updatedAt, variant } = productView(product, v, home);
-  const bestSize = sizes.find((x) => x.best);
   const flavours = product.line?.products ?? [];
   // Валюта показу: головні цінники перераховано, під ними справжня ціна мережі (у БД — рідна валюта)
   const [user, { t, locale }, money] = await Promise.all([currentUser(), getI18n(), currentMoney(country)]);
@@ -65,9 +64,6 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
   const favourite = user ? await getFavouriteIds().then((r) => r.data.productIds.includes(product.id), () => false) : false;
   const { kind, title } = splitProductName(product.name, product.brand);
   const heart = 'press grid size-11 place-items-center border border-line-medium bg-surface';
-  // Решта мереж у тій самій валюті: «ще в 4 мережах — до 62,90 ₴»
-  const others = offers.filter((o) => o.currency === cheapest?.currency && o.currentPrice !== null).slice(1);
-  const dearest = others.length > 0 ? Math.max(...others.map((o) => o.currentPrice!)) : null;
 
   return (
     <div className="space-y-8 max-md:-mt-4">
@@ -111,27 +107,19 @@ export default async function ProductPage(props: PageProps<'/products/[id]'>) {
 
           {cheapest && hero && (
             <div>
-              <div className="text-body-sm text-fg-muted">{t('product.lowestPrice', { chain: cheapest.chainName })}</div>
+              <div className="sr-only">{t('product.lowestPrice', { chain: cheapest.chainName })}</div>
               <RollingNumber value={hero.text} className="text-[32px] leading-10 font-bold md:text-[40px] md:leading-12" />
               {/* Ціна за одиницю — у тій самій валюті; порожній рядок не зникає, щоб блок не стрибав */}
               <div className="text-body-sm text-fg-muted">
                 <RollingNumber value={formatUnitPrice(cheapest, money) || ' '} />
               </div>
               {hero.original && <div className="text-body-sm text-fg-muted tabular-nums">{t('chainRow.inStore', { price: hero.original })}</div>}
-              {dearest !== null && (
-                <div className="text-body-sm text-fg-muted tabular-nums">
-                  {t('product.moreChains', { count: others.length, price: formatShown(dearest, cheapest.currency, money).text })}
-                </div>
-              )}
             </div>
           )}
 
           {sizes.length > 1 && (
             <section className="space-y-2">
-              <h2 className="text-body-sm font-semibold text-fg-muted">
-                {t('product.packSize')}
-                {bestSize && <span className="ml-3 font-normal">{t('product.bestHint', { size: bestSize.label })}</span>}
-              </h2>
+              <h2 className="text-body-sm font-semibold text-fg-muted">{t('product.packSize')}</h2>
               <LensLinks
                 grid
                 label={t('product.packSize')}

@@ -60,11 +60,9 @@ export const en = {
     cheapestAt: 'Cheapest at {chain}',
   },
   product: {
-    moreChains: { one: '{count} more chain — up to {price}', other: '{count} more chains — up to {price}' },
     breadcrumb: 'Breadcrumb',
     lowestPrice: 'Lowest price — {chain}',
     packSize: 'Pack size',
-    bestHint: 'Best value per unit: {size}',
     best: 'best',
     photos: 'Product photos',
     photoOf: 'Photo {current} of {total}',

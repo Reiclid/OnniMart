@@ -539,10 +539,9 @@ function offers(p: LabProduct, k = 1) {
 }
 
 function BestPrice({ p, k, big = 32 }: { p: LabProduct; k: number; big?: number }) {
-  const list = offers(p, k), max = list[list.length - 1].price;
+  const list = offers(p, k);
   return (
     <div className="space-y-1">
-      <div className="text-[12px] font-semibold tracking-wide text-[#767676] uppercase">Найнижча ціна зараз</div>
       <div className="flex items-baseline gap-3">
         <span className="font-bold tabular-nums" style={{ fontSize: big }}>
           <Num text={fmt(list[0].price, p.currency)} />
@@ -550,9 +549,6 @@ function BestPrice({ p, k, big = 32 }: { p: LabProduct; k: number; big?: number 
         <span className="flex items-center gap-1 text-[14px] text-[#555]">
           {useStage().icons && <G name="store" size={16} />}у {p.chain}
         </span>
-      </div>
-      <div className="text-[13px] text-[#555] tabular-nums">
-        ще в {list.length - 1} мережах — до <Num text={fmt(max, p.currency)} />
       </div>
     </div>
   );
@@ -574,11 +570,10 @@ function Choose({ items, value, onChange, label, stretch }: { items: { label: st
 
 function Packs({ p, c }: { p: LabProduct; c: Choice }) {
   const per = PACKS.map((x) => (p.price * x.k * FLAVOURS[c.flavour].k) / x.litres);
-  const best = per.indexOf(Math.min(...per));
   const items = PACKS.map((x, i) => ({ label: x.label, sub: `${fmt(per[i], p.currency)}/л` }));
   return (
     <div className="space-y-2">
-      <div className="text-[13px] font-semibold text-[#555]">Фасування <span className="ml-3 font-normal">Найвигідніше за літр: {PACKS[best].label}</span></div>
+      <div className="text-[13px] font-semibold text-[#555]">Фасування</div>
       <Choose label="Фасування" items={items} value={c.pack} onChange={c.setPack} stretch />
     </div>
   );

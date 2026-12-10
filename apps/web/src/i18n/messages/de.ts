@@ -61,11 +61,9 @@ export const de: Catalog = {
     cheapestAt: 'Am günstigsten bei {chain}',
   },
   product: {
-    moreChains: { one: 'In {count} weiteren Kette — bis {price}', other: 'In {count} weiteren Ketten — bis {price}' },
     breadcrumb: 'Navigationspfad',
     lowestPrice: 'Bester Preis — {chain}',
     packSize: 'Packungsgröße',
-    bestHint: 'Am günstigsten pro Einheit: {size}',
     best: 'am günstigsten',
     photos: 'Produktfotos',
     photoOf: 'Foto {current} von {total}',
