@@ -11,7 +11,7 @@ describe('oklch', () => {
     }
   });
 
-  it('відомі значення: білий, чорний, синій бренду', () => {
+  it('відомі значення: білий, чорний, синій', () => {
     expect(hexToOklch('#ffffff').l).toBeCloseTo(1, 4);
     expect(hexToOklch('#000000').l).toBeCloseTo(0, 4);
     expect(oklchCss('#0c71c6')).toMatch(/^oklch\(5\d\.\d+% 0\.1\d+ 25\d\.\d+\)$/);
@@ -27,6 +27,7 @@ const TEXT_PAIRS: [string, string][] = [
   ['fg-muted', 'page'],
   ['brand', 'surface'],
   ['brand', 'selected'],
+  ['brand', 'brand-soft'],
   ['surface', 'brand'], // текст на синій кнопці й блоці ціни
   ['danger', 'surface'],
   ['surface', 'danger'], // бейдж знижки
@@ -45,9 +46,8 @@ describe('контраст WCAG AA', () => {
     for (const icon of ['icon', 'icon-muted']) expect(contrast(css(icon), css('surface'))).toBeGreaterThanOrEqual(3);
   });
 
-  // shortcut: accent (рамка фокусу й вибраного) на білому — 2.8 < 3 (WCAG 1.4.11). Колір із
-  // Figma; змінювати лише через Figma — AUDIT BUG-W02. Тест фіксує поточне значення.
-  it('accent на surface — відома проблема BUG-W02', () => {
-    expect(contrast(css('accent'), css('surface'))).toBeLessThan(3);
+  // Рамка поля, фокусу й вибраного (WCAG 1.4.11)
+  it.each(['accent', 'line-strong'])('%s на surface ≥ 3', (line) => {
+    expect(contrast(css(line), css('surface'))).toBeGreaterThanOrEqual(3);
   });
 });

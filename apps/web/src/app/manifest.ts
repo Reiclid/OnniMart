@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'OnniMart',
     start_url: '/',
     display: 'standalone',
-    background_color: primitives['slate/50'],
-    theme_color: primitives['slate/50'],
+    background_color: primitives.white,
+    theme_color: primitives.white,
     icons: [
       { src: '/pwa-icon/192', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/pwa-icon/512', sizes: '512x512', type: 'image/png', purpose: 'any' },
