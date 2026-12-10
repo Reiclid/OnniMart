@@ -35,7 +35,8 @@ function useSearchHidden(pathname: string) {
     // Поле шукаємо щоразу: після пошуку сторінка малює нове, а старого вже немає
     const check = () => {
       const field = document.querySelector(PAGE_SEARCH)?.parentElement;
-      setHidden(field ? field.getBoundingClientRect().bottom < 0 : window.scrollY > 160);
+      // Угорі сторінки поле видно завжди: під час переходу 4а його блок ще летить, і координатам віри нема
+      setHidden(window.scrollY > (field ? 0 : 160) && (!field || field.getBoundingClientRect().bottom < 0));
     };
     check();
     window.addEventListener('scroll', check, { passive: true });
