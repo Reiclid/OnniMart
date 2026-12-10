@@ -4,6 +4,11 @@ import { IMAGE_HOSTS } from "./src/lib/images";
 const nextConfig: NextConfig = {
   // Тунель для телефона (bun run share): dev-сервер інакше блокує HMR і dev-ресурси з чужого хоста
   allowedDevOrigins: ["*.trycloudflare.com"],
+  experimental: {
+    // Скільки секунд браузер показує сторінку без запиту: відвідану (dynamic) і наперед завантажену вкладку (static).
+    // Зміни покупця (обране, валюта, сповіщення) чистять цей кеш одразу — вони йдуть серверними діями
+    staleTimes: { dynamic: 30, static: 60 },
+  },
   images: {
     // Фото мереж (src/lib/images.ts): стиснені WebP з нашого домену замість оригіналів з десятка чужих
     remotePatterns: IMAGE_HOSTS.map((hostname) => ({ hostname })),

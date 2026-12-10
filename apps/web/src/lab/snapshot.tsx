@@ -5,7 +5,7 @@ const ROWS: [area: string, choice: string, frame: string, code: string][] = [
   ['Форма', 'Прямі кути, тонкі лінії, без тіней і пігулок', 'wf-product-mobile-7', 'design/tokens.ts'],
   ['Іконки', 'Набір 2: живі, з плямами кольору', 'icons-2', 'components/Glyph.tsx'],
   ['Таб-бар', 'Т1 «стрибок»', 'tabs-3', 'components/Nav.tsx'],
-  ['Перехід між вкладками', '4а тунель + різкість; запасний — 4в', 'tabs-4', 'components/TabDepth.tsx'],
+  ['Перехід між вкладками', '4а тунель + різкість; запасний — 4в', 'tabs-4', 'components/TabDepth.ts'],
   ['Перемикач, галочка, радіо', 'S3 «гумовий», C2 «штамп», R3 «крапля»', 'controls-2', 'Switch.tsx, ChoiceRow.tsx'],
   ['Країна й валюта', 'Список C «виростає з кнопки»', 'menus', 'components/GrowSelect.tsx'],
   ['Пошук', 'B «на весь екран»', 'menus', 'components/SearchField.tsx'],

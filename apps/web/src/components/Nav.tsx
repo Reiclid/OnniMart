@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n';
 import { parseCatalogFilters } from '@/lib/catalog-filters';
+import { reducedMotion } from '@/lib/spring';
 import { Glyph, type IconName } from './Glyph';
 import { SearchField } from './SearchField';
-import { TabDepth, type TabMove } from './TabDepth';
+import { arrive, leave, LEAVE_MS, prepare, type TabMove } from './TabDepth';
 
 const TABS: { href: string; label: MessageKey; icon: IconName }[] = [
   { href: '/', label: 'nav.home', icon: 'home' },
@@ -60,8 +61,17 @@ export function TabBar() {
   const searchHidden = useSearchHidden(pathname);
   // Натиснута вкладка й сторінка, з якої натиснули: щойно адреса змінилась, вірить уже їй
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
-  const move = useRef<TabMove | null>(null);
+  /** Перехід 4а, що почався дотиком до вкладки */
+  const move = useRef<{ d: TabMove; timer: ReturnType<typeof setTimeout> } | null>(null);
   const index = TABS.findIndex(({ href }) => (tapped?.from === pathname ? tapped.href === href : isActive(pathname, href)));
+
+  useLayoutEffect(() => {
+    if (!move.current) return;
+    clearTimeout(move.current.timer);
+    const { d } = move.current;
+    move.current = null;
+    arrive(d);
+  }, [pathname]);
 
   function openSearch() {
     const input = document.querySelector<HTMLInputElement>(`${PAGE_SEARCH} input[name="q"]`);
@@ -76,12 +86,22 @@ export function TabBar() {
       <Link
         key={href}
         href={href}
+        // Повністю наперед: дотик перемикає одразу, без очікування сервера (staleTimes у next.config.ts)
+        prefetch
         aria-current={active ? 'page' : undefined}
-        onClick={() => {
-          if (href === pathname) return;
+        onPointerDown={() => {
+          if (href !== pathname && !reducedMotion()) prepare();
+        }}
+        onClick={(e) => {
+          if (href === pathname || e.ctrlKey || e.metaKey || e.shiftKey) return;
           setTapped({ href, from: pathname });
+          if (reducedMotion()) return;
+          e.preventDefault();
+          clearTimeout(move.current?.timer);
           // Та сама вкладка з вкладеної сторінки — назад
-          move.current = { to: href, d: i > TABS.findIndex((x) => isActive(pathname, x.href)) ? 1 : -1 };
+          const d = i > TABS.findIndex((x) => isActive(pathname, x.href)) ? 1 : -1;
+          leave(d);
+          move.current = { d, timer: setTimeout(() => router.push(href), LEAVE_MS) };
         }}
         className={`${item} flex-1 ${active ? 'font-semibold text-brand' : 'text-fg-muted'} ${active && tapped?.href === href ? 'tab-jump' : ''}`}
       >
@@ -115,7 +135,6 @@ export function TabBar() {
         </div>
         {TABS.slice(2).map((x, i) => tab(x, i + 2))}
       </nav>
-      <TabDepth pathname={pathname} move={move} />
     </>
   );
 }
