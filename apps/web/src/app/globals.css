@@ -308,7 +308,9 @@ input:checked ~ .ck path {
 /* Стрічка категорій E3 (components/CategoryStrip.tsx). Ширина назви — за тонким накресленням (::before),
    тож вибрана наливається на місці й нікого не зсуває; їде лише .cat-track — одним шаром */
 .cat-strip {
-  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  /* Тло обов'язкове: у польоті (перехід 4а) стрічка — окремий шар, і без нього розмита копія лягає поверх різкої */
+  background: var(--color-surface);
+  /* Краї тануть під білим (тло сторінки), а не маскою: маску рухомої стрічки телефон рахує щокадру */
   &::before,
   &::after {
     content: '';
@@ -321,10 +323,12 @@ input:checked ~ .ck path {
   }
   &::before {
     left: 0;
+    background: linear-gradient(90deg, var(--color-surface), transparent 73%);
     mask-image: linear-gradient(90deg, #000 40%, transparent);
   }
   &::after {
     right: 0;
+    background: linear-gradient(-90deg, var(--color-surface), transparent 73%);
     mask-image: linear-gradient(-90deg, #000 40%, transparent);
   }
 }
@@ -341,23 +345,38 @@ input:checked ~ .ck path {
     white-space: nowrap;
     color: var(--color-fg-muted);
   }
-  a::before {
+  a::before,
+  a::after {
     content: attr(data-label);
+  }
+  a::before {
     visibility: hidden;
   }
-  span {
+  /* Тонка назва й жирна поверх: міняються прозорістю, а не накресленням — інакше текст складався б щокадру */
+  span,
+  a::after {
     position: absolute;
     left: 50%;
     translate: -50%;
     transition:
-      font-weight 0.22s,
-      scale 0.22s,
-      color 0.15s;
+      opacity 0.22s,
+      scale 0.22s;
+  }
+  a::after {
+    /* Для читача екрана назва — одна */
+    content: attr(data-label) / '';
+    font-weight: 800;
+    color: var(--color-brand);
+    opacity: 0;
+    scale: 0.9;
   }
   a[data-on] span {
-    font-weight: 800;
+    opacity: 0;
+    scale: 1.2;
+  }
+  a[data-on]::after {
+    opacity: 1;
     scale: 1.12;
-    color: var(--color-brand);
   }
   @media (hover: hover) {
     a:not([data-on]):hover span {
@@ -367,10 +386,10 @@ input:checked ~ .ck path {
 }
 /* Сервер ще малює нову категорію: риска біжить, а стара сторінка під стрічкою одразу блідне */
 .cat-line {
-  transition: width 0.25s var(--ease-standard);
+  transition: scale 0.25s var(--ease-standard);
 }
 .cat-strip[data-pending] .cat-line {
-  width: 64px;
+  scale: var(--wait, 4) 1;
   animation: cat-wait 0.9s ease-in-out infinite alternate;
 }
 .cat-strip ~ * {
@@ -388,9 +407,14 @@ input:checked ~ .ck path {
   }
 }
 
-/* Перехід 4а (components/TabDepth.tsx): копії блоків старої сторінки не програють своїх появ заново */
-.tab-depth * {
-  animation: none !important;
+/* Посилання чекає на сервер (components/LinkPending.tsx) */
+a:has([data-pending]) {
+  animation: link-wait 0.2s 0.08s both;
+}
+@keyframes link-wait {
+  to {
+    opacity: 0.45;
+  }
 }
 
 /* Фото проявляється після decode(); до того — плашка page */

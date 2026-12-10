@@ -4,6 +4,7 @@ import type { ListingSummaryDto, ProductSummaryDto } from '@/api/generated/model
 import type { T } from '@/i18n';
 import type { Money } from '@/lib/country';
 import { formatShown, splitProductName } from '@/lib/format';
+import { LinkPending } from './LinkPending';
 import { ProductImage } from './ui';
 
 export interface ProductCardData {
@@ -65,6 +66,7 @@ export function ProductCard({ card, motion }: { card: ProductCardData; motion?: 
       {(card.caption || card.note) && (
         <span className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</span>
       )}
+      <LinkPending />
     </Link>
   );
 }
@@ -85,6 +87,7 @@ export function ProductRow({ card, motion }: { card: ProductCardData; motion?: R
           <div className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</div>
         )}
       </div>
+      <LinkPending />
     </Link>
   );
 }
