@@ -9,6 +9,7 @@ import { useT } from '@/i18n/client';
 import { createDetector, isBarcode, type Detector } from '@/lib/barcode';
 import type { Money } from '@/lib/country';
 import { formatShown } from '@/lib/format';
+import { Glyph } from './Glyph';
 import { BellIcon, ProductImage, buttonStyles } from './ui';
 
 type Camera = 'starting' | 'on' | 'blocked';
@@ -112,8 +113,9 @@ export function BarcodeScanner({ money }: { money: Money }) {
       <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
 
       <div className="relative flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <button type="button" onClick={() => router.back()} aria-label={t('scanner.close')} className="grid size-11 place-items-center rounded-full bg-white/15">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        <button type="button" onClick={() => router.back()} aria-label={t('scanner.close')} className="grid size-11 place-items-center bg-white/15">
+          {/* Хрестик тут білий, а не тріадний червоний: під ним камера */}
+          <span className="contents [--tint-warm:currentColor]"><Glyph name="close" live /></span>
         </button>
         <h1 className="text-title-sm font-semibold">{t('scanner.title')}</h1>
         <button
@@ -122,27 +124,27 @@ export function BarcodeScanner({ money }: { money: Money }) {
           aria-label={t('scanner.flashlight')}
           aria-pressed={torch ?? undefined}
           disabled={torch === null}
-          className={`grid size-11 place-items-center rounded-full ${torch ? 'bg-white text-black' : 'bg-white/15'} disabled:opacity-0`}
+          className={`grid size-11 place-items-center ${torch ? 'bg-white text-black' : 'bg-white/15'} disabled:opacity-0`}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg>
+          <Glyph name="bolt" size={22} live />
         </button>
       </div>
 
       {camera !== 'blocked' && (
         <div className="relative mx-auto mt-16 flex w-[min(75vw,18rem)] flex-col items-center gap-6">
           <div className="relative aspect-[29/19] w-full">
-            {['left-0 top-0 border-l-4 border-t-4 rounded-tl-xl', 'right-0 top-0 border-r-4 border-t-4 rounded-tr-xl', 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-xl', 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-xl'].map((corner) => (
+            {['left-0 top-0 border-l-4 border-t-4', 'right-0 top-0 border-r-4 border-t-4', 'bottom-0 left-0 border-b-4 border-l-4', 'bottom-0 right-0 border-b-4 border-r-4'].map((corner) => (
               <span key={corner} className={`absolute size-10 border-accent ${corner}`} />
             ))}
-            {camera === 'on' && !found && <span className="absolute inset-x-4 top-1/2 h-0.5 rounded-full bg-brand shadow-[0_0_12px_var(--color-brand)]" />}
+            {camera === 'on' && !found && <span className="absolute inset-x-4 top-1/2 h-0.5 bg-brand shadow-[0_0_12px_var(--color-brand)]" />}
           </div>
           <p className="text-body font-semibold">{t(camera === 'starting' ? 'scanner.opening' : 'scanner.point')}</p>
         </div>
       )}
 
       {(camera === 'blocked' || found) && (
-        <div className="absolute inset-x-0 bottom-0 space-y-4 rounded-t-xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-fg">
-          <div className="mx-auto h-1 w-10 rounded-full bg-line" />
+        <div className="absolute inset-x-0 bottom-0 space-y-4 bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-fg">
+          <div className="mx-auto h-1 w-10 bg-line-medium" />
           {found ? (
             <FoundSheet found={found} money={money} onAgain={() => setFound(null)} />
           ) : (
@@ -178,7 +180,7 @@ function FoundSheet({ found, money, onAgain }: { found: Found; money: Money; onA
         <p className="line-clamp-2 text-body font-semibold">{product.name}</p>
       </div>
       {best && shown && (
-        <div className="flex items-center justify-between rounded-lg bg-selected p-4">
+        <div className="flex items-center justify-between bg-selected p-4">
           <span className="text-body font-semibold text-brand">{t('card.cheapestAt', { chain: best.minChain })}</span>
           <span className="text-right">
             <span className="block text-title font-bold">{shown.text}</span>
@@ -228,7 +230,7 @@ function FactsSheet({
       {suggestions.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-body-sm font-semibold text-fg-muted">{t('scanner.similarWithPrices')}</h2>
-          <div className="max-h-56 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+          <div className="max-h-56 divide-y divide-line overflow-y-auto border border-line-medium">
             {suggestions.map((s) => {
               const best = s.prices[0];
               return (
@@ -277,7 +279,7 @@ function ManualInput({ onPhoto, onCode, error }: { onPhoto: (file: File | undefi
           placeholder="4820017000277"
           aria-label={t('scanner.digits')}
           title={t('scanner.digitsHint')}
-          className="min-w-0 flex-1 rounded-md border border-line bg-surface px-4 text-body outline-none focus:border-accent"
+          className="min-w-0 flex-1 border border-line-strong bg-surface px-3 text-body outline-none focus:border-brand"
         />
         <button type="submit" className={buttonStyles.secondary}>
           {t('scanner.find')}

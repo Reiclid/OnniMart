@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { removePushDevice, sendTestPush } from '@/app/(shop)/actions';
 import type { DeviceDto } from '@/api/generated/model';
 import { useT } from '@/i18n/client';
+import { Toggle } from './Switch';
 import { listStyles as s } from './ui';
 import { usePush } from './usePush';
 
@@ -42,21 +43,12 @@ export function PushControls({ publicKey, devices, middle }: { publicKey: string
         <div className={s.card}>
           <label className={s.row}>
             <span className="flex-1">{t('settings.push')}</span>
-            <span className="relative inline-flex shrink-0">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={state === 'on'}
-                disabled={busy || !['on', 'off'].includes(state)}
-                onChange={(e) => void toggle(e.currentTarget.checked)}
-                aria-label={t('settings.push')}
-                className="peer h-6.5 w-11 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors duration-(--duration-fast) ease-standard checked:bg-brand disabled:cursor-default disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute top-0.75 left-0.75 size-5 rounded-full bg-surface shadow-floating transition-[translate] duration-(--duration-spring-snappy) ease-spring-snappy peer-checked:translate-x-4.5"
-              />
-            </span>
+            <Toggle
+              checked={state === 'on'}
+              disabled={busy || !['on', 'off'].includes(state)}
+              onChange={(e) => void toggle(e.currentTarget.checked)}
+              aria-label={t('settings.push')}
+            />
           </label>
           {state === 'on' && push.endpoint && (
             <button

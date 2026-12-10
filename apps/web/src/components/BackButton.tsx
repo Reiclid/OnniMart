@@ -12,7 +12,7 @@ export function BackButton({ fallback, label, className = '' }: { fallback: stri
       type="button"
       onClick={back}
       aria-label={label}
-      className={`press grid size-11 place-items-center rounded-full border border-line bg-surface text-icon shadow-floating ${className}`}
+      className={`press grid size-11 place-items-center border border-line-medium bg-surface text-icon ${className}`}
     >
       <ChevronLeftIcon width={22} height={22} />
     </button>

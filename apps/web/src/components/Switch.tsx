@@ -1,25 +1,33 @@
 'use client';
 
+import { useState, type ComponentProps } from 'react';
+
 /**
- * Перемикач (Figma: Toggle on/off, 44 × 26): зміна одразу надсилає свою форму.
- * Кружок їде пружиною snappy, фон перетікає за `fast` (docs/07-motion.md §4.6).
+ * Перемикач S3 (docs/07-motion.md §4.6): квадратний бігунок сплющується на ходу, акцент заливає рамку
+ * слідом за ним. Рух — лише після дотику: `data-touched` не дає йому програтись під час завантаження.
  */
-export function Switch({ name, defaultChecked, label }: { name: string; defaultChecked: boolean; label: string }) {
+export function Toggle({ onChange, ...props }: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
+  const [touched, setTouched] = useState(false);
   return (
-    <span className="relative inline-flex shrink-0">
+    <span className="sw" data-touched={touched || undefined}>
       <input
+        {...props}
         type="checkbox"
         role="switch"
-        name={name}
-        defaultChecked={defaultChecked}
-        aria-label={label}
-        onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="peer h-6.5 w-11 cursor-pointer appearance-none rounded-full bg-line-strong transition-colors duration-(--duration-fast) ease-standard checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        onChange={(e) => {
+          setTouched(true);
+          onChange?.(e);
+        }}
       />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute top-0.75 left-0.75 size-5 rounded-full bg-surface shadow-floating transition-[translate] duration-(--duration-spring-snappy) ease-spring-snappy peer-checked:translate-x-4.5"
-      />
+      <span aria-hidden className="sw-box">
+        <span className="sw-fill" />
+        <span className="sw-thumb" />
+      </span>
     </span>
   );
+}
+
+/** Перемикач у формі: зміна одразу надсилає її */
+export function Switch({ name, defaultChecked, label }: { name: string; defaultChecked: boolean; label: string }) {
+  return <Toggle name={name} defaultChecked={defaultChecked} aria-label={label} onChange={(e) => e.currentTarget.form?.requestSubmit()} />;
 }

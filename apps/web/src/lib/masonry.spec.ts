@@ -18,7 +18,7 @@ describe('estimateCardHeight', () => {
   it('довга назва — на рядок вища; без ціни й підпису — нижча', () => {
     const short = estimateCardHeight({ name: 'Coca-Cola 0,5 л', price: 30, caption: 'Cheapest at NOVUS' });
     const long = estimateCardHeight({ name: 'Coca-Cola Original Taste 1,25 л', price: 30, caption: 'Cheapest at NOVUS' });
-    expect(long - short).toBe(21);
+    expect(long - short).toBe(18);
     expect(estimateCardHeight({ name: 'Coca-Cola 0,5 л', price: null, caption: '' })).toBeLessThan(short);
   });
 });

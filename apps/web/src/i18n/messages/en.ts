@@ -40,6 +40,7 @@ export const en = {
     close: 'Close',
   },
   home: {
+    updated: { one: 'Prices from {count} chain · updated {when}', other: 'Prices from {count} chains · updated {when}' },
     hotDeals: 'Hot deals',
     noDeals: 'No deals right now.',
     forYou: 'For you',
@@ -48,6 +49,7 @@ export const en = {
   },
   catalog: {
     title: 'Catalog',
+    count: { one: '{count} product', other: '{count} products' },
     resultsFor: 'Results for {q}',
     empty: 'Nothing found. Try another name or the barcode digits.',
     loadingMore: 'Loading more…',
@@ -58,9 +60,11 @@ export const en = {
     cheapestAt: 'Cheapest at {chain}',
   },
   product: {
+    moreChains: { one: '{count} more chain — up to {price}', other: '{count} more chains — up to {price}' },
     breadcrumb: 'Breadcrumb',
     lowestPrice: 'Lowest price · {chain}',
     packSize: 'Pack size',
+    bestHint: 'the dot marks the best value',
     best: 'best',
     photos: 'Product photos',
     photoOf: 'Photo {current} of {total}',
@@ -68,6 +72,8 @@ export const en = {
     trackPrice: 'Track price',
     anyDiscount: 'Any discount in any chain',
     belowPrice: 'Below a price',
+    targetWhole: 'Whole part of the price',
+    targetCents: 'Cents',
     targetPrice: 'Target price',
     startTracking: 'Start tracking {variant}',
     signInToTrack: 'Sign in to track this price',
@@ -159,6 +165,9 @@ export const en = {
     noticeTarget: 'Below your target {target}',
   },
   settings: {
+    appearance: 'Appearance',
+    dense: 'Dense catalog',
+    denseHint: 'Products in rows instead of two columns — more on the screen.',
     title: 'Settings',
     notifications: 'Notifications',
     push: 'Push notifications',
@@ -261,5 +270,10 @@ export const en = {
     continue: 'Continue',
     interests: 'What do you buy?',
     done: 'Done',
+  },
+  notFound: {
+    text: 'There is no such page. Maybe the product is gone from the shelves.',
+    home: 'Go to the home page',
+    spin: 'Spin the top',
   },
 } as const;

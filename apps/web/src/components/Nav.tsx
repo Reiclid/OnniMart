@@ -2,18 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n';
 import { parseCatalogFilters } from '@/lib/catalog-filters';
+import { Glyph, type IconName } from './Glyph';
 import { SearchField } from './SearchField';
-import { BellIcon, GridIcon, HomeIcon, SearchIcon, UserIcon } from './ui';
+import { TabDepth, type TabMove } from './TabDepth';
 
-const TABS: { href: string; label: MessageKey; Icon: typeof HomeIcon }[] = [
-  { href: '/', label: 'nav.home', Icon: HomeIcon },
-  { href: '/products', label: 'nav.catalog', Icon: GridIcon },
-  { href: '/alerts', label: 'nav.alerts', Icon: BellIcon },
-  { href: '/profile', label: 'nav.profile', Icon: UserIcon },
+const TABS: { href: string; label: MessageKey; icon: IconName }[] = [
+  { href: '/', label: 'nav.home', icon: 'home' },
+  { href: '/products', label: 'nav.catalog', icon: 'catalog' },
+  { href: '/alerts', label: 'nav.alerts', icon: 'bell' },
+  { href: '/profile', label: 'nav.profile', icon: 'user' },
 ];
 
 /** Активна вкладка: Home — лише "/", решта — разом із вкладеними сторінками */
@@ -29,90 +30,92 @@ const PAGE_SEARCH = 'main form[role="search"]';
  */
 function useSearchHidden(pathname: string) {
   const [hidden, setHidden] = useState(false);
+  const query = useSearchParams().toString();
   useEffect(() => {
-    const field = document.querySelector(PAGE_SEARCH);
-    if (!field) {
-      const onScroll = () => setHidden(window.scrollY > 160);
-      onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
-      return () => window.removeEventListener('scroll', onScroll);
-    }
-    const observer = new IntersectionObserver(([entry]) => setHidden(!entry.isIntersecting && entry.boundingClientRect.top < 0));
-    observer.observe(field);
-    return () => observer.disconnect();
-  }, [pathname]);
+    // Поле шукаємо щоразу: після пошуку сторінка малює нове, а старого вже немає
+    const check = () => {
+      const field = document.querySelector(PAGE_SEARCH)?.parentElement;
+      setHidden(field ? field.getBoundingClientRect().bottom < 0 : window.scrollY > 160);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, [pathname, query]);
   return hidden;
 }
 
-const button =
-  'press grid size-13 shrink-0 place-items-center rounded-lg border shadow-floating transition-colors duration-(--duration-fast) ease-standard [--press-scale:0.92]';
-const idle = 'border-line bg-surface/90 text-icon backdrop-blur';
-
-/** Ряд 300 px: 4 кнопки по 52 — відступ (300 − 208) / 3; з пошуком 5 кнопок — (300 − 260) / 4 */
-const GAP_FOUR = 92 / 3;
-const GAP_FIVE = 10;
+const item =
+  'press flex min-w-0 flex-col items-center gap-0.5 pt-2 pb-1.5 text-caption transition-colors duration-(--duration-base) [--press-scale:0.94]';
 
 /**
- * Нижня навігація на телефоні (Figma: Tab bar): окремі квадратні кнопки без підписів у ряд
- * 300 px. Коли поле пошуку сховалось, посередині виростає кнопка пошуку, відступи стискаються.
+ * Нижня навігація на телефоні: панель на всю ширину, іконка й підпис. Вкладка стає активною одразу на
+ * дотик, ще до відповіді сервера, і підстрибує (T1); сторінка змінюється переходом 4а (TabDepth). Коли
+ * поле пошуку сховалось, посередині розсувається кнопка пошуку.
  */
 export function TabBar() {
   const pathname = usePathname();
   const router = useRouter();
   const t = useT();
   const searchHidden = useSearchHidden(pathname);
-  const gap = searchHidden ? GAP_FIVE : GAP_FOUR;
+  // Натиснута вкладка й сторінка, з якої натиснули: щойно адреса змінилась, вірить уже їй
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+  const move = useRef<TabMove | null>(null);
+  const index = TABS.findIndex(({ href }) => (tapped?.from === pathname ? tapped.href === href : isActive(pathname, href)));
 
   function openSearch() {
     const input = document.querySelector<HTMLInputElement>(`${PAGE_SEARCH} input[name="q"]`);
     if (!input) return router.push('/products');
     // Фокус одразу в обробнику дотику — інакше iOS не покаже клавіатуру
     input.focus({ preventScroll: true });
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   }
 
-  const tab = ({ href, label, Icon }: (typeof TABS)[number]) => {
-    const active = isActive(pathname, href);
+  const tab = ({ href, label, icon }: (typeof TABS)[number], i: number) => {
+    const active = i === index;
     return (
       <Link
         key={href}
         href={href}
-        aria-label={t(label)}
         aria-current={active ? 'page' : undefined}
-        className={`${button} ${active ? 'border-brand bg-brand text-white' : idle}`}
+        onClick={() => {
+          if (href === pathname) return;
+          setTapped({ href, from: pathname });
+          // Та сама вкладка з вкладеної сторінки — назад
+          move.current = { to: href, d: i > TABS.findIndex((x) => isActive(pathname, x.href)) ? 1 : -1 };
+        }}
+        className={`${item} flex-1 ${active ? 'font-semibold text-brand' : 'text-fg-muted'} ${active && tapped?.href === href ? 'tab-jump' : ''}`}
       >
-        {/* Нова вкладка: іконка «вискакує» 0,9 → 1 (клас з'являється лише в момент переходу) */}
-        <Icon width={24} height={24} className={active ? 'pop-in' : undefined} />
+        <span className="tab-icon grid h-7 place-items-center">
+          <Glyph name={icon} size={22} live />
+        </span>
+        <span className="tab-label max-w-full truncate px-1">{t(label)}</span>
       </Link>
     );
   };
 
   return (
-    <nav
-      aria-label={t('nav.main')}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center pb-[calc(env(safe-area-inset-bottom)+12px)] md:hidden"
-    >
-      <div
-        style={{ gap }}
-        className="pointer-events-auto flex w-75 items-center justify-center transition-[gap] duration-(--duration-spring-snappy) ease-spring-snappy"
+    <>
+      <nav
+        aria-label={t('nav.main')}
+        className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line-medium bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {TABS.slice(0, 2).map(tab)}
-        {/* Пошук виростає з нуля посередині; від'ємний відступ гасить зайвий gap, поки її немає */}
+        {TABS.slice(0, 2).map((x, i) => tab(x, i))}
         <div
           inert={!searchHidden}
-          style={{ marginLeft: searchHidden ? 0 : -gap }}
-          className={`flex justify-center transition-[width,margin,opacity,scale] duration-(--duration-spring-snappy) ease-spring-snappy ${
-            searchHidden ? 'w-13 opacity-100' : 'pointer-events-none w-0 scale-50 opacity-0'
+          className={`flex min-w-0 basis-0 justify-center overflow-hidden transition-[flex-grow,opacity] duration-(--duration-spring-snappy) ease-spring-snappy ${
+            searchHidden ? 'grow opacity-100' : 'grow-0 opacity-0'
           }`}
         >
-          <button type="button" onClick={openSearch} aria-label={t('nav.search')} className={`${button} ${idle}`}>
-            <SearchIcon width={24} height={24} />
+          <button type="button" onClick={openSearch} className={`${item} w-full text-fg-muted`}>
+            <span className="grid h-7 place-items-center">
+              <Glyph name="search" size={22} live />
+            </span>
+            <span className="max-w-full truncate px-1">{t('nav.search')}</span>
           </button>
         </div>
-        {TABS.slice(2).map(tab)}
-      </div>
-    </nav>
+        {TABS.slice(2).map((x, i) => tab(x, i + 2))}
+      </nav>
+      <TabDepth pathname={pathname} move={move} />
+    </>
   );
 }
 
@@ -131,7 +134,7 @@ export function NavLinks() {
       key={href}
       href={href}
       aria-current={isActive(pathname, href) ? 'page' : undefined}
-      className={`text-body-sm font-semibold ${isActive(pathname, href) ? 'text-brand' : 'text-fg-muted hover:text-fg'}`}
+      className={`text-body-sm ${isActive(pathname, href) ? 'font-semibold text-brand' : 'text-fg hover:text-brand'}`}
     >
       {t(label)}
     </Link>

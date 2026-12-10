@@ -41,7 +41,7 @@ export function ProductImage({
   const layers = ready && ready !== current && !failed.includes(ready) ? [ready, current] : [current];
 
   return (
-    <div className={`relative overflow-hidden rounded-md bg-page ${className}`}>
+    <div className={`relative overflow-hidden bg-page ${className}`}>
       {current ? (
         layers.map(
           (url) =>
@@ -80,8 +80,8 @@ export function ProductImage({
 function PhotoPlaceholder() {
   return (
     <div className="absolute inset-0 grid place-items-center text-line-strong">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-1/3 max-h-16 max-w-16 min-h-4 min-w-4">
-        <rect x="3" y="4" width="18" height="16" rx="3" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden className="size-1/3 max-h-16 max-w-16 min-h-4 min-w-4">
+        <rect x="3" y="4" width="18" height="16" />
         <circle cx="8.5" cy="9.5" r="1.5" />
         <path d="m4 18 5-5 3 3 3.5-3.5L20 17" />
       </svg>

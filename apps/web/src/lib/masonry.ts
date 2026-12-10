@@ -14,8 +14,8 @@ export function masonryColumns(heights: number[], columns = 2): number[][] {
   return out;
 }
 
-/** Картка на телефоні (≈ 140 px тексту, Body/M): ~20 символів у рядку назви */
-const CHARS_PER_LINE = 20;
+/** Картка на телефоні (≈ 170 px, Body/S): ~25 символів у рядку назви */
+const CHARS_PER_LINE = 25;
 
 /** Скільки рядків займе назва (до 2 — line-clamp): перенос за словами, як у браузері */
 export function nameLines(name: string): number {
@@ -35,8 +35,8 @@ export function nameLines(name: string): number {
 /** Оцінка висоти картки, px: фото + назва (1–2 рядки) + ціна + мережа */
 export function estimateCardHeight(card: { name: string; price: number | null; caption: string; note?: string }): number {
   return (
-    20 + 140 + 10 + nameLines(card.name) * 21 +
-    (card.price !== null ? 8 + 22 : 0) +
-    (card.caption || card.note ? 8 + 18 : 0)
+    173 + 6 + nameLines(card.name) * 18 +
+    (card.price !== null ? 6 + 22 : 0) +
+    (card.caption || card.note ? 6 + 18 : 0)
   );
 }

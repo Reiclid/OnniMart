@@ -41,6 +41,7 @@ export const uk: Catalog = {
     close: 'Закрити',
   },
   home: {
+    updated: { one: 'Ціни {count} мережі · оновлено {when}', few: 'Ціни {count} мереж · оновлено {when}', many: 'Ціни {count} мереж · оновлено {when}', other: 'Ціни {count} мережі · оновлено {when}' },
     hotDeals: 'Гарячі знижки',
     noDeals: 'Зараз знижок немає.',
     forYou: 'Для вас',
@@ -49,6 +50,7 @@ export const uk: Catalog = {
   },
   catalog: {
     title: 'Каталог',
+    count: { one: '{count} товар', few: '{count} товари', many: '{count} товарів', other: '{count} товару' },
     resultsFor: 'Результати для «{q}»',
     empty: 'Нічого не знайдено. Спробуйте іншу назву або цифри штрихкоду.',
     loadingMore: 'Завантажуємо ще…',
@@ -59,9 +61,11 @@ export const uk: Catalog = {
     cheapestAt: 'Найдешевше в {chain}',
   },
   product: {
+    moreChains: { one: 'Ще в {count} мережі — до {price}', few: 'Ще в {count} мережах — до {price}', many: 'Ще в {count} мережах — до {price}', other: 'Ще в {count} мережі — до {price}' },
     breadcrumb: 'Навігація',
     lowestPrice: 'Найнижча ціна · {chain}',
     packSize: 'Фасування',
+    bestHint: 'крапка — найвигідніше за одиницю',
     best: 'найвигідніше',
     photos: 'Фото товару',
     photoOf: 'Фото {current} з {total}',
@@ -69,6 +73,8 @@ export const uk: Catalog = {
     trackPrice: 'Стежити за ціною',
     anyDiscount: 'Будь-яка знижка в будь-якій мережі',
     belowPrice: 'Нижче за ціну',
+    targetWhole: 'Ціла частина ціни',
+    targetCents: 'Копійки',
     targetPrice: 'Цільова ціна',
     startTracking: 'Стежити: {variant}',
     signInToTrack: 'Увійдіть, щоб стежити за ціною',
@@ -165,6 +171,9 @@ export const uk: Catalog = {
     noticeTarget: 'Нижче вашої цілі {target}',
   },
   settings: {
+    appearance: 'Вигляд',
+    dense: 'Щільний каталог',
+    denseHint: 'Товари рядками замість двох колонок — більше на екрані.',
     title: 'Налаштування',
     notifications: 'Сповіщення',
     push: 'Push-сповіщення',
@@ -267,5 +276,10 @@ export const uk: Catalog = {
     continue: 'Далі',
     interests: 'Що ви купуєте?',
     done: 'Готово',
+  },
+  notFound: {
+    text: 'Такої сторінки немає. Можливо, товар зник з полиць.',
+    home: 'На головну',
+    spin: 'Розкрутити дзигу',
   },
 };

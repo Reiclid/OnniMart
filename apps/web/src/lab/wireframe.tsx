@@ -3,7 +3,8 @@
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LabProduct } from './card';
 import { Glyph, type IconName } from './icons';
-import { LensTabs, Odometer, ReelGroup } from './motion';
+import { ReelGroup } from '@/components/Reel';
+import { LensTabs, Odometer } from './motion';
 import { accentVars, type PaletteName } from './accent';
 import { customVars, useAccent } from './wheel';
 import { medeoSans } from './fonts';
@@ -660,11 +661,8 @@ function History({ h = 150 }: { h?: number }) {
   );
 }
 
-const KOP = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, '0'));
-
 export function Track({ p, k }: { p: LabProduct; k: number }) {
   const top = Math.ceil(p.price * k);
-  const whole = Array.from({ length: top }, (_, i) => String(i + 1));
   const [any, setAny] = useState(true);
   const [w, setW] = useState(Math.max(0, Math.floor(top * 0.85) - 1));
   const [c, setC] = useState(0);
@@ -703,8 +701,8 @@ export function Track({ p, k }: { p: LabProduct; k: number }) {
             rows={5}
             suffix={p.currency === 'EUR' ? '€' : '₴'}
             reels={[
-              { label: p.currency === 'EUR' ? 'Євро' : 'Гривні', items: whole.map((x) => x.padStart(String(top).length, '\u2007')), value: Math.min(w, whole.length - 1), onChange: setW, width: 48 },
-              { label: p.currency === 'EUR' ? 'Центи' : 'Копійки', items: KOP, value: c, onChange: setC, width: 40 },
+              { label: p.currency === 'EUR' ? 'Євро' : 'Гривні', count: top, item: (i) => String(i + 1).padStart(String(top).length, '\u2007'), value: Math.min(w, top - 1), onChange: setW, width: 48 },
+              { label: p.currency === 'EUR' ? 'Центи' : 'Копійки', count: 100, item: (i) => String(i).padStart(2, '0'), value: c, onChange: setC, width: 40 },
             ]}
           />
         </div>

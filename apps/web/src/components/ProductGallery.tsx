@@ -61,7 +61,7 @@ export function ProductGallery({ images, fallback = [] }: { images: readonly str
           aria-label={t('product.photos')}
           tabIndex={many ? 0 : undefined}
           onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-          className="flex snap-x snap-mandatory overflow-x-auto rounded-md [scrollbar-width:none]"
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         >
           {(many ? slides : [slides[0] ?? null]).map((url, i) => (
             // Ключ — позиція: перше фото міняється на місці, і ProductImage робить перетікання
@@ -70,7 +70,7 @@ export function ProductGallery({ images, fallback = [] }: { images: readonly str
             </div>
           ))}
         </div>
-        {many && <span aria-hidden className="absolute right-3 bottom-3 rounded-full border border-line bg-surface/90 px-2.5 py-1 text-caption font-semibold tabular-nums md:hidden">
+        {many && <span aria-hidden className="absolute right-3 bottom-3 border border-line-medium bg-surface px-2 py-1 text-caption font-semibold tabular-nums md:hidden">
           {current + 1} / {slides.length}
         </span>}
       </div>
@@ -82,7 +82,7 @@ export function ProductGallery({ images, fallback = [] }: { images: readonly str
             aria-label={label(i)}
             aria-current={i === current ? 'true' : undefined}
             onClick={() => go(i)}
-            className={`press size-16 shrink-0 overflow-hidden rounded-md ${i === current ? 'border-2 border-accent' : 'border border-line hover:border-line-strong'}`}
+            className={`press size-16 shrink-0 overflow-hidden ${i === current ? 'border-2 border-brand' : 'border border-line hover:border-line-strong'}`}
           >
             <ProductImage src={url} onFail={drop} className="size-full" />
           </button>

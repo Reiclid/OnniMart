@@ -11,6 +11,8 @@ export const INTERESTS_COOKIE = 'onnimart_interests';
 export const CURRENCY_COOKIE = 'onnimart_currency';
 /** Популярні валюти — першими у виборі (Figma 21) */
 export const POPULAR_CURRENCIES = ['UAH', 'EUR', 'USD', 'GBP', 'PLN'];
+/** Щільний каталог: товари рядками замість двох колонок */
+export const DENSE_COOKIE = 'onnimart_dense';
 /** Онбординг пройдено або пропущено — більше не показуємо */
 export const ONBOARDED_COOKIE = 'onnimart_onboarded';
 export const ONBOARDING_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;

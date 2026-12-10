@@ -36,11 +36,11 @@ export function PushPrompt({ publicKey, next }: { publicKey: string; next: strin
       </div>
 
       <div className="flex flex-1 flex-col justify-center gap-6 pb-8">
-        <div aria-hidden className="space-y-2.5 rounded-xl bg-selected px-4 py-5">
+        <div aria-hidden className="space-y-2 bg-selected p-3">
           <Sample title={t('push.example1Title')} body={t('push.example1Body')} time={t('push.now')} />
           <Sample title={t('push.example2Title')} body={t('push.example2Body')} time={t('push.hoursAgo', { count: 2 })} />
         </div>
-        <h1 className="text-display font-bold whitespace-pre-line">{t('push.title')}</h1>
+        <h1 className="heading text-display whitespace-pre-line">{t('push.title')}</h1>
         {push.state === 'install' && <p className="text-body text-fg-muted">{t('push.iosInstall')}</p>}
       </div>
 
@@ -56,8 +56,8 @@ export function PushPrompt({ publicKey, next }: { publicKey: string; next: strin
 /** Як виглядатиме сповіщення на екрані телефона */
 function Sample({ title, body, time }: { title: string; body: string; time: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-surface px-3.5 py-3 shadow-floating">
-      <span className="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-brand text-title-sm font-bold text-white">O</span>
+    <div className="flex items-center gap-3 border border-line-medium bg-surface px-3 py-2.5">
+      <span className="grid size-9.5 shrink-0 place-items-center heading bg-brand text-title-sm text-white">O</span>
       <div className="min-w-0 flex-1">
         <p className="flex justify-between gap-2 text-body font-semibold">
           <span className="truncate">{title}</span>

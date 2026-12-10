@@ -41,6 +41,7 @@ export const de: Catalog = {
     close: 'Schließen',
   },
   home: {
+    updated: { one: 'Preise von {count} Kette · aktualisiert {when}', other: 'Preise von {count} Ketten · aktualisiert {when}' },
     hotDeals: 'Top-Angebote',
     noDeals: 'Gerade keine Angebote.',
     forYou: 'Für dich',
@@ -49,6 +50,7 @@ export const de: Catalog = {
   },
   catalog: {
     title: 'Katalog',
+    count: { one: '{count} Produkt', other: '{count} Produkte' },
     resultsFor: 'Ergebnisse für „{q}“',
     empty: 'Nichts gefunden. Versuche einen anderen Namen oder die Barcode-Ziffern.',
     loadingMore: 'Weitere werden geladen…',
@@ -59,9 +61,11 @@ export const de: Catalog = {
     cheapestAt: 'Am günstigsten bei {chain}',
   },
   product: {
+    moreChains: { one: 'In {count} weiteren Kette — bis {price}', other: 'In {count} weiteren Ketten — bis {price}' },
     breadcrumb: 'Navigationspfad',
     lowestPrice: 'Bester Preis · {chain}',
     packSize: 'Packungsgröße',
+    bestHint: 'der Punkt ist am günstigsten',
     best: 'am günstigsten',
     photos: 'Produktfotos',
     photoOf: 'Foto {current} von {total}',
@@ -69,6 +73,8 @@ export const de: Catalog = {
     trackPrice: 'Preis beobachten',
     anyDiscount: 'Jeder Rabatt in jeder Kette',
     belowPrice: 'Unter einem Preis',
+    targetWhole: 'Ganzer Betrag',
+    targetCents: 'Cent',
     targetPrice: 'Zielpreis',
     startTracking: 'Beobachten: {variant}',
     signInToTrack: 'Anmelden, um den Preis zu beobachten',
@@ -160,6 +166,9 @@ export const de: Catalog = {
     noticeTarget: 'Unter Ihrem Zielpreis {target}',
   },
   settings: {
+    appearance: 'Darstellung',
+    dense: 'Dichter Katalog',
+    denseHint: 'Produkte in Zeilen statt in zwei Spalten — mehr auf dem Bildschirm.',
     title: 'Einstellungen',
     notifications: 'Benachrichtigungen',
     push: 'Push-Benachrichtigungen',
@@ -262,5 +271,10 @@ export const de: Catalog = {
     continue: 'Weiter',
     interests: 'Was kaufst du?',
     done: 'Fertig',
+  },
+  notFound: {
+    text: 'Diese Seite gibt es nicht. Vielleicht ist das Produkt aus dem Regal verschwunden.',
+    home: 'Zur Startseite',
+    spin: 'Kreisel drehen',
   },
 };
