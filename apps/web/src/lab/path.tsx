@@ -49,10 +49,11 @@ const NODES: Node[] = [
   { id: 'tabs', open: 'tabs', title: 'Рух · вкладки', sub: 'A B D ближчі, але не вразили', status: 'partial', x: 5610, y: 40 },
   { id: 'tabs2', open: 'tabs-2', title: 'Рух · вкладки 2', sub: 'обрано 3 «з глибини»', status: 'partial', x: 5940, y: 40 },
   { id: 'tabs3', open: 'tabs-3', title: 'Рух · глибина', sub: 'кращі 3, 3а, 3в; таб-бар Т1', status: 'partial', x: 6270, y: 40 },
-  { id: 'tabs4', open: 'tabs-4', title: 'Рух · вкладки 4', sub: 'тунель+різкість, щодня, з вкладки, шари', status: 'alive', x: 6600, y: 40 },
+  { id: 'tabs4', open: 'tabs-4', title: 'Рух · вкладки 4', sub: 'обрано 4а; 4в — запасний', status: 'alive', x: 6600, y: 40 },
   { id: 'controls', open: 'controls', title: 'Свої перемикачі', sub: 'обрано S2 S3 C2 R3', status: 'partial', x: 5610, y: 200 },
   { id: 'controls2', open: 'controls-2', title: 'Перемикачі 2', sub: 'обрано S3, C2, R3 — у сторінках', status: 'alive', x: 5940, y: 200 },
-  { id: 'next', open: 'tabs-4', title: 'далі', sub: 'фото; кольори на десктоп', planned: true, x: 6930, y: 200 },
+  { id: 'snapshot', open: 'snapshot', title: 'Зріз 10.12', sub: 'усе обране — у застосунку', status: 'alive', x: 6930, y: 200 },
+  { id: 'next', open: 'snapshot', title: 'далі', sub: 'серце на картці, «поділитися»', planned: true, x: 7260, y: 200 },
 ];
 
 const EDGES: Edge[] = [
@@ -75,7 +76,7 @@ const EDGES: Edge[] = [
   { from: 'palette2', to: 'wheel', label: '+ коло' },
   { from: 'wheel', to: 'wf7' },
   { from: 'wf6o', to: 'wf7', label: 'свій тон' },
-  { from: 'wf7', to: 'next' },
+  { from: 'wf7', to: 'snapshot' },
   { from: 'type', to: 'glyphs', label: '+ свої літери' },
   { from: 'type', to: 'type2', label: '+ навколо «Етикетки»' },
   { from: 'type2', to: 'roles', label: '+ окремо за ролями' },
@@ -90,9 +91,10 @@ const EDGES: Edge[] = [
   { from: 'tabs2', to: 'tabs3', label: '+ доробки глибини' },
   { from: 'controls', to: 'controls2', label: '+ сміливіше 3D' },
   { from: 'tabs3', to: 'tabs4', label: '+ коло 4' },
-  { from: 'tabs4', to: 'next' },
-  { from: 'controls2', to: 'next' },
-  { from: 'wf6s', to: 'next' },
+  { from: 'tabs4', to: 'snapshot' },
+  { from: 'controls2', to: 'snapshot' },
+  { from: 'wf6s', to: 'snapshot' },
+  { from: 'snapshot', to: 'next' },
 ];
 
 /** Карта шляху: які гілки пробували, які стали тупиком і звідки розвиваємось далі. Клік — до фрейму. */
