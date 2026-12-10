@@ -63,7 +63,7 @@ export function ProductCard({ card, motion }: { card: ProductCardData; motion?: 
       <Price card={card} size="text-title-sm" />
       <span className="line-clamp-2 text-body-sm group-hover:text-brand">{card.name}</span>
       {(card.caption || card.note) && (
-        <span className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join(' · ')}</span>
+        <span className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</span>
       )}
     </Link>
   );
@@ -82,7 +82,7 @@ export function ProductRow({ card, motion }: { card: ProductCardData; motion?: R
         <div className="line-clamp-2 text-body">{card.name}</div>
         <Price card={card} size="text-title-sm" />
         {(card.caption || card.note) && (
-          <div className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join(' · ')}</div>
+          <div className="truncate text-body-sm text-fg-muted tabular-nums">{[card.caption, card.note].filter(Boolean).join('\u2002')}</div>
         )}
       </div>
     </Link>

@@ -168,7 +168,7 @@ export function Card({ p, discount }: { p: LabProduct; discount?: boolean }) {
       <span className="line-clamp-2 text-[13px] leading-snug text-[#333]">{p.name}</span>
       <span className="text-[12px] text-[#767676]">
         {p.chain}
-        {p.chains > 1 && ` · найнижча з ${p.chains}`}
+        {p.chains > 1 && `\u2002найнижча з ${p.chains}`}
       </span>
     </div>
   );
